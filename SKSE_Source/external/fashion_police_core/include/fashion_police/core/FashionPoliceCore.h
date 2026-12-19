@@ -27,6 +27,9 @@ namespace FashionPolice::Core {
     struct DdsSliceRequest {
         std::uint64_t byteOffset = 0;
         std::uint64_t byteSize = 0;
+        std::uint32_t rowCount = 1;
+        std::uint64_t rowBytes = 0;
+        std::uint64_t rowStrideBytes = 0;
         bool valid = false;
     };
 

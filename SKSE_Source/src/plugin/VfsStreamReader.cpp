@@ -269,11 +269,12 @@ namespace FashionPolice {
             }
         }
 
+        std::uint64_t streamPos = static_cast<std::uint64_t>(outHeader.size());
         auto forwardSeekAndRead = [&](std::uint64_t forwardSkipBytes, std::span<std::byte> dst) -> bool {
             if (dst.empty()) {
                 return true;
             }
-            const std::uint64_t targetOffset = static_cast<std::uint64_t>(outHeader.size()) + forwardSkipBytes;
+            const std::uint64_t targetOffset = streamPos + forwardSkipBytes;
             if (!usedRawResourceStream &&
                 forwardSkipBytes <= static_cast<std::uint64_t>((std::numeric_limits<std::int32_t>::max)()) &&
                 dst.size() <= static_cast<std::size_t>((std::numeric_limits<std::uint32_t>::max)())) {
@@ -286,6 +287,7 @@ namespace FashionPolice {
                     stream.read(
                         reinterpret_cast<char*>(dst.data()),
                         static_cast<std::uint32_t>(dst.size()))) {
+                    streamPos = targetOffset + static_cast<std::uint64_t>(dst.size());
                     return true;
                 }
             }
@@ -296,6 +298,8 @@ namespace FashionPolice {
                         RE::BSResource::ErrorCode::kNone &&
                     sought == targetOffset &&
                     ReadExactViaResourceStream(stream.stream.get(), dst.data(), dst.size())) {
+                    usedRawResourceStream = true;
+                    streamPos = targetOffset + static_cast<std::uint64_t>(dst.size());
                     return true;
                 }
             }
