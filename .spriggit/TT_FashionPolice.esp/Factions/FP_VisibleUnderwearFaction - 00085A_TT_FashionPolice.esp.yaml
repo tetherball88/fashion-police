@@ -1,0 +1,9 @@
+FormKey: 00085A:TT_FashionPolice.esp
+EditorID: FP_VisibleUnderwearFaction
+Name:
+  TargetLanguage: English
+  Value: FP Visible Underwear (1=Top/Bra, 2=Bottom/Panties, 3=Both)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

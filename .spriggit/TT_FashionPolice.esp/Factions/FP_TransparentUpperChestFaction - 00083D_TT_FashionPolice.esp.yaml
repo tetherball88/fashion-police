@@ -1,0 +1,9 @@
+FormKey: 00083D:TT_FashionPolice.esp
+EditorID: FP_TransparentUpperChestFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Upper Chest (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

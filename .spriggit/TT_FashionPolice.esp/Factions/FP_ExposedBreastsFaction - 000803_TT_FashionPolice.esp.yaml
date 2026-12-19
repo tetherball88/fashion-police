@@ -1,0 +1,9 @@
+FormKey: 000803:TT_FashionPolice.esp
+EditorID: FP_ExposedBreastsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Breasts
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

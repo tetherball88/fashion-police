@@ -1,0 +1,9 @@
+FormKey: 000835:TT_FashionPolice.esp
+EditorID: FP_ExposedShouldersFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Shoulders (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

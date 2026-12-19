@@ -1,0 +1,9 @@
+FormKey: 00080A:TT_FashionPolice.esp
+EditorID: FP_TransparentGenitalsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Genitals (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

@@ -1,0 +1,9 @@
+FormKey: 00083A:TT_FashionPolice.esp
+EditorID: FP_ExposedCalvesFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Calves (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

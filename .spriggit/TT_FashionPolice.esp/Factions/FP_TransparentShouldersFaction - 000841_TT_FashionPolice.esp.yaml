@@ -1,0 +1,9 @@
+FormKey: 000841:TT_FashionPolice.esp
+EditorID: FP_TransparentShouldersFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Shoulders (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

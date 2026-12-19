@@ -1,0 +1,9 @@
+FormKey: 000857:TT_FashionPolice.esp
+EditorID: FP_OutfitMaterialFaction
+Name:
+  TargetLanguage: English
+  Value: FP Overall Outfit Material (0=Soft, 1=Hard, 2=Mixed, 3=Transparent)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

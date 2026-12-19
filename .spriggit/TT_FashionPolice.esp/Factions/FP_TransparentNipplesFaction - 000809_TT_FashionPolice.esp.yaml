@@ -1,0 +1,9 @@
+FormKey: 000809:TT_FashionPolice.esp
+EditorID: FP_TransparentNipplesFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Nipples (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

@@ -1,0 +1,9 @@
+FormKey: 000843:TT_FashionPolice.esp
+EditorID: FP_TransparentForearmsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Forearms (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

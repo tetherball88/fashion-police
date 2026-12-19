@@ -1,0 +1,9 @@
+FormKey: 00085B:TT_FashionPolice.esp
+EditorID: FP_WarmthFaction
+Name:
+  TargetLanguage: English
+  Value: FP Outfit Thermal Warmth (0-100%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

@@ -1,0 +1,9 @@
+FormKey: 000844:TT_FashionPolice.esp
+EditorID: FP_TransparentHandsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Hands (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

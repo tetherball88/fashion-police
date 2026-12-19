@@ -1,0 +1,9 @@
+FormKey: 000805:TT_FashionPolice.esp
+EditorID: FP_ExposedGenitalsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Genitals
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

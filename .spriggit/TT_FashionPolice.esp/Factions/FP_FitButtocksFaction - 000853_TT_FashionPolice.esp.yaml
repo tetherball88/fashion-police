@@ -1,0 +1,9 @@
+FormKey: 000853:TT_FashionPolice.esp
+EditorID: FP_FitButtocksFaction
+Name:
+  TargetLanguage: English
+  Value: FP Buttocks Clothing Fit (0=Tight, 1=Fitted, 2=Loose, 3=Bulky)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

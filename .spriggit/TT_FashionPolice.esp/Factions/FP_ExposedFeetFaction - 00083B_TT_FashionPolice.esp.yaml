@@ -1,0 +1,9 @@
+FormKey: 00083B:TT_FashionPolice.esp
+EditorID: FP_ExposedFeetFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Feet (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

@@ -1,0 +1,9 @@
+FormKey: 000833:TT_FashionPolice.esp
+EditorID: FP_ExposedBackUpperFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Upper Back (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

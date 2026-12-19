@@ -1,0 +1,9 @@
+FormKey: 00080B:TT_FashionPolice.esp
+EditorID: FP_TransparentButtocksFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Buttocks (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

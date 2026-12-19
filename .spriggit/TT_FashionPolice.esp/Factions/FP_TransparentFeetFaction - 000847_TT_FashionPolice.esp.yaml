@@ -1,0 +1,9 @@
+FormKey: 000847:TT_FashionPolice.esp
+EditorID: FP_TransparentFeetFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Feet (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

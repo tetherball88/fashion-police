@@ -1,0 +1,9 @@
+FormKey: 000852:TT_FashionPolice.esp
+EditorID: FP_FitMidriffFaction
+Name:
+  TargetLanguage: English
+  Value: FP Stomach/Midriff Clothing Fit (0=Tight, 1=Fitted, 2=Loose, 3=Bulky)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

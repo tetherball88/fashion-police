@@ -1,0 +1,9 @@
+FormKey: 000830:TT_FashionPolice.esp
+EditorID: FP_ExposedNeckFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Neck (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

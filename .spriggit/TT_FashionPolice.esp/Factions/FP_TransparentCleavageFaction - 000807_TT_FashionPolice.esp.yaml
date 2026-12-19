@@ -1,0 +1,9 @@
+FormKey: 000807:TT_FashionPolice.esp
+EditorID: FP_TransparentCleavageFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Cleavage (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

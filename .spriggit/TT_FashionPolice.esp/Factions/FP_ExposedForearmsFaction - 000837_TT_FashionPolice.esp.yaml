@@ -1,0 +1,9 @@
+FormKey: 000837:TT_FashionPolice.esp
+EditorID: FP_ExposedForearmsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Forearms (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

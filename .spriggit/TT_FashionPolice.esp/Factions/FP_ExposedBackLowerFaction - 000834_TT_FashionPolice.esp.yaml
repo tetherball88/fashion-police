@@ -1,0 +1,9 @@
+FormKey: 000834:TT_FashionPolice.esp
+EditorID: FP_ExposedBackLowerFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Lower Back (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

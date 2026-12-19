@@ -1,0 +1,9 @@
+FormKey: 000800:TT_FashionPolice.esp
+EditorID: FP_ModestyFaction
+Name:
+  TargetLanguage: English
+  Value: FP Modesty Tier (0=Naked, 1=Slutty, 2=Skimpy, 3=SemiCovered, 4=Covered)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

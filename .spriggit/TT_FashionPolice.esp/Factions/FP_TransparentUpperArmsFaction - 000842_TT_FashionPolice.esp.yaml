@@ -1,0 +1,9 @@
+FormKey: 000842:TT_FashionPolice.esp
+EditorID: FP_TransparentUpperArmsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Upper Arms (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

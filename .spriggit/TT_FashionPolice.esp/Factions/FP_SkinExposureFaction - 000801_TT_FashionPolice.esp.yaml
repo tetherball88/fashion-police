@@ -1,0 +1,9 @@
+FormKey: 000801:TT_FashionPolice.esp
+EditorID: FP_SkinExposureFaction
+Name:
+  TargetLanguage: English
+  Value: FP Overall Skin Exposure (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

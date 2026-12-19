@@ -1,0 +1,9 @@
+FormKey: 00083F:TT_FashionPolice.esp
+EditorID: FP_TransparentBackUpperFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Upper Back (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

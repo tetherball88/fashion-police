@@ -1,0 +1,9 @@
+FormKey: 000858:TT_FashionPolice.esp
+EditorID: FP_FootwearFaction
+Name:
+  TargetLanguage: English
+  Value: FP Footwear Style (0=Barefoot, 1=Flat, 2=HighHeels)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

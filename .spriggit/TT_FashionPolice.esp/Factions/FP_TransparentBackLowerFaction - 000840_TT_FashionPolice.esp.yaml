@@ -1,0 +1,9 @@
+FormKey: 000840:TT_FashionPolice.esp
+EditorID: FP_TransparentBackLowerFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Lower Back (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

@@ -1,0 +1,9 @@
+FormKey: 00083C:TT_FashionPolice.esp
+EditorID: FP_TransparentNeckFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Neck (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

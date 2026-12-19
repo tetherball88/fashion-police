@@ -1,0 +1,9 @@
+FormKey: 000806:TT_FashionPolice.esp
+EditorID: FP_ExposedButtocksFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Buttocks
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

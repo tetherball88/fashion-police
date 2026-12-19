@@ -1,0 +1,9 @@
+FormKey: 000832:TT_FashionPolice.esp
+EditorID: FP_ExposedMidriffFaction
+Name:
+  TargetLanguage: English
+  Value: FP Exposed Midriff (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

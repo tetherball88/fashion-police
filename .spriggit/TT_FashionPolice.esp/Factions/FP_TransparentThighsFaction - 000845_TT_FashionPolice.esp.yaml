@@ -1,0 +1,9 @@
+FormKey: 000845:TT_FashionPolice.esp
+EditorID: FP_TransparentThighsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Transparent Thighs (%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

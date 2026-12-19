@@ -1,0 +1,9 @@
+FormKey: 000855:TT_FashionPolice.esp
+EditorID: FP_FitThighsFaction
+Name:
+  TargetLanguage: English
+  Value: FP Thighs Clothing Fit (0=Tight, 1=Fitted, 2=Loose, 3=Bulky)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}

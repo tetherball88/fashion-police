@@ -1,0 +1,9 @@
+FormKey: 000859:TT_FashionPolice.esp
+EditorID: FP_ContourFidelityFaction
+Name:
+  TargetLanguage: English
+  Value: FP Silhouette Contour Visibility (0-100%)
+Flags:
+- HiddenFromPC
+CrimeValues: {}
+VendorValues: {}
