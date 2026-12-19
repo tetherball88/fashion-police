@@ -76,6 +76,18 @@ namespace FashionPolice::Core {
         DdsSliceRequest& outRequest,
         std::vector<std::byte>& outSliceBytes);
 
+    struct SubmeshTextureOverride {
+        std::int32_t index3D = -1;  // 0-based geometry index in NIF scene graph; -1 = wildcard (all submeshes)
+        std::string name3D;         // Case-insensitive shape name (MO3S 3DName); empty = wildcard / index-only
+        std::string diffusePath;    // TX00 / kDiffuse -> NIF slot 0
+        std::string normalPath;     // TX01 / kNormal -> NIF slot 1
+        std::string glowPath;       // TX03 / kGlowMap -> NIF slot 2
+        std::string cubemapPath;    // TX05 / kEnvironment -> NIF slot 4
+        std::string envMaskPath;    // TX02 / kEnvironmentMask -> NIF slot 5
+
+        bool operator==(const SubmeshTextureOverride&) const noexcept = default;
+    };
+
     [[nodiscard]] std::string NormalizeAssetPath(
         std::string_view rawPath,
         std::string_view requiredPrefix = {});
@@ -83,6 +95,19 @@ namespace FashionPolice::Core {
     [[nodiscard]] std::string NormalizeNonSkinDiffusePath(
         std::string_view rawDiffusePath,
         bool isFacegenTextureSet = false);
+
+    [[nodiscard]] std::optional<SubmeshTextureOverride> NormalizeNonSkinTextureOverride(
+        std::int32_t index3D,
+        std::string_view name3D,
+        std::string_view rawDiffuse,
+        std::string_view rawNormal,
+        std::string_view rawGlow,
+        std::string_view rawCubemap,
+        std::string_view rawEnvMask,
+        bool isFacegenTextureSet = false);
+
+    [[nodiscard]] std::vector<SubmeshTextureOverride> NormalizeSubmeshTextureOverrides(
+        std::span<const SubmeshTextureOverride> rawOverrides);
 
     // =========================================================================
     // Configuration, Actor Eligibility & Opaque Exclusion Matcher
@@ -172,7 +197,7 @@ namespace FashionPolice::Core {
         std::uint32_t localFormID,
         bool isESL,
         bool isFemale,
-        std::string_view diffuseOverridePath,
+        std::span<const SubmeshTextureOverride> textureOverrides,
         std::uint64_t meshFingerprint,
         std::uint64_t bodyGridHash = 0) noexcept;
 
@@ -185,7 +210,7 @@ namespace FashionPolice::Core {
     struct ArmaCacheKey {
         std::uint32_t armaFormID = 0;
         std::uint32_t armorFormID = 0;
-        std::string normalizedDiffuseOverride;
+        std::vector<SubmeshTextureOverride> textureOverrides;
         std::uint64_t bodyGridHash = 0;
         bool isFemale = true;
 
@@ -195,7 +220,7 @@ namespace FashionPolice::Core {
     struct CachedArmaResolution {
         bool valid = false;
         std::string nifPath;
-        std::string diffOverride;
+        std::vector<SubmeshTextureOverride> textureOverrides;
         Tier1CacheKey tier1Key{};
         std::uint8_t primarySlotHint = 255u;
         std::uint32_t slotMask = 0;
@@ -215,7 +240,7 @@ namespace FashionPolice::Core {
     struct PieceAssetDescriptor {
         Tier1CacheKey key{};
         std::string nifVfsPath;
-        std::string diffuseOverridePath;
+        std::vector<SubmeshTextureOverride> textureOverrides;
         std::uint32_t armorFormID = 0;
         std::uint32_t slotMask = 0;
         std::int16_t priority = 0;

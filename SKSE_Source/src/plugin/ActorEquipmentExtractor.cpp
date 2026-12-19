@@ -34,24 +34,56 @@ namespace FashionPolice {
             return coordinator.ResolveArmaNifPath(rawModel, vfs);
         }
 
-        std::string NormalizeTexSetNonSkinDiffuse(const RE::BGSTextureSet* texSet) {
-            if (!texSet) {
-                return {};
-            }
-            const bool isFacegen = texSet->flags.any(RE::BGSTextureSet::Flag::kFacegenTextures);
-            const char* rawTex = texSet->textures[RE::BSTextureSet::Textures::kDiffuse].textureName.c_str();
-            return Core::NormalizeNonSkinDiffusePath(rawTex ? std::string_view{rawTex} : std::string_view{}, isFacegen);
+        std::string_view SafeCStr(const char* s) noexcept {
+            return s ? std::string_view{s} : std::string_view{};
         }
 
-        std::string ResolveDiffuseOverride(
+        std::optional<Core::SubmeshTextureOverride> BuildNonSkinTextureOverride(
+            const RE::BGSTextureSet* texSet,
+            std::int32_t index3D,
+            std::string_view name3D) {
+            if (!texSet) {
+                return std::nullopt;
+            }
+            const bool isFacegen = texSet->flags.any(RE::BGSTextureSet::Flag::kFacegenTextures);
+            using Tex = RE::BSTextureSet::Textures;
+            return Core::NormalizeNonSkinTextureOverride(
+                index3D,
+                name3D,
+                SafeCStr(texSet->textures[Tex::kDiffuse].textureName.c_str()),
+                SafeCStr(texSet->textures[Tex::kNormal].textureName.c_str()),
+                SafeCStr(texSet->textures[Tex::kGlowMap].textureName.c_str()),
+                SafeCStr(texSet->textures[Tex::kEnvironment].textureName.c_str()),
+                SafeCStr(texSet->textures[Tex::kEnvironmentMask].textureName.c_str()),
+                isFacegen);
+        }
+
+        std::vector<Core::SubmeshTextureOverride> ResolveTextureOverrides(
             const RE::TESObjectARMA* arma,
             RE::SEX sex,
             std::uint32_t slotMask,
             const RE::BipedAnim* biped) {
+            std::vector<Core::SubmeshTextureOverride> overrides;
             if (!arma) {
-                return {};
+                return overrides;
             }
 
+            const auto& model = arma->bipedModels[sex];
+            if (model.alternateTextures && model.numAlternateTextures > 0u) {
+                overrides.reserve(model.numAlternateTextures + 1u);
+                for (std::uint32_t i = 0u; i < model.numAlternateTextures; ++i) {
+                    const auto& alt = model.alternateTextures[i];
+                    if (auto ov = BuildNonSkinTextureOverride(
+                            alt.textureSet,
+                            static_cast<std::int32_t>(alt.index3D),
+                            SafeCStr(alt.name3D.c_str()));
+                        ov.has_value()) {
+                        overrides.push_back(std::move(*ov));
+                    }
+                }
+            }
+
+            bool addedSkinWildcard = false;
             if (biped) {
                 for (std::uint32_t slot = 0u; slot < RE::BIPED_OBJECTS::kEditorTotal; ++slot) {
                     if ((slotMask & (1u << slot)) == 0u) {
@@ -61,23 +93,20 @@ namespace FashionPolice {
                     if (obj.addon != arma) {
                         continue;
                     }
-                    if (std::string tex = NormalizeTexSetNonSkinDiffuse(obj.skinTexture); !tex.empty()) {
-                        return tex;
+                    if (auto ov = BuildNonSkinTextureOverride(obj.skinTexture, -1, {}); ov.has_value()) {
+                        overrides.push_back(std::move(*ov));
+                        addedSkinWildcard = true;
+                        break;
                     }
                 }
             }
-
-            const auto& model = arma->bipedModels[sex];
-            if (model.alternateTextures && model.numAlternateTextures > 0u) {
-                for (std::uint32_t i = 0u; i < model.numAlternateTextures; ++i) {
-                    if (std::string tex = NormalizeTexSetNonSkinDiffuse(model.alternateTextures[i].textureSet);
-                        !tex.empty()) {
-                        return tex;
-                    }
+            if (!addedSkinWildcard && arma->skinTextures[sex]) {
+                if (auto ov = BuildNonSkinTextureOverride(arma->skinTextures[sex], -1, {}); ov.has_value()) {
+                    overrides.push_back(std::move(*ov));
                 }
             }
 
-            return {};
+            return Core::NormalizeSubmeshTextureOverrides(overrides);
         }
 
         bool IsArmaNodeVisibleIn3D(
@@ -111,7 +140,7 @@ namespace FashionPolice {
             const RE::TESObjectARMA* arma,
             const RE::TESObjectARMO* fallbackOwner,
             bool isFemale,
-            std::string_view diffuseOverride,
+            std::span<const Core::SubmeshTextureOverride> textureOverrides,
             std::uint64_t meshFingerprint,
             std::uint64_t bodyGridHash) noexcept {
             const RE::TESFile* file = arma ? arma->GetFile(0) : nullptr;
@@ -126,7 +155,7 @@ namespace FashionPolice {
                 localFormID,
                 isESL,
                 isFemale,
-                diffuseOverride,
+                textureOverrides,
                 meshFingerprint,
                 bodyGridHash);
         }
@@ -401,9 +430,9 @@ namespace FashionPolice {
             const std::uint64_t skinFp =
                 coordinator.GetOrComputeMeshFingerprint(extracted.bodyGridPaths.bodyNifVfsPath, vfs);
             if (skinFp != 0u) {
-                std::string skinDiff = ResolveDiffuseOverride(skinBodyArma, sex, Core::kSlotMask32Body, biped);
+                auto skinOverrides = ResolveTextureOverrides(skinBodyArma, sex, Core::kSlotMask32Body, biped);
                 const Core::Tier1CacheKey skinKey =
-                    BuildArmaKey(skinBodyArma, skinArmor, extracted.isFemale, skinDiff, skinFp, bodyGridHash);
+                    BuildArmaKey(skinBodyArma, skinArmor, extracted.isFemale, skinOverrides, skinFp, bodyGridHash);
 
                 extracted.nakedTorsoFallback = Core::CandidatePieceInput{
                     .key = skinKey,
@@ -417,7 +446,7 @@ namespace FashionPolice {
                 extracted.assetDescriptors.push_back(Core::PieceAssetDescriptor{
                     .key = skinKey,
                     .nifVfsPath = extracted.bodyGridPaths.bodyNifVfsPath,
-                    .diffuseOverridePath = std::move(skinDiff),
+                    .textureOverrides = std::move(skinOverrides),
                     .armorFormID = 0u,
                     .slotMask = Core::kSlotMask32Body,
                     .priority = 0,
@@ -495,11 +524,11 @@ namespace FashionPolice {
                     continue;
                 }
 
-                std::string diffOverride = ResolveDiffuseOverride(arma, sex, slotMask, biped);
+                auto texOverrides = ResolveTextureOverrides(arma, sex, slotMask, biped);
                 const Core::ArmaCacheKey cacheKey{
                     .armaFormID = arma->GetFormID(),
                     .armorFormID = armorFormID,
-                    .normalizedDiffuseOverride = diffOverride,
+                    .textureOverrides = texOverrides,
                     .bodyGridHash = bodyGridHash,
                     .isFemale = extracted.isFemale,
                 };
@@ -514,9 +543,9 @@ namespace FashionPolice {
                         if (meshFp != 0u) {
                             resolvedArma.valid = true;
                             resolvedArma.tier1Key =
-                                BuildArmaKey(arma, armor, extracted.isFemale, diffOverride, meshFp, bodyGridHash);
+                                BuildArmaKey(arma, armor, extracted.isFemale, texOverrides, meshFp, bodyGridHash);
                             resolvedArma.nifPath = std::move(nifPath);
-                            resolvedArma.diffOverride = std::move(diffOverride);
+                            resolvedArma.textureOverrides = std::move(texOverrides);
                             resolvedArma.primarySlotHint = Core::ComputePrimarySlotHint(slotMask);
                             resolvedArma.slotMask = slotMask;
                             resolvedArma.priority = static_cast<std::int16_t>(arma->data.priorities[sex]);
@@ -542,7 +571,7 @@ namespace FashionPolice {
                 extracted.assetDescriptors.push_back(Core::PieceAssetDescriptor{
                     .key = resolvedArma.tier1Key,
                     .nifVfsPath = std::move(resolvedArma.nifPath),
-                    .diffuseOverridePath = std::move(resolvedArma.diffOverride),
+                    .textureOverrides = std::move(resolvedArma.textureOverrides),
                     .armorFormID = armorFormID,
                     .slotMask = resolvedArma.slotMask,
                     .priority = resolvedArma.priority,
