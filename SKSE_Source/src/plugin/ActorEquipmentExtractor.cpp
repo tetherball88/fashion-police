@@ -274,6 +274,60 @@ namespace FashionPolice {
             return nullptr;
         }
 
+        Core::PaintedFurTier LookupFormPaintedFurTier(
+            const RE::TESForm* form,
+            const Core::RuntimeCoordinator& coordinator) noexcept {
+            if (!form) {
+                return Core::PaintedFurTier::None;
+            }
+            const auto* srcFile = form->GetFile(0);
+            if (!srcFile) {
+                return Core::PaintedFurTier::None;
+            }
+            return coordinator.LookupPaintedFur(
+                std::string_view{srcFile->GetFilename()},
+                form->GetLocalFormID(),
+                srcFile->IsLight());
+        }
+
+        Core::PaintedFurTier ResolveArmorPaintedFurTier(
+            const RE::TESObjectARMO* armor,
+            const RE::TESObjectARMA* arma,
+            const Core::RuntimeCoordinator& coordinator) noexcept {
+            if (coordinator.GetPaintedFurRegistrySize() == 0u) {
+                return Core::PaintedFurTier::None;
+            }
+            if (armor) {
+                if (const auto direct = LookupFormPaintedFurTier(armor, coordinator);
+                    direct != Core::PaintedFurTier::None) {
+                    return direct;
+                }
+                constexpr std::size_t kMaxTemplateHops = 8u;
+                std::array<const RE::TESObjectARMO*, kMaxTemplateHops> visited{};
+                std::size_t visitedCount = 0u;
+                visited[visitedCount++] = armor;
+                const RE::TESObjectARMO* cur = armor->templateArmor;
+                while (cur && visitedCount < kMaxTemplateHops) {
+                    for (std::size_t i = 0u; i < visitedCount; ++i) {
+                        if (visited[i] == cur) {
+                            cur = nullptr;
+                            break;
+                        }
+                    }
+                    if (!cur) {
+                        break;
+                    }
+                    if (const auto tmplTier = LookupFormPaintedFurTier(cur, coordinator);
+                        tmplTier != Core::PaintedFurTier::None) {
+                        return tmplTier;
+                    }
+                    visited[visitedCount++] = cur;
+                    cur = cur->templateArmor;
+                }
+            }
+            return LookupFormPaintedFurTier(arma, coordinator);
+        }
+
     }  // namespace
 
     bool IsEligibleHumanoidActor(const RE::Actor* actor) noexcept {
@@ -559,6 +613,8 @@ namespace FashionPolice {
                 }
 
                 const bool visible = IsArmaNodeVisibleIn3D(actor, biped, arma, slotMask);
+                const Core::PaintedFurTier paintedFurTier =
+                    ResolveArmorPaintedFurTier(armor, arma, coordinator);
                 extracted.candidates.push_back(Core::CandidatePieceInput{
                     .key = resolvedArma.tier1Key,
                     .slotMask = resolvedArma.slotMask,
@@ -567,6 +623,7 @@ namespace FashionPolice {
                     .primarySlotHint = resolvedArma.primarySlotHint,
                     .isNakedTorso = false,
                     .is3DNodeVisible = visible,
+                    .paintedFurTier = paintedFurTier,
                 });
                 extracted.assetDescriptors.push_back(Core::PieceAssetDescriptor{
                     .key = resolvedArma.tier1Key,

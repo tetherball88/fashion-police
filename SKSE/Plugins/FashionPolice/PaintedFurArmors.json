@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "description": "Official Vanilla, DLC, and Creation Club armors/clothing with 2D-painted fur or feathers on smooth solid meshes. Enchanted and mod-created templateArmor (TNAM) variants inherit automatically.",
+  "entries": [
+    { "plugin": "Skyrim.esm", "formId": "0x012E46", "tier": "fur_trim", "editorId": "ArmorIronGauntlets", "name": "Iron Gauntlets" },
+    { "plugin": "Skyrim.esm", "formId": "0x012E49", "tier": "fur_trim", "editorId": "ArmorIronCuirass", "name": "Iron Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x012E4B", "tier": "fur_trim", "editorId": "ArmorIronBoots", "name": "Iron Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x013948", "tier": "fur_trim", "editorId": "ArmorIronBandedCuirass", "name": "Banded Iron Armor" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x013910", "tier": "fur_trim", "editorId": "ArmorHideBoots", "name": "Hide Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x013911", "tier": "fur_trim", "editorId": "ArmorHideCuirass", "name": "Hide Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x096D9B", "tier": "fur_trim", "editorId": "dunMovarthsBoots", "name": "Movarth's Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x0A4DCD", "tier": "fur_trim", "editorId": "dunDeepwoodBoots", "name": "Predator's Grace" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x013920", "tier": "fur_trim", "editorId": "ArmorLeatherBoots", "name": "Leather Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x013921", "tier": "fur_trim", "editorId": "ArmorLeatherGauntlets", "name": "Leather Bracers" },
+    { "plugin": "Skyrim.esm", "formId": "0x03619E", "tier": "fur_trim", "editorId": "ArmorLeatherCuirass", "name": "Leather Armor" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x013965", "tier": "fur_trim", "editorId": "ArmorDragonplateBoots", "name": "Dragonplate Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x013966", "tier": "fur_trim", "editorId": "ArmorDragonplateCuirass", "name": "Dragonplate Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x013967", "tier": "fur_trim", "editorId": "ArmorDragonplateGauntlets", "name": "Dragonplate Gauntlets" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x01B39F", "tier": "fur_trim", "editorId": "ArmorScaledBoots", "name": "Scaled Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x01B3A0", "tier": "fur_trim", "editorId": "ArmorScaledGauntlets", "name": "Scaled Bracers" },
+    { "plugin": "Skyrim.esm", "formId": "0x01B3A2", "tier": "fur_trim", "editorId": "ArmorStuddedCuirass", "name": "Studded Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x01B3A3", "tier": "heavy_fur_pelt", "editorId": "ArmorScaledCuirass", "name": "Scaled Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x01B3A4", "tier": "heavy_fur_pelt", "editorId": "ArmorScaledCuirassB", "name": "Scaled Horn Armor" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x06F393", "tier": "heavy_fur_pelt", "editorId": "ArmorBanditCuirass", "name": "Fur Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x06F398", "tier": "fur_trim", "editorId": "ArmorBanditBoots", "name": "Fur Shoes" },
+    { "plugin": "Skyrim.esm", "formId": "0x06F39B", "tier": "fur_trim", "editorId": "ArmorBanditGauntlets", "name": "Fur Bracers" },
+    { "plugin": "Skyrim.esm", "formId": "0x06F39E", "tier": "fur_trim", "editorId": "ArmorBanditHelmet", "name": "Fur Helmet" },
+    { "plugin": "Skyrim.esm", "formId": "0x10594B", "tier": "fur_trim", "editorId": "ArmorBanditCuirass1", "name": "Fur Armor (Kilt)" },
+    { "plugin": "Skyrim.esm", "formId": "0x10594D", "tier": "heavy_fur_pelt", "editorId": "ArmorBanditCuirass2", "name": "Fur Armor (Kilt & Shoulder Pelt)" },
+    { "plugin": "Skyrim.esm", "formId": "0x10594F", "tier": "heavy_fur_pelt", "editorId": "ArmorBanditCuirass3", "name": "Fur Armor (Sleeveless Coat)" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x013951", "tier": "heavy_fur_pelt", "editorId": "ArmorSteelBootsA", "name": "Steel Cuffed Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x013952", "tier": "heavy_fur_pelt", "editorId": "ArmorSteelCuirassA", "name": "Steel Armor (Pauldroned)" },
+    { "plugin": "Skyrim.esm", "formId": "0x013953", "tier": "fur_trim", "editorId": "ArmorSteelGauntletsA", "name": "Steel Nordic Gauntlets" },
+    { "plugin": "Skyrim.esm", "formId": "0x0F6F22", "tier": "heavy_fur_pelt", "editorId": "ArmorSteelCuirassB", "name": "Steel Armor" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x01395B", "tier": "fur_trim", "editorId": "ArmorSteelPlateBoots", "name": "Steel Plate Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x01395C", "tier": "fur_trim", "editorId": "ArmorSteelPlateCuirass", "name": "Steel Plate Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x01395D", "tier": "fur_trim", "editorId": "ArmorSteelPlateGauntlets", "name": "Steel Plate Gauntlets" },
+    { "plugin": "Skyrim.esm", "formId": "0x10B2FD", "tier": "fur_trim", "editorId": "dunWaywardPassGhostArmor", "name": "Steel Plate Armor (Ghost)" },
+    { "plugin": "Skyrim.esm", "formId": "0x10B2FF", "tier": "fur_trim", "editorId": "ArmorSteelPlateBootsUnplayable", "name": "Steel Plate Boots (Unplayable)" },
+    { "plugin": "Skyrim.esm", "formId": "0x10B300", "tier": "fur_trim", "editorId": "ArmorSteelPlateGauntletsUnplayable", "name": "Steel Plate Gauntlets (Unplayable)" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x0CAE15", "tier": "fur_trim", "editorId": "ArmorCompanionsCuirass", "name": "Wolf Armor" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x0A6D7D", "tier": "fur_trim", "editorId": "ArmorStormcloakGauntlets", "name": "Fur Gauntlets" },
+    { "plugin": "Skyrim.esm", "formId": "0x0A6D7F", "tier": "fur_trim", "editorId": "ArmorStormcloakBoots", "name": "Fur Boots" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x08697E", "tier": "heavy_fur_pelt", "editorId": "ArmorStormcloakBearCuirass", "name": "Stormcloak Officer Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x086981", "tier": "fur_trim", "editorId": "ArmorStormcloakBearBoots", "name": "Stormcloak Officer Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x086983", "tier": "fur_trim", "editorId": "ArmorStormcloakBearGauntlets", "name": "Stormcloak Officer Bracers" },
+    { "plugin": "Skyrim.esm", "formId": "0x086985", "tier": "heavy_fur_pelt", "editorId": "ArmorStormcloakBearHelmet", "name": "Stormcloak Officer Helmet" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x02AC61", "tier": "heavy_fur_pelt", "editorId": "DA05SaviorsHide", "name": "Savior's Hide" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x018388", "tier": "fur_trim", "editorId": "ArmorDraugrCuirass", "name": "Ancient Nord Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x056A9D", "tier": "fur_trim", "editorId": "ArmorDraugrBoots", "name": "Ancient Nord Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x1019CC", "tier": "fur_trim", "editorId": "ArmorDraugrCuirassUnplayable", "name": "Ancient Nord Armor (Unplayable)" },
+    { "plugin": "Skyrim.esm", "formId": "0x1019CD", "tier": "fur_trim", "editorId": "ArmorDraugrBootsUnplayable", "name": "Ancient Nord Boots (Unplayable)" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x05D008", "tier": "fur_trim", "editorId": "ArmorBriarHeart", "name": "Forsworn Briarheart Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x05D009", "tier": "fur_trim", "editorId": "ArmorBriarHeartEmpty", "name": "Forsworn Armor (Briarheart)" },
+    { "plugin": "Skyrim.esm", "formId": "0x0CF8B1", "tier": "fur_trim", "editorId": "ClothesExecutionerGloves", "name": "Executioner's Gloves" },
+    { "plugin": "Skyrim.esm", "formId": "0x0D8D4E", "tier": "fur_trim", "editorId": "ForswornBoots", "name": "Forsworn Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x0D8D50", "tier": "fur_trim", "editorId": "ForswornCuirass", "name": "Forsworn Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x0D8D52", "tier": "fur_trim", "editorId": "ForswornHelmet", "name": "Forsworn Headdress" },
+    { "plugin": "Skyrim.esm", "formId": "0x0D8D55", "tier": "fur_trim", "editorId": "ForswornGauntlets", "name": "Forsworn Gauntlets" },
+    { "plugin": "Skyrim.esm", "formId": "0x0EAFD0", "tier": "fur_trim", "editorId": "MS02ForswornArmor", "name": "Armor of the Old Gods" },
+    { "plugin": "Skyrim.esm", "formId": "0x0EAFD1", "tier": "fur_trim", "editorId": "MS02ForswornHelmet", "name": "Helmet of the Old Gods" },
+    { "plugin": "Skyrim.esm", "formId": "0x0EAFD2", "tier": "fur_trim", "editorId": "MS02ForswornGauntlets", "name": "Gauntlets of the Old Gods" },
+    { "plugin": "Skyrim.esm", "formId": "0x0EAFD3", "tier": "fur_trim", "editorId": "MS02ForswornBoots", "name": "Boots of the Old Gods" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x0C0165", "tier": "heavy_fur_pelt", "editorId": "ArmorTsunCuirass", "name": "Tsun's Armor" },
+    { "plugin": "Skyrim.esm", "formId": "0x0C0166", "tier": "fur_trim", "editorId": "ArmorTsunBoots", "name": "Tsun's Boots" },
+
+    { "plugin": "Skyrim.esm", "formId": "0x015516", "tier": "fur_trim", "editorId": "ClothesEmperor", "name": "Emperor's Robes" },
+    { "plugin": "Skyrim.esm", "formId": "0x04223B", "tier": "fur_trim", "editorId": "ClothesMerchantHat", "name": "Hat (Merchant Fur-Brimmed)" },
+    { "plugin": "Skyrim.esm", "formId": "0x05DB7B", "tier": "fur_trim", "editorId": "ClothesJarl", "name": "Noble Clothes" },
+    { "plugin": "Skyrim.esm", "formId": "0x05DB7E", "tier": "fur_trim", "editorId": "ClothesJarlShoes", "name": "Fur-lined Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x062303", "tier": "heavy_fur_pelt", "editorId": "ClothesUlfric", "name": "Ulfric's Clothes" },
+    { "plugin": "Skyrim.esm", "formId": "0x062311", "tier": "fur_trim", "editorId": "ClothesUlfricBoots", "name": "Ulfric's Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x06B46C", "tier": "fur_trim", "editorId": "ClothesMGBoots", "name": "Boots (College Fur-Cuffed)" },
+    { "plugin": "Skyrim.esm", "formId": "0x07C92E", "tier": "fur_trim", "editorId": "ClothesMGBootsArchmage", "name": "Archmage's Boots" },
+    { "plugin": "Skyrim.esm", "formId": "0x07C932", "tier": "fur_trim", "editorId": "ClothesMGRobesArchmage", "name": "Archmage's Robes" },
+    { "plugin": "Skyrim.esm", "formId": "0x08698C", "tier": "heavy_fur_pelt", "editorId": "ClothesJarl02", "name": "Fur-Trimmed Cloak" },
+    { "plugin": "Skyrim.esm", "formId": "0x0CEE76", "tier": "fur_trim", "editorId": "ClothesJarl03", "name": "Fine Raiment" },
+    { "plugin": "Skyrim.esm", "formId": "0x0CEE84", "tier": "fur_trim", "editorId": "ClothesFineHat02", "name": "Fine Hat" },
+    { "plugin": "Skyrim.esm", "formId": "0x0E84C4", "tier": "fur_trim", "editorId": "ClothesJarl_var1", "name": "Embellished Robes" },
+    { "plugin": "Skyrim.esm", "formId": "0x0E84C6", "tier": "fur_trim", "editorId": "ClothesJarl_var2", "name": "Refined Tunic" },
+    { "plugin": "Skyrim.esm", "formId": "0x0EAD49", "tier": "fur_trim", "editorId": "ClothesJarl03_var1", "name": "Embroidered Garment" },
+    { "plugin": "Skyrim.esm", "formId": "0x10F570", "tier": "fur_trim", "editorId": "ClothesMGRobesArchmage1Hooded", "name": "Archmage's Robes (Hooded)" },
+
+    { "plugin": "Dawnguard.esm", "formId": "0x0074C7", "tier": "fur_trim", "editorId": "ArmorDragonplateBootsUnplayable", "name": "Dragonplate Boots (Keeper)" },
+    { "plugin": "Dawnguard.esm", "formId": "0x0074C9", "tier": "fur_trim", "editorId": "ArmorDragonplateCuirassUnplayable", "name": "Dragonplate Armor (Keeper)" },
+    { "plugin": "Dawnguard.esm", "formId": "0x0074F7", "tier": "fur_trim", "editorId": "ArmorDragonplateGauntletsUnplayable", "name": "Dragonplate Gauntlets (Keeper)" },
+    { "plugin": "Dawnguard.esm", "formId": "0x00B5DB", "tier": "fur_trim", "editorId": "DLC1ArmorVampireArmorRoyalRed", "name": "Vampire Royal Armor" },
+    { "plugin": "Dawnguard.esm", "formId": "0x00CFB0", "tier": "heavy_fur_pelt", "editorId": "DLC1LD_ArmorSteelCuirassBNP", "name": "Steel Armor (Katria Ghost)" },
+    { "plugin": "Dawnguard.esm", "formId": "0x014C05", "tier": "heavy_fur_pelt", "editorId": "DLC1LD_ArmorKatria", "name": "Steel Armor (Katria)" },
+    { "plugin": "Dawnguard.esm", "formId": "0x019ADF", "tier": "fur_trim", "editorId": "DLC01ClothesVampire", "name": "Vampire Robes" },
+    { "plugin": "Dawnguard.esm", "formId": "0x01A755", "tier": "fur_trim", "editorId": "DLC01ReaperBracers", "name": "Reaper Bracers" },
+
+    { "plugin": "Dragonborn.esm", "formId": "0x01C655", "tier": "fur_trim", "editorId": "DLC2dunKolbjornBoots", "name": "Ahzidal's Boots of Waterwalking" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01DB97", "tier": "fur_trim", "editorId": "DLC2dunKolbjornCuirass", "name": "Ahzidal's Armor of Retribution" },
+
+    { "plugin": "Dragonborn.esm", "formId": "0x01CD96", "tier": "fur_trim", "editorId": "DLC2ArmorNordicHeavyBoots", "name": "Nordic Carved Boots" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CD97", "tier": "fur_trim", "editorId": "DLC2ArmorNordicHeavyCuirass", "name": "Nordic Carved Armor" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CD98", "tier": "fur_trim", "editorId": "DLC2ArmorNordicHeavyGauntlets", "name": "Nordic Carved Gauntlets" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CD99", "tier": "fur_trim", "editorId": "DLC2ArmorNordicHeavyHelmet", "name": "Nordic Carved Helmet" },
+
+    { "plugin": "Dragonborn.esm", "formId": "0x01CD9E", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimHeavyBoots", "name": "Stalhrim Boots" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CD9F", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimHeavyCuirass", "name": "Stalhrim Armor" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CDA0", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimHeavyGauntlets", "name": "Stalhrim Gauntlets" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CDA1", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimHeavyHelmet", "name": "Stalhrim Helmet" },
+
+    { "plugin": "Dragonborn.esm", "formId": "0x01CD7E", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimLightBoots", "name": "Stalhrim Light Boots" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CDA2", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimLightCuirass", "name": "Stalhrim Light Armor" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CDA3", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimLightHelmet", "name": "Stalhrim Light Helmet" },
+    { "plugin": "Dragonborn.esm", "formId": "0x01CDA5", "tier": "fur_trim", "editorId": "DLC2ArmorStalhrimLightGauntlets", "name": "Stalhrim Light Bracers" },
+
+    { "plugin": "Dragonborn.esm", "formId": "0x02401A", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorBoots", "name": "Deathbrand Boots" },
+    { "plugin": "Dragonborn.esm", "formId": "0x02401B", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorCuirass", "name": "Deathbrand Armor" },
+    { "plugin": "Dragonborn.esm", "formId": "0x02401C", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorGauntlets", "name": "Deathbrand Gauntlets" },
+    { "plugin": "Dragonborn.esm", "formId": "0x02401D", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorHelm", "name": "Deathbrand Helm" },
+    { "plugin": "Dragonborn.esm", "formId": "0x037FEE", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorBootsNP", "name": "Deathbrand Boots (Unplayable)" },
+    { "plugin": "Dragonborn.esm", "formId": "0x037FEF", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorCuirassNP", "name": "Deathbrand Armor (Unplayable)" },
+    { "plugin": "Dragonborn.esm", "formId": "0x037FF0", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorGauntletsNP", "name": "Deathbrand Gauntlets (Unplayable)" },
+    { "plugin": "Dragonborn.esm", "formId": "0x037FF1", "tier": "fur_trim", "editorId": "DLC2dunHaknirArmorHelmNP", "name": "Deathbrand Helm (Unplayable)" },
+
+    { "plugin": "Dragonborn.esm", "formId": "0x03910E", "tier": "heavy_fur_pelt", "editorId": "DLC2ClothesSkaalCoat", "name": "Skaal Coat" },
+    { "plugin": "Dragonborn.esm", "formId": "0x039110", "tier": "fur_trim", "editorId": "DLC2ClothesSkaalGloves", "name": "Skaal Gloves" },
+    { "plugin": "Dragonborn.esm", "formId": "0x039112", "tier": "heavy_fur_pelt", "editorId": "DLC2ClothesSkaalBoots", "name": "Skaal Boots" },
+    { "plugin": "Dragonborn.esm", "formId": "0x039114", "tier": "fur_trim", "editorId": "DLC2ClothesSkaalHat", "name": "Skaal Hat" },
+
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x800", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesBoots", "name": "Orcish Plate Boots" },
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x801", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesCuirass", "name": "Orcish Plate Armor" },
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x802", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesGauntlets", "name": "Orcish Plate Gauntlets" },
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x803", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesHelmet", "name": "Orcish Plate Helmet" },
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x83C", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesBootsE", "name": "Orcish Plate Boots (Enchanted)" },
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x83D", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesCuirassE", "name": "Orcish Plate Armor (Enchanted)" },
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x83E", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesGauntletsE", "name": "Orcish Plate Gauntlets (Enchanted)" },
+    { "plugin": "ccbgssse054-ba_orcish.esl", "formId": "0x83F", "tier": "fur_trim", "editorId": "ccBGSSSE054_ArmorBladesHelmetE", "name": "Orcish Plate Helmet (Enchanted)" },
+
+    { "plugin": "ccbgssse055-ba_orcishscaled.esl", "formId": "0x801", "tier": "fur_trim", "editorId": "ccBGSSSE055_ArmorBladesCuirass", "name": "Orcish Scaled Armor" },
+
+    { "plugin": "ccbgssse057-ba_stalhrim.esl", "formId": "0x800", "tier": "heavy_fur_pelt", "editorId": "ccBGSSSE057_ArmorStalhrimBoots", "name": "Stalhrim Fur Boots" },
+    { "plugin": "ccbgssse057-ba_stalhrim.esl", "formId": "0x801", "tier": "heavy_fur_pelt", "editorId": "ccBGSSSE057_ArmorStalhrimCuirass", "name": "Stalhrim Fur Armor" },
+    { "plugin": "ccbgssse057-ba_stalhrim.esl", "formId": "0x802", "tier": "fur_trim", "editorId": "ccBGSSSE057_ArmorStalhrimGauntlets", "name": "Stalhrim Fur Gauntlets" },
+    { "plugin": "ccbgssse057-ba_stalhrim.esl", "formId": "0x803", "tier": "fur_trim", "editorId": "ccBGSSSE057_ArmorStalhrimHelmet", "name": "Stalhrim Fur Helmet" },
+
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x800", "tier": "fur_trim", "editorId": "ccBGSSSE059_ArmorBladesBoots", "name": "Dragonplate Insulated Boots" },
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x801", "tier": "heavy_fur_pelt", "editorId": "ccBGSSSE059_ArmorBladesCuirass", "name": "Dragonplate Insulated Cuirass" },
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x802", "tier": "fur_trim", "editorId": "ccBGSSSE059_ArmorBladesGauntlets", "name": "Dragonplate Insulated Gauntlets" },
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x803", "tier": "fur_trim", "editorId": "ccBGSSSE059_ArmorBladesHelmet", "name": "Dragonplate Insulated Helmet" },
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x839", "tier": "fur_trim", "editorId": "ccBGSSSE059_ArmorBladesHelmetEnchanted", "name": "Dragonplate Insulated Helmet (Enchanted)" },
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x83A", "tier": "fur_trim", "editorId": "ccBGSSSE059_ArmorBladesGauntletsEnchanted", "name": "Dragonplate Insulated Gauntlets (Enchanted)" },
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x83B", "tier": "fur_trim", "editorId": "ccBGSSSE059_ArmorBladesCuirassEnchanted", "name": "Dragonbone Mail" },
+    { "plugin": "ccbgssse059-ba_dragonplate.esl", "formId": "0x83C", "tier": "fur_trim", "editorId": "ccBGSSSE059_ArmorBladesBootsEnchanted", "name": "Dragonplate Insulated Boots (Enchanted)" },
+
+    { "plugin": "ccbgssse069-contest.esl", "formId": "0x813", "tier": "fur_trim", "editorId": "ccBGSSSE069_FistsofRandagulf", "name": "Fists of Randagulf" },
+
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x801", "tier": "fur_trim", "editorId": "ccCBHSSE001_SteelGlovesArmor", "name": "Brawler's Steel Gauntlets" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x803", "tier": "fur_trim", "editorId": "ccCBHSSE001_BanditGlovesArmor", "name": "Brawler's Fur Bracers" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x806", "tier": "fur_trim", "editorId": "ccCBHSSE001_NordPlateGlovesArmor", "name": "Brawler's Steel Plate Gauntlets" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x808", "tier": "fur_trim", "editorId": "ccCBHSSE001_OrcishGlovesArmor", "name": "Brawler's Orcish Gauntlets" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x809", "tier": "fur_trim", "editorId": "ccCBHSSE001_ScaledGlovesArmor", "name": "Brawler's Scaled Bracers" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x80A", "tier": "fur_trim", "editorId": "ccCBHSSE001_HideGlovesArmor", "name": "Brawler's Hide Bracers" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x80D", "tier": "fur_trim", "editorId": "ccCBHSSE001_IronGlovesArmor", "name": "Brawler's Iron Gauntlets" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x84B", "tier": "fur_trim", "editorId": "ccCBHSSE001_BanditGlovesArmorUNENCHANTED", "name": "Brawler's Fur Bracers (Unenchanted)" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x850", "tier": "fur_trim", "editorId": "ccCBHSSE001_SteelGlovesArmorUNENCHANTED", "name": "Brawler's Steel Gauntlets (Unenchanted)" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x852", "tier": "fur_trim", "editorId": "ccCBHSSE001_IronGlovesArmorUNENCHANTED", "name": "Brawler's Iron Gauntlets (Unenchanted)" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x854", "tier": "fur_trim", "editorId": "ccCBHSSE001_HideGlovesArmorUNENCHANTED", "name": "Brawler's Hide Bracers (Unenchanted)" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x856", "tier": "fur_trim", "editorId": "ccCBHSSE001_ScaledGlovesArmorUNENCHANTED", "name": "Brawler's Scaled Bracers (Unenchanted)" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x857", "tier": "fur_trim", "editorId": "ccCBHSSE001_OrcishGlovesArmorUNENCHANTED", "name": "Brawler's Orcish Gauntlets (Unenchanted)" },
+    { "plugin": "cccbhsse001-gaunt.esl", "formId": "0x859", "tier": "fur_trim", "editorId": "ccCBHSSE001_NordPlateGlovesArmorUNENCHANTED", "name": "Brawler's Steel Plate Gauntlets (Unenchanted)" },
+
+    { "plugin": "ccffbsse001-imperialdragon.esl", "formId": "0x825", "tier": "heavy_fur_pelt", "editorId": "ccFFBSSE001_StormBearCloak", "name": "Storm-Bear Cloak" },
+    { "plugin": "ccffbsse001-imperialdragon.esl", "formId": "0x849", "tier": "fur_trim", "editorId": "ccFFBSSE001_StormBearBoots", "name": "Storm-Bear Boots" },
+    { "plugin": "ccffbsse001-imperialdragon.esl", "formId": "0x84C", "tier": "fur_trim", "editorId": "ccFFBSSE001_StormBearCuirass", "name": "Storm-Bear Armor" },
+    { "plugin": "ccffbsse001-imperialdragon.esl", "formId": "0xD6A", "tier": "fur_trim", "editorId": "ccFFBSSE001_StormBearGauntlets", "name": "Storm-Bear Gauntlets" },
+    { "plugin": "ccffbsse001-imperialdragon.esl", "formId": "0xD6B", "tier": "fur_trim", "editorId": "ccFFBSSE001_StormBearHelmet", "name": "Storm-Bear Helmet" },
+
+    { "plugin": "ccfsvsse001-backpacks.esl", "formId": "0x807", "tier": "fur_trim", "editorId": "ccFSVSSE001_Backpack_Hunter", "name": "Fur Backpack" },
+    { "plugin": "ccfsvsse001-backpacks.esl", "formId": "0x808", "tier": "fur_trim", "editorId": "ccFSVSSE001_Backpack_HunterBedroll", "name": "Fur Backpack with Bedroll" },
+    { "plugin": "ccfsvsse001-backpacks.esl", "formId": "0x80D", "tier": "fur_trim", "editorId": "ccFSVSSE001_Backpack_HunterFull", "name": "Hunter Backpack" },
+    { "plugin": "ccfsvsse001-backpacks.esl", "formId": "0x80E", "tier": "fur_trim", "editorId": "ccFSVSSE001_Backpack_HunterFullBedroll", "name": "Hunter Backpack with Bedroll" },
+
+    { "plugin": "cckrtsse001_altar.esl", "formId": "0xCDC", "tier": "fur_trim", "editorId": "ccKRTSSE001_GrandChampionHelmet", "name": "Grand Champion's Helm" },
+
+    { "plugin": "ccmtysse001-knightsofthenine.esl", "formId": "0x803", "tier": "fur_trim", "editorId": "ccMTYSSE001_ArmorKOTNGauntletsReforged", "name": "Reforged Gauntlets of the Crusader" },
+    { "plugin": "ccmtysse001-knightsofthenine.esl", "formId": "0x805", "tier": "fur_trim", "editorId": "ccMTYSSE001_ArmorKOTNBootsReforged", "name": "Reforged Boots of the Crusader" },
+    { "plugin": "ccmtysse001-knightsofthenine.esl", "formId": "0x807", "tier": "fur_trim", "editorId": "ccMTYSSE001_ArmorKOTNHelmetReforged", "name": "Reforged Helm of the Crusader" },
+
+    { "plugin": "ccmtysse002-ve.esl", "formId": "0xD83", "tier": "fur_trim", "editorId": "ccMTYSSE002_ArmorSilverHandBoots", "name": "Vigil Silver Hand Boots" },
+    { "plugin": "ccmtysse002-ve.esl", "formId": "0xD84", "tier": "fur_trim", "editorId": "ccMTYSSE002_ArmorSilverHandCuirass", "name": "Vigil Silver Hand Armor" },
+
+    { "plugin": "ccrmssse001-necrohouse.esl", "formId": "0xD3D", "tier": "fur_trim", "editorId": "ccRMSSSE001_HelmOfOreynBearclaw", "name": "Helm of Oreyn Bearclaw" },
+
+    { "plugin": "ccvsvsse001-winter.esl", "formId": "0x803", "tier": "fur_trim", "editorId": "ccVSVSSE001_boots", "name": "Saturalia Boots" },
+    { "plugin": "ccvsvsse001-winter.esl", "formId": "0x805", "tier": "fur_trim", "editorId": "ccVSVSSE001_gloves", "name": "Saturalia Gloves" },
+    { "plugin": "ccvsvsse001-winter.esl", "formId": "0x806", "tier": "fur_trim", "editorId": "ccVSVSSE001_hat", "name": "Saturalia Hat" },
+    { "plugin": "ccvsvsse001-winter.esl", "formId": "0x807", "tier": "fur_trim", "editorId": "ccVSVSSE001_coat", "name": "Saturalia Clothes" },
+
+    { "plugin": "ccvsvsse003-necroarts.esl", "formId": "0x883", "tier": "fur_trim", "editorId": "ccVSVSSE003_UndyingGhostArmor", "name": "Ancient Nord Armor (Undying Ghost)" }
+  ]
+}

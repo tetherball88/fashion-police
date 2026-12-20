@@ -165,6 +165,35 @@ namespace FashionPolice::Core {
         std::unique_ptr<Impl> m_impl;
     };
 
+    enum class PaintedFurTier : std::uint8_t {
+        None = 0,
+        FurTrim = 1,
+        HeavyFurPelt = 2
+    };
+
+    class PaintedFurRegistry {
+    public:
+        PaintedFurRegistry();
+        ~PaintedFurRegistry();
+        PaintedFurRegistry(PaintedFurRegistry&&) noexcept;
+        PaintedFurRegistry& operator=(PaintedFurRegistry&&) noexcept;
+        PaintedFurRegistry(const PaintedFurRegistry&) = delete;
+        PaintedFurRegistry& operator=(const PaintedFurRegistry&) = delete;
+
+        bool LoadFromJson(std::string_view jsonContent);
+        bool LoadFromFile(const std::filesystem::path& jsonPath);
+        void Clear() noexcept;
+        [[nodiscard]] std::size_t Size() const noexcept;
+        [[nodiscard]] PaintedFurTier Lookup(
+            std::string_view sourcePlugin,
+            std::uint32_t localFormID,
+            bool isLightPlugin = false) const noexcept;
+
+    private:
+        struct Impl;
+        std::unique_ptr<Impl> m_impl;
+    };
+
     // =========================================================================
     // Equipment Resolution & Cache Keys
     // =========================================================================
@@ -235,6 +264,7 @@ namespace FashionPolice::Core {
         std::uint8_t primarySlotHint = 255u;
         bool isNakedTorso = false;
         bool is3DNodeVisible = true;
+        PaintedFurTier paintedFurTier = PaintedFurTier::None;
     };
 
     struct PieceAssetDescriptor {
@@ -256,6 +286,7 @@ namespace FashionPolice::Core {
         bool cullSbp34 = false;
         bool cullSbp38 = false;
         bool isNakedTorso = false;
+        PaintedFurTier paintedFurTier = PaintedFurTier::None;
     };
 
     struct ResolvedEquipmentSet {
@@ -586,6 +617,15 @@ namespace FashionPolice::Core {
         bool FlushTier1CacheIfDirty();
         [[nodiscard]] std::size_t GetTier1PieceCount() const noexcept;
         void ClearRuntimeCaches() noexcept;
+
+        bool LoadPaintedFurRegistryFromFile(const std::filesystem::path& jsonPath);
+        bool LoadPaintedFurRegistryFromJson(std::string_view jsonContent);
+        void ClearPaintedFurRegistry() noexcept;
+        [[nodiscard]] std::size_t GetPaintedFurRegistrySize() const noexcept;
+        [[nodiscard]] PaintedFurTier LookupPaintedFur(
+            std::string_view sourcePlugin,
+            std::uint32_t localFormID,
+            bool isLightPlugin = false) const noexcept;
 
         [[nodiscard]] OpaqueBodyGridPtr GetOrBuildBodyGrid(
             const BodyGridAssetPaths& paths,
