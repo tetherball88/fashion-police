@@ -2,9 +2,10 @@
 
 ## Mandatory Workflow Rules
 
-0. **NON-NEGOTIABLE: Zero Manual Per-Armor Overrides, No Offline Calibration, Exact Shader Math**
+0. **NON-NEGOTIABLE: Zero Manual Per-Armor Overrides, No Threshold-Nudging/Branch-Stacking, Exact Shader Math**
    - **Never** invent per-armor special cases, FormID/string overrides, or ad-hoc `if/else` patches to fix individual armors or synthetic unit tests.
-   - All optical/geometric classification logic lives exclusively inside the sibling private `FashionPolice-Core` repository (`../FashionPolice-Core`) and is consumed here strictly through the opaque `FashionPoliceCore.h` facade. (See `.agents/rules/zero-manual-tweaking.md`.)
+   - **Hard Anti-Tweaking Gates:** Never nudge an existing cutoff or stack another `||`/`else if` branch onto any classifier, never tune cutoffs against a user watchlist, and always keep conditional branches/constants equal or fewer. Before editing any classification/physics logic, explicitly declare whether a branch/threshold is being changed—if yes, STOP and ask the user first. (See `.agents/rules/zero-manual-tweaking.md`.)
+   - All optical/geometric classification logic lives exclusively inside the sibling private `FashionPolice-Core` repository (`../FashionPolice-Core`) and is consumed here strictly through the opaque `FashionPoliceCore.h` facade.
 
 1. **Build & Test Deterministically via the `build-and-test` Skill (No Ad-Hoc Path Probing)**
    - `cmake.exe` and `ctest.exe` live inside Visual Studio 2022 rather than default `PATH`, so never run bare `cmake`/`msbuild`/`ctest` commands or spend iterations probing compiler paths.

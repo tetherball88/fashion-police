@@ -94,7 +94,8 @@ namespace FashionPolice {
     static_assert(static_cast<std::size_t>(ItemCategory::Count) <= 64);
 
     enum CutFlags : std::uint16_t {
-        kCutNone = 0
+        kCutNone = 0,
+        kCutSkirtEnclosure = 1u << 0  // 3D garment encloses the inter-leg midline front & back (skirt/dress/robe)
     };
 
     enum class ModestyTier : std::uint8_t {
@@ -247,12 +248,15 @@ namespace FashionPolice {
         float normalAlignment,
         MaterialKind material,
         bool allowSoftHighStandoffBulky = false) noexcept {
-        if (medianStandoff < 0.70f && tentingDelta < 1.10f && normalAlignment >= 0.88f) {
+        if (material != MaterialKind::Hard &&
+            medianStandoff < 0.60f &&
+            tentingDelta < 1.35f &&
+            normalAlignment >= 0.88f) {
             return ClothingFit::Tight;
         }
-        const float fittedMaxStandoff = (material == MaterialKind::Hard) ? 1.40f : 1.75f;
-        const float fittedMaxTent = (material == MaterialKind::Hard) ? 1.50f : 1.75f;
-        const float fittedMinAlign = (material == MaterialKind::Hard) ? 0.84f : 0.80f;
+        const float fittedMaxStandoff = (material == MaterialKind::Hard) ? 0.95f : 1.12f;
+        const float fittedMaxTent = (material == MaterialKind::Hard) ? 1.95f : 2.25f;
+        const float fittedMinAlign = (material == MaterialKind::Hard) ? 0.86f : 0.82f;
         if (medianStandoff < fittedMaxStandoff &&
             tentingDelta < fittedMaxTent &&
             normalAlignment >= fittedMinAlign) {
@@ -262,8 +266,8 @@ namespace FashionPolice {
             return ClothingFit::Bulky;
         }
         if (allowSoftHighStandoffBulky &&
-            ((medianStandoff >= 2.50f && normalAlignment < 0.72f) ||
-             (medianStandoff >= 4.00f && normalAlignment < 0.76f))) {
+            ((medianStandoff >= 1.48f && normalAlignment < 0.905f) ||
+             (medianStandoff >= 2.20f && normalAlignment < 0.78f))) {
             return ClothingFit::Bulky;
         }
         return ClothingFit::Loose;
@@ -304,31 +308,38 @@ namespace FashionPolice {
         if ((report.summaryFlags & kFlagNaked) != 0u) {
             return ClothingFit::None;
         }
-        constexpr float kWeights[static_cast<std::size_t>(Zone::Count)] = {
-            0.20f,  // Neck
-            0.70f,  // UpperChest
-            1.60f,  // Breasts
-            0.80f,  // Cleavage
-            1.30f,  // Midriff
+        constexpr std::size_t kZones = static_cast<std::size_t>(Zone::Count);
+        // Silhouette-balanced anatomical weights so sleeves, shoulders, and skirt hems
+        // contribute proportionally alongside torso and pelvis contours.
+        constexpr float kWeights[kZones] = {
+            0.25f,  // Neck
+            0.80f,  // UpperChest
+            1.00f,  // Breasts
+            0.40f,  // Cleavage
+            1.00f,  // Midriff
             0.90f,  // BackUpper
-            0.90f,  // BackLower
-            0.60f,  // Shoulders
-            0.40f,  // UpperArms
-            0.30f,  // Forearms
+            0.80f,  // BackLower
+            0.85f,  // Shoulders
+            0.80f,  // UpperArms
+            0.65f,  // Forearms
             0.15f,  // Hands
-            1.40f,  // Groin
-            1.50f,  // Buttocks
-            1.20f,  // Thighs
-            0.60f,  // Calves
+            0.80f,  // Groin
+            0.90f,  // Buttocks
+            1.00f,  // Thighs
+            0.85f,  // Calves
             0.15f,  // Feet
         };
         float totalZoneW = 0.0f;
         float covW = 0.0f;
         float stSum = 0.0f;
-        float tentSum = 0.0f;
         float alignSum = 0.0f;
+        float bodyAlignSum = 0.0f;
+        float bodyAlignW = 0.0f;
         float hardW = 0.0f;
-        for (std::size_t z = 0; z < static_cast<std::size_t>(Zone::Count); ++z) {
+        float zoneSt[kZones]{};
+        float zoneW[kZones]{};
+        std::size_t zoneCount = 0u;
+        for (std::size_t z = 0; z < kZones; ++z) {
             totalZoneW += kWeights[z];
             const ZoneMetrics& zm = report.zones[z];
             if (zm.geometricCoverage < 0.05f) {
@@ -337,20 +348,132 @@ namespace FashionPolice {
             const float w = kWeights[z] * zm.geometricCoverage;
             covW += w;
             stSum += w * zm.medianStandoffUnits;
-            tentSum += w * zm.tentingDeltaUnits;
             alignSum += w * zm.normalAlignment;
+            const auto zEnum = static_cast<Zone>(z);
+            if (zEnum != Zone::Neck && zEnum != Zone::Hands && zEnum != Zone::Feet) {
+                bodyAlignSum += w * zm.normalAlignment;
+                bodyAlignW += w;
+            }
             if (zm.dominantMaterial == MaterialKind::Hard) {
                 hardW += w;
             }
+            zoneSt[zoneCount] = zm.medianStandoffUnits;
+            zoneW[zoneCount] = w;
+            ++zoneCount;
         }
-        if (covW < 0.08f * totalZoneW) {
+        if (covW < 0.08f * totalZoneW || zoneCount == 0u) {
             return ClothingFit::None;
         }
+        for (std::size_t i = 1u; i < zoneCount; ++i) {
+            const float keySt = zoneSt[i];
+            const float keyW = zoneW[i];
+            std::size_t j = i;
+            while (j > 0u && zoneSt[j - 1u] > keySt) {
+                zoneSt[j] = zoneSt[j - 1u];
+                zoneW[j] = zoneW[j - 1u];
+                --j;
+            }
+            zoneSt[j] = keySt;
+            zoneW[j] = keyW;
+        }
+        float p50St = zoneSt[zoneCount - 1u];
+        float accW = 0.0f;
+        for (std::size_t i = 0u; i < zoneCount; ++i) {
+            accW += zoneW[i];
+            if (accW >= 0.50f * covW) {
+                p50St = zoneSt[i];
+                break;
+            }
+        }
         const float meanSt = stSum / covW;
-        const float meanTent = tentSum / covW;
-        const float meanAlign = alignSum / covW;
-        const MaterialKind domMat = (hardW >= 0.45f * covW) ? MaterialKind::Hard : MaterialKind::Soft;
-        return ClassifyFitMetrics(meanSt, meanTent, meanAlign, domMat, true);
+        const float overallGap = 0.50f * p50St + 0.50f * meanSt;
+        const float meanAlign = (bodyAlignW > 0.05f) ? (bodyAlignSum / bodyAlignW) : (alignSum / covW);
+        const float hardFrac = hardW / covW;
+
+        auto regionMean = [&](const Zone* zs, std::size_t n, float fallback) noexcept -> float {
+            float s = 0.0f;
+            float w = 0.0f;
+            for (std::size_t i = 0u; i < n; ++i) {
+                const ZoneMetrics& zm = report.zones[static_cast<std::size_t>(zs[i])];
+                if (zm.geometricCoverage >= 0.05f) {
+                    s += zm.geometricCoverage * zm.medianStandoffUnits;
+                    w += zm.geometricCoverage;
+                }
+            }
+            return (w > 0.05f) ? (s / w) : fallback;
+        };
+
+        constexpr Zone kCoreZones[5] = {
+            Zone::Breasts, Zone::Midriff, Zone::BackUpper, Zone::BackLower, Zone::Buttocks};
+        constexpr Zone kWaistHipZones[2] = {Zone::Midriff, Zone::Buttocks};
+        // Exclude Zone::Neck so scarves, cowls, and collars never inflate body armor bulk.
+        constexpr Zone kUpperBulkZones[4] = {
+            Zone::UpperChest, Zone::BackUpper, Zone::Shoulders, Zone::Forearms};
+
+        const float coreGap = regionMean(kCoreZones, 5u, overallGap);
+        const float waistHipGap = regionMean(kWaistHipZones, 2u, coreGap);
+        const float bodyHug = 0.50f * coreGap + 0.50f * waistHipGap;
+        const float upperBulk = regionMean(kUpperBulkZones, 4u, 0.0f);
+
+        auto coveredStandoff = [&](Zone z, float minCov = 0.15f) noexcept -> float {
+            const ZoneMetrics& zm = report.zones[static_cast<std::size_t>(z)];
+            return (zm.geometricCoverage >= minCov) ? zm.medianStandoffUnits : 0.0f;
+        };
+
+        const float shSt = coveredStandoff(Zone::Shoulders);
+        const float uaSt = coveredStandoff(Zone::UpperArms, 0.75f);
+        const float faSt = coveredStandoff(Zone::Forearms);
+        const float thSt = coveredStandoff(Zone::Thighs);
+        const float caSt = coveredStandoff(Zone::Calves);
+        const float armMean = (uaSt > 0.0f && faSt > 0.0f) ? (0.50f * uaSt + 0.50f * faSt) : uaSt;
+
+        const bool isCovered = (report.summaryFlags & kFlagCovered) != 0u;
+        const bool hasHeavyFur = (report.summaryFlags & kFlagHasHeavyFurPelt) != 0u;
+        const bool hasSkirt = (report.cutMask & kCutSkirtEnclosure) != 0u;
+
+        // Continuous physical rigidity & bulkiness index (no stacked armor branches):
+        // combines material hardness, heavy winter fur pelt, and body curve-break (1 - align),
+        // offset by soft cloth lower/sleeve drape flare (excluding rigid plate & heavy fur coats).
+        const float curveBreak = (0.935f - meanAlign) / 0.055f;
+        const float clampedCurveBreak = curveBreak < 0.0f ? 0.0f : (curveBreak > 1.0f ? 1.0f : curveBreak);
+        float rigidity = hardFrac;
+        if (hasHeavyFur && rigidity < 0.75f) {
+            rigidity = 0.75f;
+        }
+        if (0.75f * clampedCurveBreak > rigidity) {
+            rigidity = 0.75f * clampedCurveBreak;
+        }
+        const float lowerFlare = (caSt > upperBulk) ? (caSt - upperBulk) : 0.0f;
+        // Soft cloth sleeves flare on the upper arm and taper toward the wrist (ua > fa),
+        // whereas armored gauntlets/bracers widen over the forearm (fa >= ua).
+        const float sleeveFlare =
+            (uaSt > 1.00f && uaSt > faSt) ? ((uaSt - 1.00f) + (uaSt - faSt)) : 0.0f;
+        const float drapeFlare =
+            (hardFrac < 0.50f && !hasHeavyFur) ? (lowerFlare + 1.50f * sleeveFlare) : 0.0f;
+        const float bulkIndex = upperBulk * (0.30f + 0.70f * rigidity) - 0.50f * drapeFlare;
+
+        // 1. Tight: soft, smooth, non-skirt, body-hugging silhouette across waist, hips, and torso.
+        if (hardFrac < 0.35f && !hasSkirt && meanAlign >= 0.92f &&
+            overallGap < 0.78f && bodyHug < 0.63f && shSt < 1.50f) {
+            return ClothingFit::Tight;
+        }
+
+        // 2. Bulky: rigid plate armor or high-rigidity armored/winter bulk (excluding flowing soft skirts).
+        const bool isFlowingSoftSkirt = hasSkirt && hardFrac < 0.50f && (caSt >= 2.20f || thSt >= 2.40f || uaSt >= 1.15f);
+        if (!isFlowingSoftSkirt &&
+            ((hardFrac >= 0.50f && overallGap >= 0.95f) || (isCovered && bulkIndex >= 0.95f))) {
+            return ClothingFit::Bulky;
+        }
+
+        // 3. Loose: enclosing soft skirt/robe, baggy full sleeves, or wide soft silhouette.
+        if ((hasSkirt && hardFrac < 0.50f && (caSt >= 1.20f || thSt >= 1.20f)) ||
+            (armMean >= 1.25f && uaSt >= 1.15f && overallGap >= 0.78f && hardFrac < 0.35f) ||
+            overallGap >= 1.65f) {
+            return ClothingFit::Loose;
+        }
+
+        // 4. Fitted: tailored clothes, regular shirts/trousers, slim light armors, and structured coats.
+        return ClothingFit::Fitted;
     }
 
     constexpr OutfitMaterial ClassifyOverallOutfitMaterial(const ActorCoverageReport& report) noexcept {

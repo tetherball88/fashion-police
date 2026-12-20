@@ -567,13 +567,50 @@ namespace FashionPolice {
         }
 
         // 3. Expand worn armors into valid-race TESObjectARMA candidates + PieceAssetDescriptors.
+        constexpr std::uint32_t kReplacementSlotBits =
+            Core::kSlotMask32Body |
+            static_cast<std::uint32_t>(RE::BGSBipedObjectForm::BipedObjectSlot::kHands) |
+            static_cast<std::uint32_t>(RE::BGSBipedObjectForm::BipedObjectSlot::kFeet);
+
         for (const RE::TESObjectARMO* armor : wornArmors) {
             const std::uint32_t armorFormID = armor->GetFormID();
+            const std::uint32_t armoSlotMask = armor->GetSlotMask().underlying();
+
+            // Collect valid-race ARMAs first so any Body/Hands/Feet replacement slot claimed by the
+            // ARMO (which Skyrim uses to unequip NakedBody/NakedHands/NakedFeet) but accidentally
+            // omitted from all of its ARMAs is inherited by the primary ARMA of this armor.
+            std::vector<const RE::TESObjectARMA*> validArmas;
+            validArmas.reserve(armor->armorAddons.size());
+            std::uint32_t unionArmaSlots = 0u;
+            std::size_t primaryArmaIdx = 0u;
+            bool foundBodyArma = false;
             for (const RE::TESObjectARMA* arma : armor->armorAddons) {
                 if (!arma || (race && !IsArmaValidForRace(arma, race))) {
                     continue;
                 }
-                const std::uint32_t slotMask = arma->GetSlotMask().underlying();
+                const std::uint32_t rawMask = arma->GetSlotMask().underlying();
+                if (rawMask == 0u && armoSlotMask == 0u) {
+                    continue;
+                }
+                if (!foundBodyArma && (rawMask & Core::kSlotMask32Body) != 0u) {
+                    primaryArmaIdx = validArmas.size();
+                    foundBodyArma = true;
+                }
+                unionArmaSlots |= rawMask;
+                validArmas.push_back(arma);
+            }
+            const std::uint32_t orphanedReplacementBits =
+                (armoSlotMask & kReplacementSlotBits) & ~unionArmaSlots;
+
+            for (std::size_t armaIdx = 0u; armaIdx < validArmas.size(); ++armaIdx) {
+                const RE::TESObjectARMA* arma = validArmas[armaIdx];
+                std::uint32_t slotMask = arma->GetSlotMask().underlying();
+                if (slotMask == 0u) {
+                    slotMask = armoSlotMask;
+                }
+                if (armaIdx == primaryArmaIdx) {
+                    slotMask |= orphanedReplacementBits;
+                }
                 if (slotMask == 0u) {
                     continue;
                 }
@@ -612,12 +649,13 @@ namespace FashionPolice {
                     continue;
                 }
 
-                const bool visible = IsArmaNodeVisibleIn3D(actor, biped, arma, slotMask);
+                const std::uint32_t effectiveSlotMask = resolvedArma.slotMask | slotMask;
+                const bool visible = IsArmaNodeVisibleIn3D(actor, biped, arma, effectiveSlotMask);
                 const Core::PaintedFurTier paintedFurTier =
                     ResolveArmorPaintedFurTier(armor, arma, coordinator);
                 extracted.candidates.push_back(Core::CandidatePieceInput{
                     .key = resolvedArma.tier1Key,
-                    .slotMask = resolvedArma.slotMask,
+                    .slotMask = effectiveSlotMask,
                     .armorFormID = armorFormID,
                     .priority = resolvedArma.priority,
                     .primarySlotHint = resolvedArma.primarySlotHint,
@@ -630,7 +668,7 @@ namespace FashionPolice {
                     .nifVfsPath = std::move(resolvedArma.nifPath),
                     .textureOverrides = std::move(resolvedArma.textureOverrides),
                     .armorFormID = armorFormID,
-                    .slotMask = resolvedArma.slotMask,
+                    .slotMask = effectiveSlotMask,
                     .priority = resolvedArma.priority,
                     .isFemale = extracted.isFemale,
                     .isNakedTorso = false,
