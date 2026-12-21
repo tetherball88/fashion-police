@@ -8,6 +8,9 @@ skyrimse.ppj
 tag-push.bat
 /SKSE_Source/build
 /SKSE_Source/install
+/Addons/SurvivalIntegration/SKSE_Source/build
+/Addons/SurvivalIntegration/SKSE_Source/install
+/Addons/SurvivalIntegration/Build
 SKSE/Plugins/FashionPolice/cache/*.bin
 __pycache__/
 *.py[cod]

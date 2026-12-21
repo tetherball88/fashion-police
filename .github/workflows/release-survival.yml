@@ -1,0 +1,186 @@
+name: Release Survival Integration FOMOD
+
+on:
+  push:
+    tags:
+      - 'survival-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'FOMOD version for manual artifact build (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-survival-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release-survival:
+    name: Build & Package Survival Integration FOMOD
+    runs-on: windows-2022
+
+    env:
+      VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -like 'survival-v*') {
+            $version = $env:GITHUB_REF_NAME.Substring('survival-v'.Length)
+            $isTag = 'true'
+          } else {
+            $version = '${{ inputs.version }}'.Trim()
+            if ([string]::IsNullOrWhiteSpace($version)) { $version = '1.0.0' }
+            $isTag = 'false'
+          }
+
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
+            throw "Invalid survival version '$version'. Expected tag format 'survival-vX.Y.Z' (optional -prerelease)."
+          }
+
+          $isPrerelease = if ($version -match '-') { 'true' } else { 'false' }
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "is_tag=$isTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "is_prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Resolved Survival Integration version: $version (is_tag=$isTag, prerelease=$isPrerelease)"
+
+      - name: Checkout MIT FatelessAI/CommonLibVR
+        uses: actions/checkout@v4
+        with:
+          repository: FatelessAI/CommonLibVR
+          path: _deps/CommonLibVR
+
+      - name: Set COMMONLIB_SSE_FOLDER
+        shell: pwsh
+        run: |
+          $clPath = (Resolve-Path '_deps/CommonLibVR').Path
+          "COMMONLIB_SSE_FOLDER=$clPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "COMMONLIB_SSE_FOLDER=$clPath"
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: .vcpkg-cache
+          key: survival-vcpkg-${{ runner.os }}-${{ hashFiles('Addons/SurvivalIntegration/SKSE_Source/vcpkg.json', 'Addons/SurvivalIntegration/SKSE_Source/cmake/x64-windows-static.cmake') }}
+          restore-keys: |
+            survival-vcpkg-${{ runner.os }}-
+
+      - name: Ensure vcpkg binary cache directory exists
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path ".vcpkg-cache" | Out-Null
+
+      - name: Stamp FOMOD info.xml version
+        shell: pwsh
+        run: |
+          $version = '${{ steps.meta.outputs.version }}'
+          $infoPath = 'Addons/SurvivalIntegration/fomod/info.xml'
+          [xml]$xml = Get-Content -LiteralPath $infoPath -Raw
+          $xml.fomod.Version = $version
+          $xml.Save((Resolve-Path $infoPath).Path)
+          Write-Host "Updated $infoPath Version -> $version"
+
+      - name: Build FashionPoliceSurvivalBridge.dll (Release)
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File "Addons/SurvivalIntegration/scripts/build.ps1" -Preset release -Configure
+
+      - name: Package Survival Integration FOMOD
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File "Addons/SurvivalIntegration/scripts/package_fomod.ps1" -Version "${{ steps.meta.outputs.version }}"
+
+      - name: Verify DLL, PEX overrides, FOMOD XML, and ZIP integrity
+        shell: pwsh
+        run: |
+          python -c @"
+          import os, struct, xml.etree.ElementTree as ET, zipfile
+
+          root = r'Addons/SurvivalIntegration'
+          version = '${{ steps.meta.outputs.version }}'
+
+          for xml_rel in ['fomod/info.xml', 'fomod/ModuleConfig.xml']:
+              tree = ET.parse(os.path.join(root, xml_rel))
+              if xml_rel.endswith('ModuleConfig.xml'):
+                  for folder in tree.findall('.//folder'):
+                      src = folder.attrib['source']
+                      fp = os.path.join(root, src)
+                      assert os.path.isdir(fp), f'Missing FOMOD folder: {src}'
+                      assert any(fs for _, _, fs in os.walk(fp)), f'Empty FOMOD folder: {src}'
+
+          dll = open(os.path.join(root, '00_Core_SKSE_Bridge/SKSE/Plugins/FashionPoliceSurvivalBridge.dll'), 'rb').read()
+          assert dll[:2] == b'MZ'
+          pe_off = struct.unpack_from('<I', dll, 0x3C)[0]
+          assert dll[pe_off:pe_off+4] == b'PE\x00\x00'
+          assert struct.unpack_from('<H', dll, pe_off+4)[0] == 0x8664
+          assert b'SKSEPlugin_Load' in dll and b'SKSEPlugin_Version' in dll
+          assert b'VCRUNTIME140' not in dll and b'MSVCP140' not in dll
+
+          for rel in [
+              '01_Frostfall/Scripts/_Frost_ClothingSystem.pex',
+              '02_HypothermiaPlus/Scripts/HypoPlayerListenerScript.pex',
+              '03_Frostbite/Scripts/_JSW_FB_HandlerScript.pex',
+              '04_SunHelm_VR/Scripts/_SHColdSystem.pex',
+          ]:
+              data = open(os.path.join(root, rel), 'rb').read()
+              assert struct.unpack_from('>I', data, 0)[0] == 0xFA57C0DE
+              pos = 16
+              for _ in range(3):
+                  sl = struct.unpack_from('>H', data, pos)[0]; pos += 2 + sl
+              scnt = struct.unpack_from('>H', data, pos)[0]; pos += 2
+              strs = set()
+              for _ in range(scnt):
+                  sl = struct.unpack_from('>H', data, pos)[0]; pos += 2
+                  strs.add(data[pos:pos+sl].decode('latin1', 'replace').lower()); pos += sl
+              assert {'fashionpolice', 'getoutfitwarmth', 'iseligibleactor'}.issubset(strs), f'Missing FP symbols in {rel}'
+
+          zip_path = os.path.join(root, f'Build/FashionPolice-SurvivalIntegration-{version}.zip')
+          with zipfile.ZipFile(zip_path) as zf:
+              names = set(zf.namelist())
+              assert 'fomod/ModuleConfig.xml' in names
+              assert '00_Core_SKSE_Bridge/SKSE/Plugins/FashionPoliceSurvivalBridge.dll' in names
+          print(f'Verified FOMOD release archive: {zip_path}')
+          "@
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $version = '${{ steps.meta.outputs.version }}'
+          $zipPath = "Addons/SurvivalIntegration/Build/FashionPolice-SurvivalIntegration-$version.zip"
+          $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  FashionPolice-SurvivalIntegration-$version.zip" | Out-File -FilePath "$zipPath.sha256" -Encoding ascii
+          Get-Content "$zipPath.sha256"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FashionPolice-SurvivalIntegration-${{ steps.meta.outputs.version }}
+          path: |
+            Addons/SurvivalIntegration/Build/FashionPolice-SurvivalIntegration-${{ steps.meta.outputs.version }}.zip
+            Addons/SurvivalIntegration/Build/FashionPolice-SurvivalIntegration-${{ steps.meta.outputs.version }}.zip.sha256
+
+      - name: Publish GitHub Release (survival-v* tags only)
+        if: steps.meta.outputs.is_tag == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Fashion Police — Survival Integration v${{ steps.meta.outputs.version }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          body: |
+            Optional FOMOD add-on for **Fashion Police** (requires `FashionPolice.dll` API v3 + `FashionPolice.pex`).
+
+            ### Included Integrations
+            - **Core SKSE Bridge (`FashionPoliceSurvivalBridge.dll`, SE 1.5.97 / AE 1.6.x):** Hooks native `Actor::GetWarmthRating()` + `WarmthCalcFunc::Visit`, automatically supporting **Creation Club Survival Mode**, **Survival Mode Improved - SKSE**, **Starfrost**, **SunHelm Survival (SE/AE)**, and **The Frozen North** while preserving all non-armor bonuses (racials, torches, soups, spells, frost-resist warmth).
+            - **Optional Papyrus Overrides:** **Frostfall** (Warmth + Coverage), **Hypothermia Plus SSE**, **Frostbite**, and **SunHelm Survival (Skyrim VR Only)**.
+          files: |
+            Addons/SurvivalIntegration/Build/FashionPolice-SurvivalIntegration-${{ steps.meta.outputs.version }}.zip
+            Addons/SurvivalIntegration/Build/FashionPolice-SurvivalIntegration-${{ steps.meta.outputs.version }}.zip.sha256

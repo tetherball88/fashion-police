@@ -1,0 +1,124 @@
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+    <moduleName>Fashion Police - Survival Integration</moduleName>
+
+    <installSteps order="Explicit">
+        <installStep name="Survival Mod Integrations">
+            <optionalFileGroups order="Explicit">
+
+                <group name="Core SKSE Warmth Bridge (SE / AE)" type="SelectAny">
+                    <plugins order="Explicit">
+                        <plugin name="Native Actor::GetWarmthRating SKSE Bridge">
+                            <description>Installs FashionPoliceSurvivalBridge.dll and FashionPoliceSurvivalBridge.ini.
+
+Automatically feeds Fashion Police's whole-outfit ISO 9920 warmth (0..100 -&gt; 0..131 default, configurable in INI) into Skyrim SE/AE's native Actor::GetWarmthRating() while preserving 100% of non-armor bonuses (Nord/Khajiit racials, torches, hot soups, Flame Cloak, frost-resist warmth, Starfrost meal/werewolf buffs).
+
+Automatically covers ALL of these mods with zero ESP patches:
+- Creation Club Survival Mode
+- Survival Mode Improved - SKSE
+- Starfrost - A Survival Overhaul
+- SunHelm Survival and Needs (SE / AE)
+- The Frozen North
+
+Supersedes third-party Survival_ArmorWarm / Survival_ArmorCold keyword patches for gameplay cold math without conflicts. Safe to leave installed on Skyrim VR (auto-skips native hook on VR).</description>
+                            <files>
+                                <folder source="00_Core_SKSE_Bridge" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Recommended" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+                <group name="Standalone Survival Mod Overrides (Optional)" type="SelectAny">
+                    <plugins order="Explicit">
+
+                        <plugin name="Frostfall - Hypothermia Camping Survival">
+                            <description>Overrides _Frost_ClothingSystem.pex so Frostfall reads BOTH whole-outfit Warmth (0..333) AND rain/wind Coverage (0..291, from 3D opaque cloth coverage + headwear + cloak) directly from Fashion Police.
+
+Preserves all Frostfall perks (Well Insulated, Windbreaker, Adaptation), torches, soups, spells, Vampire/Beast bonuses, and HUD meters. Also triggers updates when equipping/unequipping custom-slot modded apparel.
+
+Load AFTER Frostfall.esp / Frostfall BSA.</description>
+                            <files>
+                                <folder source="01_Frostfall" destination="" priority="1" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="Frostfall.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Hypothermia Plus SSE">
+                            <description>Overrides HypoPlayerListenerScript.pex so Hypothermia Plus computes armor insulation (0.0..0.65, plus Khajiit racial bonus) directly from Fashion Police's whole-outfit warmth and detects 3D cloaks/capes regardless of item name or language.
+
+Load AFTER Hypothermia.esp.</description>
+                            <files>
+                                <folder source="02_HypothermiaPlus" destination="" priority="1" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="Hypothermia.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Frostbite">
+                            <description>Overrides _JSW_FB_HandlerScript.pex so Frostbite scales clothing temperature protection (0.0..2.0) directly from Fashion Police's whole-outfit warmth and suppresses unknown-clothing popup dialogs.
+
+Load AFTER Frostbite.esp.</description>
+                            <files>
+                                <folder source="03_Frostbite" destination="" priority="1" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="Frostbite.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="SunHelm Survival (Skyrim VR Only)">
+                            <description>Overrides _SHColdSystem.pex ONLY for Skyrim VR users of SunHelm Survival (SE/AE users do NOT need this—the Core SKSE Bridge handles SunHelm SE/AE automatically).
+
+Feeds Fashion Police whole-outfit warmth (0..160) into SunHelm's VRCalcArmorWarmth() fallback while preserving Torch (+50) and Soup (+50) bonuses.
+
+Load AFTER SunHelmSurvival.esp / SunHelmSurvival.bsa.</description>
+                            <files>
+                                <folder source="04_SunHelm_VR" destination="" priority="1" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+
+                    </plugins>
+                </group>
+
+            </optionalFileGroups>
+        </installStep>
+    </installSteps>
+</config>
