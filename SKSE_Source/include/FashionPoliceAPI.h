@@ -562,71 +562,295 @@ namespace FashionPolice {
         return VisibleUnderwear::None;
     }
 
+    // Per-garment thermal & 3D wrap metadata packed into WornGarmentSummary::reserved (16 bits, ABI-stable):
+    //   Bit 0      : 1 when populated by OutfitCompositor (0 on legacy/synthetic summaries)
+    //   Bits 1..2  : Piece fur tier (0 = None, 1 = FurTrim, 2 = HeavyFurPelt)
+    //   Bits 3..8  : 6-bit [0..63] Cloak 3D wrap width factor (for ItemCategory::Cloak),
+    //                or unblocked outer-surface area share across covered zones (for non-Cloak)
+    //   Bits 9..15 : 7-bit [0..127] Cloak normalized 3D bottom hem height in [ankleZ..shoulderZ]
+    //                (for ItemCategory::Cloak), or Soft-material hit share (for non-Cloak)
+    constexpr std::uint16_t PackGarmentThermalMeta(
+        std::uint8_t furTier,
+        float primaryFrac01,
+        float secondaryFrac01) noexcept {
+        const float p = primaryFrac01 < 0.0f ? 0.0f : (primaryFrac01 > 1.0f ? 1.0f : primaryFrac01);
+        const float s = secondaryFrac01 < 0.0f ? 0.0f : (secondaryFrac01 > 1.0f ? 1.0f : secondaryFrac01);
+        const auto q6 = static_cast<std::uint16_t>(p * 63.0f + 0.5f);
+        const auto q7 = static_cast<std::uint16_t>(s * 127.0f + 0.5f);
+        return static_cast<std::uint16_t>(
+            1u |
+            ((static_cast<std::uint16_t>(furTier) & 0x03u) << 1u) |
+            ((q6 & 0x3Fu) << 3u) |
+            ((q7 & 0x7Fu) << 9u));
+    }
+
+    constexpr bool HasGarmentThermalMeta(std::uint16_t reservedMeta) noexcept {
+        return (reservedMeta & 0x0001u) != 0u;
+    }
+
+    constexpr std::uint8_t UnpackGarmentFurTier(std::uint16_t reservedMeta) noexcept {
+        return HasGarmentThermalMeta(reservedMeta)
+            ? static_cast<std::uint8_t>((reservedMeta >> 1u) & 0x03u)
+            : 0u;
+    }
+
+    constexpr float UnpackGarmentPrimaryFrac(std::uint16_t reservedMeta, float fallback = 0.0f) noexcept {
+        return HasGarmentThermalMeta(reservedMeta)
+            ? (static_cast<float>((reservedMeta >> 3u) & 0x3Fu) / 63.0f)
+            : fallback;
+    }
+
+    constexpr float UnpackGarmentSecondaryFrac(std::uint16_t reservedMeta, float fallback = 0.0f) noexcept {
+        return HasGarmentThermalMeta(reservedMeta)
+            ? (static_cast<float>((reservedMeta >> 9u) & 0x7Fu) / 127.0f)
+            : fallback;
+    }
+
     constexpr float ComputeOutfitWarmth(const ActorCoverageReport& report) noexcept {
         if ((report.summaryFlags & kFlagNaked) != 0u) {
             return 0.0f;
         }
-        constexpr float kThermalWeights[static_cast<std::size_t>(Zone::Count)] = {
-            0.40f,  // Neck
-            0.80f,  // UpperChest
-            1.10f,  // Breasts
-            0.60f,  // Cleavage
-            1.20f,  // Midriff
-            1.10f,  // BackUpper
-            1.00f,  // BackLower
-            0.70f,  // Shoulders
-            0.60f,  // UpperArms
-            0.50f,  // Forearms
+        constexpr std::size_t kZones = static_cast<std::size_t>(Zone::Count);
+        // ISO 9920 external air film resistance in Skyrim winter wind (~4.5 m/s) & Arctic target R_eff.
+        constexpr float kAirFilmClo = 0.16f;
+        constexpr float kArcticTargetClo = 0.95f;
+        constexpr float kHeadWeight = 1.05f;
+
+        // Lund-Browder physiological surface-area & core heat-loss weights (16 zones + Head = 15.00).
+        constexpr float kThermalWeights[kZones] = {
+            0.35f,  // Neck
+            0.75f,  // UpperChest
+            0.95f,  // Breasts
+            0.35f,  // Cleavage
+            1.15f,  // Midriff
+            1.05f,  // BackUpper
+            0.95f,  // BackLower
+            0.60f,  // Shoulders
+            0.85f,  // UpperArms
+            0.65f,  // Forearms
             0.45f,  // Hands
-            0.80f,  // Groin
-            0.90f,  // Buttocks
-            1.00f,  // Thighs
-            0.75f,  // Calves
-            0.60f,  // Feet
+            0.75f,  // Groin
+            0.95f,  // Buttocks
+            1.95f,  // Thighs
+            1.45f,  // Calves
+            0.75f,  // Feet
         };
+
+        // Canonical normalized vertical zone spans in [ankleZ = 0.0, shoulderZ = 1.0] for wrappable cloaks.
+        constexpr float kZoneLowNorm[kZones] = {
+            1.00f,  // Neck
+            0.90f,  // UpperChest
+            0.80f,  // Breasts
+            0.84f,  // Cleavage
+            0.66f,  // Midriff
+            0.82f,  // BackUpper
+            0.66f,  // BackLower
+            0.94f,  // Shoulders
+            0.78f,  // UpperArms
+            0.58f,  // Forearms
+            0.45f,  // Hands
+            0.57f,  // Groin
+            0.55f,  // Buttocks
+            0.27f,  // Thighs
+            0.00f,  // Calves
+            -0.10f, // Feet (below walking cloak hem)
+        };
+        constexpr float kZoneHighNorm[kZones] = {
+            1.12f,  // Neck
+            1.02f,  // UpperChest
+            0.94f,  // Breasts
+            0.96f,  // Cleavage
+            0.83f,  // Midriff
+            1.00f,  // BackUpper
+            0.83f,  // BackLower
+            1.04f,  // Shoulders
+            0.98f,  // UpperArms
+            0.80f,  // Forearms
+            0.58f,  // Hands
+            0.69f,  // Groin
+            0.70f,  // Buttocks
+            0.57f,  // Thighs
+            0.27f,  // Calves
+            -0.01f, // Feet
+        };
+
+        auto clamp01 = [](float v) noexcept -> float {
+            return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+        };
+        auto furBonusClo = [](std::uint8_t tier, float trimClo, float peltClo) noexcept -> float {
+            return tier >= 2u ? peltClo : (tier == 1u ? trimClo : 0.0f);
+        };
+
+        std::uint8_t zoneFurTier[kZones]{};
+        float zoneSoftBacking[kZones]{};
+        float zoneTransOuterShare[kZones]{};
+        float zoneTransOpacity[kZones]{};
+        float zoneWrapClo[kZones]{};
+        float headClo = 0.0f;
+        bool anyMetaValid = false;
+        bool sawCloakSummary = false;
+
+        const std::size_t wornCount = report.wornGarmentCount < kMaxWornGarmentSummaries
+            ? static_cast<std::size_t>(report.wornGarmentCount)
+            : kMaxWornGarmentSummaries;
+
+        for (std::size_t i = 0u; i < wornCount; ++i) {
+            const WornGarmentSummary& g = report.wornGarments[i];
+            const bool hasMeta = HasGarmentThermalMeta(g.reserved);
+            anyMetaValid = anyMetaValid || hasMeta;
+            const std::uint8_t gFur = UnpackGarmentFurTier(g.reserved);
+            const float gOp = clamp01(static_cast<float>(g.opacityU8) / 255.0f);
+
+            if (g.category == ItemCategory::Cloak) {
+                sawCloakSummary = true;
+                const float wrapWidth = UnpackGarmentPrimaryFrac(g.reserved, 0.55f);
+                const float hemNorm = UnpackGarmentSecondaryFrac(g.reserved, 0.55f);
+                const float baseCloakClo =
+                    (g.primaryMaterial == MaterialKind::Transparent) ? (0.04f * gOp) :
+                    (g.primaryMaterial == MaterialKind::Hard)        ? (0.35f * gOp) :
+                                                                       (0.75f * gOp);
+                const float cloakClo = baseCloakClo + furBonusClo(gFur, 0.40f, 0.75f);
+                for (std::size_t z = 0u; z < kZones; ++z) {
+                    const float span = kZoneHighNorm[z] - kZoneLowNorm[z];
+                    float reach = span > 0.0f ? clamp01((kZoneHighNorm[z] - hemNorm) / span) : 0.0f;
+                    const auto zEnum = static_cast<Zone>(z);
+                    if (zEnum == Zone::Hands) {
+                        reach *= 0.35f;
+                    }
+                    const bool isPosteriorZone =
+                        zEnum == Zone::BackUpper || zEnum == Zone::BackLower ||
+                        zEnum == Zone::Shoulders || ((g.coveredZonesMask & static_cast<std::uint16_t>(1u << z)) != 0u);
+                    const float wrapEff = (isPosteriorZone ? 0.65f : 0.38f) * wrapWidth;
+                    const float candWrap = cloakClo * reach * wrapEff;
+                    if (candWrap > zoneWrapClo[z]) {
+                        zoneWrapClo[z] = candWrap;
+                    }
+                }
+                continue;
+            }
+
+            if (g.category == ItemCategory::Head) {
+                const float baseHeadClo =
+                    (g.primaryMaterial == MaterialKind::Transparent) ? (0.04f * gOp) :
+                    (g.primaryMaterial == MaterialKind::Hard)
+                        ? (0.50f + (g.secondaryMaterial == MaterialKind::Soft ? 0.25f : 0.0f))
+                        : 0.90f;
+                const float itemHeadClo = baseHeadClo + furBonusClo(gFur, 0.45f, 0.80f);
+                headClo = (itemHeadClo > headClo)
+                    ? (itemHeadClo + 0.25f * headClo)
+                    : (headClo + 0.25f * itemHeadClo);
+            }
+
+            const float defaultOuter = (g.primaryMaterial == MaterialKind::Transparent) ? 0.50f : 0.0f;
+            const float defaultSoft =
+                (g.primaryMaterial == MaterialKind::Soft)   ? 0.50f :
+                (g.secondaryMaterial == MaterialKind::Soft) ? 0.35f :
+                                                              0.0f;
+            const float outerShare = UnpackGarmentPrimaryFrac(g.reserved, defaultOuter);
+            const float softShare = UnpackGarmentSecondaryFrac(g.reserved, defaultSoft);
+
+            for (std::size_t z = 0u; z < kZones; ++z) {
+                if ((g.coveredZonesMask & static_cast<std::uint16_t>(1u << z)) == 0u) {
+                    continue;
+                }
+                if (gFur > zoneFurTier[z]) {
+                    zoneFurTier[z] = gFur;
+                }
+                if (softShare > zoneSoftBacking[z]) {
+                    zoneSoftBacking[z] = softShare;
+                }
+                if (g.primaryMaterial == MaterialKind::Transparent && outerShare > zoneTransOuterShare[z]) {
+                    zoneTransOuterShare[z] = outerShare;
+                    zoneTransOpacity[z] = gOp;
+                }
+            }
+        }
+
+        // Fallbacks for synthetic reports populated via bitmasks/flags without WornGarmentSummary metadata.
+        const std::uint8_t reportFurFallback =
+            ((report.summaryFlags & kFlagHasHeavyFurPelt) != 0u) ? 2u :
+            ((report.summaryFlags & kFlagHasFurTrim) != 0u)      ? 1u :
+                                                                   0u;
+        if ((report.garmentMask & (1ull << static_cast<std::size_t>(ItemCategory::Head))) != 0ull && headClo <= 0.0f) {
+            headClo = 0.90f + (!anyMetaValid ? furBonusClo(reportFurFallback, 0.45f, 0.80f) : 0.0f);
+        }
+        if ((report.garmentMask & (1ull << static_cast<std::size_t>(ItemCategory::Cloak))) != 0ull && !sawCloakSummary) {
+            const float cloakClo = 0.75f + (!anyMetaValid ? furBonusClo(reportFurFallback, 0.40f, 0.75f) : 0.0f);
+            for (std::size_t z = 0u; z < kZones; ++z) {
+                const float span = kZoneHighNorm[z] - kZoneLowNorm[z];
+                float reach = span > 0.0f ? clamp01((kZoneHighNorm[z] - 0.55f) / span) : 0.0f;
+                const auto zEnum = static_cast<Zone>(z);
+                if (zEnum == Zone::Hands) {
+                    reach *= 0.35f;
+                }
+                const bool isPost = (zEnum == Zone::BackUpper || zEnum == Zone::BackLower || zEnum == Zone::Shoulders);
+                const float wrapEff = (isPost ? 0.65f : 0.38f) * 0.55f;
+                zoneWrapClo[z] = cloakClo * reach * wrapEff;
+            }
+        }
+        if (!anyMetaValid && reportFurFallback > 0u) {
+            for (std::size_t z = 0u; z < kZones; ++z) {
+                if (report.zones[z].geometricCoverage >= 0.05f) {
+                    zoneFurTier[z] = reportFurFallback;
+                }
+            }
+        }
+
+        // Parallel heat-loss conductance across all 16 body zones + cranial Head.
         float weightSum = 0.0f;
-        float warmthSum = 0.0f;
-        for (std::size_t z = 0; z < static_cast<std::size_t>(Zone::Count); ++z) {
+        float conductanceSum = 0.0f;
+        for (std::size_t z = 0u; z < kZones; ++z) {
             const float w = kThermalWeights[z];
             weightSum += w;
             const ZoneMetrics& zm = report.zones[z];
-            const float effCov = zm.geometricCoverage * zm.materialOpacity;
-            if (effCov < 0.02f) {
-                continue;
+            const float cov = clamp01(zm.geometricCoverage);
+            const float op = clamp01(zm.materialOpacity);
+            const float bareFrac = 1.0f - cov;
+
+            const bool isSheerDom =
+                zm.dominantMaterial == MaterialKind::Transparent ||
+                zm.state == ZoneState::SheerSecondSkin ||
+                zm.state == ZoneState::SheerDraped;
+            float transFrac = 0.0f;
+            if (isSheerDom) {
+                transFrac = cov;
+            } else if (zoneTransOuterShare[z] > 0.0f && op < 0.995f) {
+                const float transGap = (1.0f - zoneTransOpacity[z]) > 0.04f ? (1.0f - zoneTransOpacity[z]) : 0.04f;
+                const float bleedShare = clamp01((1.0f - op) / transGap);
+                const float effShare = bleedShare < zoneTransOuterShare[z] ? bleedShare : zoneTransOuterShare[z];
+                transFrac = cov * effShare;
             }
-            const ClothingFit fit = ClassifyZoneFit(zm);
-            float fitFactor = 0.85f;
-            if (fit == ClothingFit::Tight) {
-                fitFactor = 0.72f;
-            } else if (fit == ClothingFit::Fitted) {
-                fitFactor = 0.92f;
-            } else if (fit == ClothingFit::Loose) {
-                fitFactor = 1.05f;
-            } else if (fit == ClothingFit::Bulky) {
-                fitFactor = 1.12f;
-            }
-            // Sheer/transparent fabrics provide very little wind/cold insulation.
-            if (zm.materialOpacity < 0.70f) {
-                fitFactor *= 0.65f;
-            }
-            warmthSum += w * (effCov * fitFactor);
+            const float solidFrac = cov - transFrac;
+
+            const float d = zm.medianStandoffUnits > 0.0f ? zm.medianStandoffUnits : 0.0f;
+            const float enc = cov * cov;
+            const float loftSat = d / (d + 1.10f);
+
+            const float solidBaseClo = (zm.dominantMaterial == MaterialKind::Hard)
+                ? (0.54f + 0.10f * enc * loftSat + 0.48f * zoneSoftBacking[z] * enc)
+                : ((0.55f + 0.85f * enc * loftSat) * (0.35f + 0.65f * op * op));
+            const float solidClo = solidBaseClo + furBonusClo(zoneFurTier[z], 0.45f, 0.85f);
+
+            const float transClo = 0.04f * op;
+            const float wrapClo = zoneWrapClo[z];
+            const float bareGroundMult = (static_cast<Zone>(z) == Zone::Feet) ? 1.60f : 1.00f;
+
+            const float uZone =
+                (solidFrac / (1.0f + (solidClo + wrapClo) / kAirFilmClo)) +
+                (transFrac / (1.0f + (transClo + wrapClo) / kAirFilmClo)) +
+                ((bareFrac * bareGroundMult) / (1.0f + wrapClo / kAirFilmClo));
+            conductanceSum += w * uZone;
         }
-        float score = (weightSum > 0.0f) ? (100.0f * warmthSum / weightSum) : 0.0f;
-        if ((report.garmentMask & (1ull << static_cast<std::size_t>(ItemCategory::Cloak))) != 0ull) {
-            score += 8.0f;
+
+        const float uHead = (headClo > 0.0f)
+            ? (0.85f / (1.0f + headClo / kAirFilmClo) + 0.15f)
+            : 1.0f;
+        const float uBody = (conductanceSum + kHeadWeight * uHead) / (weightSum + kHeadWeight);
+        if (uBody >= 1.0f) {
+            return 0.0f;
         }
-        if ((report.garmentMask & (1ull << static_cast<std::size_t>(ItemCategory::Head))) != 0ull) {
-            score += 4.0f;
-        }
-        if ((report.summaryFlags & kFlagHasFurTrim) != 0u) {
-            score += 5.0f;
-        }
-        if ((report.summaryFlags & kFlagHasHeavyFurPelt) != 0u) {
-            score += 5.0f;
-        }
-        if (ClassifyFootwearStyle(report) == FootwearStyle::Barefoot) {
-            score -= 8.0f;
-        }
+        const float rEff = (uBody > 0.01f) ? (kAirFilmClo * (1.0f / uBody - 1.0f)) : kArcticTargetClo;
+        const float score = 100.0f * (rEff / kArcticTargetClo);
         return score < 0.0f ? 0.0f : (score > 100.0f ? 100.0f : score);
     }
 
