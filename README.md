@@ -16,9 +16,10 @@
 - `SKSE_Source/include/FashionPoliceAPI.h` — MIT-licensed public POD C++ API header.
 - `SKSE_Source/external/fashion_police_core/` — Prebuilt opaque `fashion_police_core` static library and single public facade header (`include/fashion_police/core/FashionPoliceCore.h`).
 - `SKSE_Source/src/plugin/` — Thin `CommonLibVR` SKSE adapter layer (`SkseVfsStreamReader`, `ActorEquipmentExtractor`, `CoverageRuntimeService`, `EquipDebounceSink`, `FormSyncService`, `PapyrusBindings`).
-- `Scripts/Source/FashionPolice.psc` — MIT-licensed Papyrus native bindings script.
+- `Scripts/Source/FashionPolice.psc` & `Scripts/FashionPolice.pex` — MIT-licensed Papyrus native bindings source and compiled bytecode.
 - `SKSE/Plugins/FashionPolice.ini` — Runtime settings.
-- `KEYWORDS.md` — Complete plain-English reference for all native actor factions and equipment keywords (`TT_FashionPolice.esp`).
+- `GUIDE.md` — User & modder handbook covering faction navigation, number scales (`0..4` tiers vs. `0..100` percentages), visual stat ranges, tool-by-tool integration, and modding ideas across survival, OAR animations, BodyLanguage/LLMs, arousal/social reactions, and combat.
+- `KEYWORDS.md` — Complete FormID, EditorID, rank, keyword, and API reference (`TT_FashionPolice.esp`).
 
 ## Licensing
 Fashion Police is distributed under the **Fashion Police — Source-Available Modding License** (see [LICENSE](LICENSE)). `SKSE_Source/include/FashionPoliceAPI.h` and `Scripts/Source/FashionPolice.psc` are explicitly carved out under the **MIT License** so third-party SKSE plugins and Papyrus mods can compile against and integrate with Fashion Police freely.

@@ -1,6 +1,8 @@
 # Fashion Police — Faction, Equipment Keyword & API Reference (`TT_FashionPolice.esp`)
 
-**Fashion Police** ships **48 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/contour/warmth/visible-underwear, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **17 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather trim keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** (`FashionPoliceAPI.h`, `kAPIVersion = 3`) and **tasklet-safe Papyrus API** (`FashionPolice.psc`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
+> **Looking for practical range explanations, what numbers like `SkinExposure = 30` or `Cleavage = 80` actually look like in-game, and how to combine factions in OAR / Dialogue / SkyrimNet / Papyrus?** See **[GUIDE.md](GUIDE.md)**.
+
+**Fashion Police** ships **48 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/contour/warmth/visible-underwear, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **17 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** (`FashionPoliceAPI.h`, `kAPIVersion = 3`) and **Papyrus API** (`FashionPolice.psc` / `FashionPolice.pex`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
 
 ---
 
@@ -8,55 +10,60 @@
 
 | Scope | Records in `TT_FashionPolice.esp` | How It Is Applied | Works With |
 | :--- | :--- | :--- | :--- |
-| **Per-Actor (NPC State)** | **48 `TESFaction`s** (`7` overall/summary + `17` bare exposure + `17` transparency + `7` clothing fit) | Native `Actor::AddToFaction` / `RemoveFromFaction` (`ExtraFactionChanges` per actor instance) | `GetInFaction`, `GetFactionRank`, OAR, Dialogue & Quest conditions, More Informative Console, SkyrimNet, Papyrus |
+| **Per-Actor (NPC State)** | **48 `TESFaction`s** (`7` overall/summary + `17` bare exposure + `17` transparency + `7` clothing fit) | Native `Actor::AddToFaction` / `RemoveFromFaction` (`ExtraFactionChanges` per actor instance; cleared automatically on creatures, beast forms, children, mannequins, and `ExcludedNPCs`) | `GetInFaction`, `GetFactionRank`, OAR, Dialogue & Quest conditions, More Informative Console, SkyrimNet, Papyrus |
 | **Armor Form (Equipment)** | **17 `BGSKeyword`s** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`) | Native in-memory `TESObjectARMO` `BGSKeywordForm` sync | `Actor.WornHasKeyword(...)`, `Armor.HasKeyword(...)`, `Armor.GetKeywords()`, More Informative Console, Inventory filters |
 
 ---
 
 ## 1. Per-Actor Native Factions (`48` `TESFaction` Records — *NPCs & Player*)
 
-All 48 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = bare % of the zone, `Transparent` = see-through % of the covered portion, `Fit` = outermost visible cloth silhouette). Factions below `5%` (or opaque-covered / uncovered for fit / no visible underwear) are **removed** from the actor so More Informative Console only displays relevant state.
+All 48 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = physically bare % of the zone, `Transparent` = see-through % of the cloth covering the zone with nothing opaque underneath, `Fit` = outermost visible non-cloak cloth silhouette). Factions below threshold (or opaque-covered / uncovered for fit / no visible underwear) are **removed** from the actor (`GetInFaction == 0`) so More Informative Console only displays active state.
 
 ### Overall Summary (`7` Factions)
 
 | EditorID | Local FormID | Rank Semantics |
 | :--- | :---: | :--- |
-| `FP_ModestyFaction` | `0x000800` | `0` = **Naked**, `1` = **Slutty**, `2` = **Skimpy**, `3` = **SemiCovered**, `4` = **Covered** |
-| `FP_SkinExposureFaction` | `0x000801` | `0..100` = rounded overall visible skin % (bare + see-through combined) |
+| `FP_ModestyFaction` | `0x000800` | `0` = **Naked**, `1` = **Slutty**, `2` = **Skimpy**, `3` = **SemiCovered**, `4` = **Covered** *(always present on evaluated adult humanoid actors; absent on ineligible/excluded actors)* |
+| `FP_SkinExposureFaction` | `0x000801` | `0..100` = rounded 3D body surface-area visible skin % below the head (bare + see-through combined) |
 | `FP_OutfitMaterialFaction` | `0x000857` | `0` = **Soft**, `1` = **Hard**, `2` = **Mixed**, `3` = **Transparent** *(absent when naked)* |
 | `FP_FootwearFaction` | `0x000858` | `0` = **Barefoot**, `1` = **Flat / Boots / Shoes**, `2` = **High Heels** |
-| `FP_ContourFidelityFaction` | `0x000859` | `0..100` = overall body curve / silhouette visibility % (`0` = bulky plate, `100` = bare/second-skin) |
-| `FP_VisibleUnderwearFaction` | `0x00085A` | `1` = **Top/Bra**, `2` = **Bottom/Panties**, `3` = **Both** *(absent when none visible on outside)* |
-| `FP_WarmthFaction` | `0x00085B` | `0..100` = estimated thermal warmth / cold-weather insulation |
+| `FP_ContourFidelityFaction` | `0x000859` | `0..100` = perceptually weighted body curve / silhouette visibility % (`0` = concealed by rigid/bulky armor, `100` = bare skin or painted-on second-skin) |
+| `FP_VisibleUnderwearFaction` | `0x00085A` | `1` = **Top/Bra**, `2` = **Bottom/Panties**, `3` = **Both** *(absent when none visible on the outside)* |
+| `FP_WarmthFaction` | `0x00085B` | `0..100` = ISO 9920 parallel heat-loss thermal protection in Skyrim winter wind (`0` = naked, `100` = full arctic layered insulation) |
 
 ### All 16 Anatomical Zones + Nipples (`17` Bare Exposure + `17` Transparency Factions)
 
-- **Exposed (`FP_Exposed<Zone>Faction`):** `5..100` (`round((1 - C_z) * 100)` — physically uncovered bare skin; absent when `< 5%`). For `Nipples`, `1` only when nipple apexes have no cloth; for `Genitals`, active only when genital apexes are physically bare.
-- **Transparent (`FP_Transparent<Zone>Faction`):** `5..100` (`round((1 - O_z) * 100)` when `C_z >= 0.05` and `O_z < 0.85` — transparency % of the cloth covering the zone with nothing opaque underneath; absent when `< 5%`, bare, or opaque-covered).
+- **Standard Zones (`Cleavage` + 12 non-apex zones):**
+  - **Exposed (`FP_Exposed<Zone>Faction`):** Rank `5..100` (`round((1 - C_z) * 100)` — physically uncovered bare skin % of that zone; **removed/absent** when `< 5%`).
+  - **Transparent (`FP_Transparent<Zone>Faction`):** Rank `5..100` (`round((1 - O_z) * 100)` when `C_z >= 0.05` and `O_z < 0.85` — see-through % of the cloth covering that zone with no opaque layer underneath; **removed/absent** when `< 5%`, bare, or opaque-covered).
+- **Modesty-Apex Zones (`Nipples`, `Breasts`, `Genitals`, `Buttocks`):**
+  - **`FP_ExposedNipplesFaction`:** Rank is `1` (boolean flag) when at least one nipple apex has no cloth (`< 50%` apex hit coverage); absent when covered. **`FP_TransparentNipplesFaction`:** Rank `5..100` = see-through % specifically at sheer-covered nipple apexes.
+  - **`FP_ExposedGenitalsFaction`:** Active **only** when the genital apex is physically uncovered (`ModestyApexState::Bare`); rank `1..100` = bare % of `Zone::Groin` (`1..20` for narrow crotchless slits, `70..100` for bare groin). **`FP_TransparentGenitalsFaction`:** Active **only** when the genital apex is sheer-covered (`>= 5%` apex transparency); rank `1..100` = `Zone::Groin` transparency %.
+  - **`FP_ExposedBreastsFaction` & `FP_ExposedButtocksFaction`:** Active when zone bare exposure `>= 5%` **or** their modesty apex is bare (e.g., nipple-cutout window); rank `1..100` = bare % of the zone (asymmetric left/right cutouts report the *more exposed* side when `> 15%` asymmetric).
 
 | Body Area | Exposed Faction (Local ID) | Transparent Faction (Local ID) |
 | :--- | :--- | :--- |
-| **Cleavage** | `FP_ExposedCleavageFaction` (`0x000802`) | `FP_TransparentCleavageFaction` (`0x000807`) |
-| **Breasts** | `FP_ExposedBreastsFaction` (`0x000803`) | `FP_TransparentBreastsFaction` (`0x000808`) |
+| **Cleavage** *(sternum valley)* | `FP_ExposedCleavageFaction` (`0x000802`) | `FP_TransparentCleavageFaction` (`0x000807`) |
+| **Breasts** *(mounds)* | `FP_ExposedBreastsFaction` (`0x000803`) | `FP_TransparentBreastsFaction` (`0x000808`) |
 | **Nipples** *(apex)* | `FP_ExposedNipplesFaction` (`0x000804`) | `FP_TransparentNipplesFaction` (`0x000809`) |
 | **Genitals** *(groin apex)* | `FP_ExposedGenitalsFaction` (`0x000805`) | `FP_TransparentGenitalsFaction` (`0x00080A`) |
-| **Buttocks** | `FP_ExposedButtocksFaction` (`0x000806`) | `FP_TransparentButtocksFaction` (`0x00080B`) |
+| **Buttocks** *(glutes)* | `FP_ExposedButtocksFaction` (`0x000806`) | `FP_TransparentButtocksFaction` (`0x00080B`) |
 | **Neck** | `FP_ExposedNeckFaction` (`0x000830`) | `FP_TransparentNeckFaction` (`0x00083C`) |
-| **Upper Chest** | `FP_ExposedUpperChestFaction` (`0x000831`) | `FP_TransparentUpperChestFaction` (`0x00083D`) |
-| **Midriff** *(stomach/belly)* | `FP_ExposedMidriffFaction` (`0x000832`) | `FP_TransparentMidriffFaction` (`0x00083E`) |
+| **Upper Chest** *(collarbone/upper pecs)* | `FP_ExposedUpperChestFaction` (`0x000831`) | `FP_TransparentUpperChestFaction` (`0x00083D`) |
+| **Midriff** *(stomach/waist/flanks)* | `FP_ExposedMidriffFaction` (`0x000832`) | `FP_TransparentMidriffFaction` (`0x00083E`) |
 | **Upper Back** | `FP_ExposedBackUpperFaction` (`0x000833`) | `FP_TransparentBackUpperFaction` (`0x00083F`) |
 | **Lower Back** | `FP_ExposedBackLowerFaction` (`0x000834`) | `FP_TransparentBackLowerFaction` (`0x000840`) |
 | **Shoulders** | `FP_ExposedShouldersFaction` (`0x000835`) | `FP_TransparentShouldersFaction` (`0x000841`) |
 | **Upper Arms** | `FP_ExposedUpperArmsFaction` (`0x000836`) | `FP_TransparentUpperArmsFaction` (`0x000842`) |
 | **Forearms** | `FP_ExposedForearmsFaction` (`0x000837`) | `FP_TransparentForearmsFaction` (`0x000843`) |
 | **Hands** | `FP_ExposedHandsFaction` (`0x000838`) | `FP_TransparentHandsFaction` (`0x000844`) |
-| **Thighs** | `FP_ExposedThighsFaction` (`0x000839`) | `FP_TransparentThighsFaction` (`0x000845`) |
-| **Calves** | `FP_ExposedCalvesFaction` (`0x00083A`) | `FP_TransparentCalvesFaction` (`0x000846`) |
-| **Feet** | `FP_ExposedFeetFaction` (`0x00083B`) | `FP_TransparentFeetFaction` (`0x000847`) |
+| **Thighs** *(hip/crotch to knee)* | `FP_ExposedThighsFaction` (`0x000839`) | `FP_TransparentThighsFaction` (`0x000845`) |
+| **Calves** *(knee to ankle)* | `FP_ExposedCalvesFaction` (`0x00083A`) | `FP_TransparentCalvesFaction` (`0x000846`) |
+| **Feet** *(below ankle)* | `FP_ExposedFeetFaction` (`0x00083B`) | `FP_TransparentFeetFaction` (`0x000847`) |
 
 ### Clothing Fit (`7` Factions — `0=Tight, 1=Fitted, 2=Loose, 3=Bulky`)
 
-Measured on the **outermost visible clothing layer** (absent/removed when naked or `< 15%` covered):
+Measured on the **outermost visible non-cloak clothing layer** (absent/removed when naked or `< 15%` covered in that zone):
 
 | EditorID | Local FormID | Scope |
 | :--- | :---: | :--- |
@@ -74,7 +81,9 @@ Measured on the **outermost visible clothing layer** (absent/removed when naked 
 
 ### Garment Body Parts (`9` `FP_Part_*` Keywords)
 
-| EditorID | Local FormID | API / Papyrus Token | Physical / Geometric Category |
+Tokens below work directly with `FashionPolice.IsWearingGarment(akActor, token)` (which also accepts the full keyword EditorID such as `"FP_Part_Torso"`), and `GetZoneGarment(akActor, aiZone)` returns `"head".."feet"` (or `"none"`).
+
+| EditorID | Local FormID | `IsWearingGarment` Token | Physical / Geometric Category |
 | :--- | :---: | :---: | :--- |
 | `FP_Part_Head` | `0x000810` | `head` | Cranial headwear (helmets, hoods, cowls enclosed over the head above the neck). |
 | `FP_Part_Cloak` | `0x000811` | `cloak` | Back/shoulder capes, cloaks, and shawls (standalone or attached to an outfit). |
@@ -84,11 +93,13 @@ Measured on the **outermost visible clothing layer** (absent/removed when naked 
 | `FP_Part_Pelvis` | `0x000815` | `pelvis` | Standalone pelvic/mini-skirt apparel (panties, thongs, briefs, short mini-skirts, loincloths without legs). |
 | `FP_Part_Legs` | `0x000816` | `legs` | Lower-body apparel covering thighs/calves (pants, leggings, long skirts, stockings without torso/boots). |
 | `FP_Part_Feet` | `0x000817` | `feet` | Footwear enclosing the foot/ankle with plantar sole coverage (boots, shoes, heels, sabatons). |
-| `FP_Part_Heels` | `0x000828` | `high_heels` | Pitched high-heel footwear (`>= ~5 cm` vertical heel drop below flat sole plane; closed heels & open sandals). |
+| `FP_Part_Heels` | `0x000828` | `high_heels` / `heels` | Pitched high-heel footwear (`>= ~5 cm` vertical heel drop below flat sole plane; closed heels & open sandals). |
 
 ### Surface Materials (`3` `FP_Mat_*` Keywords)
 
-| EditorID | Local FormID | API / Papyrus Token | Physical / Optical Meaning |
+Tokens below work directly with `FashionPolice.IsWearingMaterial(akActor, token)` (which also accepts `"FP_Mat_Soft"`, etc.), and `GetZoneMaterial(akActor, aiZone)` returns `"soft"`, `"hard"`, `"transparent"`, or `"none"`.
+
+| EditorID | Local FormID | `IsWearingMaterial` Token | Physical / Optical Meaning |
 | :--- | :---: | :---: | :--- |
 | `FP_Mat_Soft` | `0x000820` | `soft` | Flexible matte or supple opaque materials (cloth, linen, silk/satin, leather, fur/hide). |
 | `FP_Mat_Hard` | `0x000821` | `hard` | Rigid structural armor materials (metal plate, chainmail rings, bone, chitin, crystalline glass/stalhrim). |
@@ -96,15 +107,31 @@ Measured on the **outermost visible clothing layer** (absent/removed when naked 
 
 ### Clothing Fit (`4` `FP_Fit_*` Keywords)
 
-| EditorID | Local FormID | API / Papyrus Token | Physical / Geometric Meaning |
-| :--- | :---: | :---: | :--- |
-| `FP_Fit_Tight` | `0x000824` | `tight` | Skin-tight / second-skin fit hugging body contours (standoff `< 0.70`, alignment `>= 0.88`). |
-| `FP_Fit_Fitted` | `0x000825` | `fitted` | Tailored / form-following regular fit with moderate ease. |
-| `FP_Fit_Loose` | `0x000826` | `loose` | Draped, flowing, flared, or baggy soft/sheer fabric (robes, flowing skirts, cloaks). |
-| `FP_Fit_Bulky` | `0x000827` | `bulky` | Heavy rigid armor or thick structured padded/fur volume standing away from the body. |
+Queried per-actor via `GetOutfitFit(akActor)`, `GetZoneFit(akActor, aiZone)`, or `GetLegsFit(akActor)` (`0=Tight, 1=Fitted, 2=Loose, 3=Bulky, 4=None`), and applied monotonically onto evaluated `TESObjectARMO` forms.
 
-### Surface Trim (`1` `FP_Trim_*` Keyword)
-
-| EditorID | Local FormID | API / Papyrus Token | Physical / Geometric Meaning |
+| EditorID | Local FormID | Fit Tier (`0..3`) | Physical / Geometric Meaning |
 | :--- | :---: | :---: | :--- |
-| `FP_Trim_FurFeather` | `0x000829` | `fur_feather` | Fur/pelt garments and trim, feather capes, or dense fringed trim (3D matte alpha-card shells, layered cutout pelts, or stationary anisotropic matte fur strands). |
+| `FP_Fit_Tight` | `0x000824` | `0` (`tight`) | Skin-tight / second-skin soft fit hugging body contours (zone/piece standoff `< 0.60`, tenting `< 1.35`, alignment `>= 0.88`). |
+| `FP_Fit_Fitted` | `0x000825` | `1` (`fitted`) | Tailored / form-following regular fit with moderate ease (`< 1.12` soft / `< 0.95` hard standoff). |
+| `FP_Fit_Loose` | `0x000826` | `2` (`loose`) | Draped, flowing, flared, or baggy soft/sheer fabric (robes, flowing skirts, cloaks, wide sleeves). |
+| `FP_Fit_Bulky` | `0x000827` | `3` (`bulky`) | Heavy rigid armor (`Hard` standoff `>= 0.95`) or thick structured winter/fur volume standing away from the body. |
+
+### Surface Trim & Fur (`1` `FP_Trim_*` Keyword)
+
+| EditorID | Local FormID | C++ `SummaryFlags` Distinction | Physical / Geometric Meaning |
+| :--- | :---: | :---: | :--- |
+| `FP_Trim_FurFeather` | `0x000829` | `kFlagHasFurTrim` (`1 << 18`) & `kFlagHasHeavyFurPelt` (`1 << 19`) | Applied to any armor piece containing 3D fur/feather/fringe cards, layered cutout pelts, or matte fibrous fur pelts. *(Note: On `TESObjectARMO`, both fur trim and full heavy pelts share `FP_Trim_FurFeather`; internally and in the C++ POD API, `kFlagHasFurTrim` vs. `kFlagHasHeavyFurPelt` and per-garment `furTier` `1` vs. `2` are tracked separately to drive `FP_WarmthFaction` and `FP_OutfitFitFaction` bulk.)* |
+
+---
+
+## 3. Papyrus (`FashionPolice.psc`) & C++ (`FashionPoliceAPI.h`) Quick Reference
+
+- **Papyrus Global Natives (`Scripts/Source/FashionPolice.psc` — MIT-licensed):**
+  - **Eligibility & Lifecycle:** `IsEligibleActor(akActor)`, `InvalidateActor(akActor)`
+  - **Overall Summaries:** `GetModestyTier(akActor)` (`0..4`), `IsNaked(akActor)`, `GetOverallSkinExposure(akActor)` (`0..100`), `GetOverallContourFidelity(akActor)` (`0..100`), `GetOutfitWarmth(akActor)` (`0..100`), `GetOutfitFit(akActor)` (`0..4`), `GetLegsFit(akActor)` (`0..4`), `GetOutfitMaterial(akActor)` (`0..4`), `GetFootwearStyle(akActor)` (`0..2`), `IsWearingHighHeels(akActor)`, `GetVisibleUnderwear(akActor)` (`0..3`)
+  - **Garment & Armor Visibility:** `IsWearingGarment(akActor, asGarment)`, `IsWearingMaterial(akActor, asMaterial)`, `IsArmorVisible(akActor, akArmor)`
+  - **Intimate Boolean Checks:** `HasCleavageExposed`, `HasBreastsExposed`, `HasNipplesExposed`, `HasGenitalsExposed`, `HasButtocksExposed`, `HasCleavageTransparent`, `HasBreastsTransparent`, `HasNipplesTransparent`, `HasGenitalsTransparent`, `HasButtocksTransparent`
+  - **Per-Zone Queries (`aiZone = 0..15`):** `GetZoneState`, `GetZoneSkinVisibility`, `GetZoneBareExposure`, `GetZoneTransparency`, `GetZoneContourFidelity`, `GetZoneFit`, `GetZoneMaterial`, `GetZoneGarment`, `GetAllZoneSkinVisibilities`, `GetAllZoneContourFidelities`
+- **C++ SKSE Interface (`SKSE_Source/include/FashionPoliceAPI.h`, `kAPIVersion = 3` — MIT-licensed):**
+  - Acquire via `RequestPluginAPI(FashionPolice::kAPIVersion)` on `FashionPolice.dll`.
+  - `RegisterCallback` invokes listeners **on the Skyrim main thread** strictly *after* all 48 `FP_*` actor factions and 17 `TESObjectARMO` keywords have been synchronized for that evaluation.
