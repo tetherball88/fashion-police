@@ -42,7 +42,7 @@ string Function GetZoneMaterial(Actor akActor, int aiZone) global native
 ; Returns the dominant body part name ("none", "head", "cloak", "torso", "full_body", "arms", "pelvis", "legs", "feet") in aiZone.
 string Function GetZoneGarment(Actor akActor, int aiZone) global native
 
-; Returns true if the actor is currently wearing a visible garment covering asGarment (e.g. "torso" or "FP_Part_Torso").
+; Returns true if the actor is currently wearing a visible garment covering asGarment (e.g. "torso", "FP_Part_Torso", "heels", "skirt", or "FP_Cut_Skirt").
 bool Function IsWearingGarment(Actor akActor, string asGarment) global native
 
 ; Returns true if the actor is currently wearing any visible garment of material asMaterial (e.g. "transparent" or "FP_Mat_Transparent").
@@ -101,6 +101,9 @@ int Function GetFootwearStyle(Actor akActor) global native
 
 ; Returns true if the actor is currently wearing pitched high heels.
 bool Function IsWearingHighHeels(Actor akActor) global native
+
+; Returns true if the actor is currently wearing a visible skirt, dress, or robe enclosing the inter-leg midline.
+bool Function IsWearingSkirt(Actor akActor) global native
 
 ; Returns visible underwear state (0=None, 1=Top/Bra only, 2=Bottom/Panties only, 3=Both visible).
 int Function GetVisibleUnderwear(Actor akActor) global native

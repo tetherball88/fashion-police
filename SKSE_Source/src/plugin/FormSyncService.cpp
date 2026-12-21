@@ -32,11 +32,12 @@ namespace FashionPolice {
         constexpr std::uint32_t kFirstFitLocalFormID = 0x824u;
         constexpr std::uint32_t kHeelsLocalFormID = 0x828u;
         constexpr std::uint32_t kFurFeatherLocalFormID = 0x829u;
+        constexpr std::uint32_t kSkirtLocalFormID = 0x82Au;
 
         constexpr std::size_t kGarmentKeywordCount = static_cast<std::size_t>(ItemCategory::Count) - 1u;
         constexpr std::size_t kMaterialKeywordCount = static_cast<std::size_t>(MaterialKind::Count) - 1u;
         constexpr std::size_t kFitKeywordCount = static_cast<std::size_t>(ClothingFit::None);
-        constexpr std::size_t kExtraKeywordCount = 2u;
+        constexpr std::size_t kExtraKeywordCount = 3u;
         constexpr std::size_t kArmorKeywordCount =
             kGarmentKeywordCount + kMaterialKeywordCount + kFitKeywordCount + kExtraKeywordCount;
 
@@ -45,7 +46,8 @@ namespace FashionPolice {
             Material = 1,
             Fit = 2,
             Heels = 3,
-            FurFeather = 4
+            FurFeather = 4,
+            Skirt = 5
         };
 
         struct ArmorKeywordEntry {
@@ -77,6 +79,8 @@ namespace FashionPolice {
                     return Core::IsHeelsKeywordActive(kwSet);
                 case ArmorKeywordKind::FurFeather:
                     return Core::IsFurFeatherKeywordActive(kwSet);
+                case ArmorKeywordKind::Skirt:
+                    return Core::IsSkirtKeywordActive(kwSet);
                 default:
                     return false;
             }
@@ -406,6 +410,7 @@ namespace FashionPolice {
         }
         resolveArmorKeyword(kHeelsLocalFormID, "FP_Part_Heels", ArmorKeywordKind::Heels, 0u);
         resolveArmorKeyword(kFurFeatherLocalFormID, "FP_Trim_FurFeather", ArmorKeywordKind::FurFeather, 0u);
+        resolveArmorKeyword(kSkirtLocalFormID, "FP_Cut_Skirt", ArmorKeywordKind::Skirt, 0u);
 
         if (g_resolvedFactionCount > 0u || g_resolvedArmorKeywordCount > 0u) {
             g_formsReady.store(true, std::memory_order_release);

@@ -335,7 +335,8 @@ namespace FashionPolice::Core {
         ContourFidelity = 45,
         VisibleUnderwear = 46,
         Warmth = 47,
-        Count = 48
+        Skirt = 48,
+        Count = 49
     };
 
     inline constexpr std::size_t kActorFactionCount = static_cast<std::size_t>(ActorFactionId::Count);
@@ -362,6 +363,7 @@ namespace FashionPolice::Core {
 
     inline constexpr std::uint16_t kExtraKeywordHeels = 1u << 0;
     inline constexpr std::uint16_t kExtraKeywordFurFeather = 1u << 1;
+    inline constexpr std::uint16_t kExtraKeywordSkirt = 1u << 2;
 
     struct ArmorKeywordSyncItem {
         std::uint32_t armorFormID = 0;
@@ -432,6 +434,7 @@ namespace FashionPolice::Core {
             case ActorFactionId::ContourFidelity: return "FP_ContourFidelityFaction";
             case ActorFactionId::VisibleUnderwear: return "FP_VisibleUnderwearFaction";
             case ActorFactionId::Warmth: return "FP_WarmthFaction";
+            case ActorFactionId::Skirt: return "FP_SkirtFaction";
             default: return {};
         }
     }
@@ -507,6 +510,10 @@ namespace FashionPolice::Core {
 
     [[nodiscard]] constexpr bool IsFurFeatherKeywordActive(const ArmorKeywordSet& set) noexcept {
         return (set.extraMask & kExtraKeywordFurFeather) != 0u;
+    }
+
+    [[nodiscard]] constexpr bool IsSkirtKeywordActive(const ArmorKeywordSet& set) noexcept {
+        return (set.extraMask & kExtraKeywordSkirt) != 0u;
     }
 
     [[nodiscard]] bool MatchesWearingGarment(

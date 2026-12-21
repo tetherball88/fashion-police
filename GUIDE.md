@@ -1,6 +1,6 @@
 # Fashion Police — User & Modder Handbook
 
-This guide explains **how Fashion Police represents outfits**, **why it uses 48 actor factions alongside 17 armor keywords**, **how to read the different number scales without pitfalls**, and **how to build reliable conditions** in Creation Kit / xEdit, Open Animation Replacer (OAR), SkyrimNet, Papyrus, and C++.
+This guide explains **how Fashion Police represents outfits**, **why it uses 49 actor factions alongside 18 armor keywords**, **how to read the different number scales without pitfalls**, and **how to build reliable conditions** in Creation Kit / xEdit, Open Animation Replacer (OAR), SkyrimNet, Papyrus, and C++.
 
 For the raw FormID and EditorID lookup tables, see **[KEYWORDS.md](KEYWORDS.md)**.
 
@@ -14,8 +14,8 @@ Fashion Police raycasts the actual 3D `.nif` meshes and `.dds` textures worn by 
 
 | Channel | Where It Lives | What It Describes | Best Used For |
 | :--- | :--- | :--- | :--- |
-| **48 Native Actor Factions** (`FP_*Faction`) | Per-NPC instance (`ExtraFactionChanges`, `HiddenFromPC`) | **The combined, layered outfit currently visible on *this specific NPC*** (modesty, bare skin, see-through cloth, silhouette tightness, footwear, warmth). | **Creation Kit / xEdit conditions** (Dialogue, Quests, Packages, Perks), **OAR** animation conditions, **SkyrimNet** prompts, **More Informative Console**. Zero script polling and `~10 ns` native engine evaluation. |
-| **17 Native Armor Keywords** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`) | Shared base `TESObjectARMO` record in memory | **What a single armor piece *is* by itself** (e.g., `FP_Part_Torso` + `FP_Mat_Hard` + `FP_Fit_Bulky`), independent of who wears it or what is layered over it. | Inventory filters, `Armor.HasKeyword()`, `Actor.WornHasKeyword()`, loot/crafting rules, inspecting individual items in More Informative Console. |
+| **49 Native Actor Factions** (`FP_*Faction`) | Per-NPC instance (`ExtraFactionChanges`, `HiddenFromPC`) | **The combined, layered outfit currently visible on *this specific NPC*** (modesty, bare skin, see-through cloth, silhouette tightness, footwear, skirt/dress enclosure, warmth). | **Creation Kit / xEdit conditions** (Dialogue, Quests, Packages, Perks), **OAR** animation conditions, **SkyrimNet** prompts, **More Informative Console**. Zero script polling and `~10 ns` native engine evaluation. |
+| **18 Native Armor Keywords** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, `FP_Cut_*`) | Shared base `TESObjectARMO` record in memory | **What a single armor piece *is* by itself** (e.g., `FP_Part_Torso` + `FP_Mat_Hard` + `FP_Fit_Bulky`, or `FP_Part_FullBody` + `FP_Cut_Skirt`), independent of who wears it or what is layered over it. | Inventory filters, `Armor.HasKeyword()`, `Actor.WornHasKeyword()`, loot/crafting rules, inspecting individual items in More Informative Console. |
 | **Papyrus & C++ API** (`FashionPolice.psc`, `FashionPoliceAPI.h`) | SKSE native functions & `RequestPluginAPI(3)` | Exact floating-point zone metrics (`0.0..1.0`), 9-state `ZoneState`, occluded-item visibility (`IsArmorVisible`), and post-debounce main-thread C++ change callbacks. | Event-driven SKSE plugins (such as `BodyLanguage`), scripted quest logic, MCM displays, and checking whether a specific equipped `Armor` form is visible on the outside. |
 
 ### Why Per-Actor Factions Instead of Spells, Keywords on Actors, or StorageUtil?
@@ -25,13 +25,13 @@ Fashion Police raycasts the actual 3D `.nif` meshes and `.dds` textures worn by 
 
 ---
 
-## 2. Navigating the 48 Factions Without Getting Overwhelmed
+## 2. Navigating the 49 Factions Without Getting Overwhelmed
 
-You are **never** expected to check 48 factions at once. They are organized as a **3-level zoom hierarchy** — start at Level 1 and only zoom in when your mod cares about a specific body part:
+You are **never** expected to check 49 factions at once. They are organized as a **3-level zoom hierarchy** — start at Level 1 and only zoom in when your mod cares about a specific body part:
 
 ```
-Level 1: 7 Headline Summary Factions  ──►  90% of mods only need 1–3 of these
-  │  (Modesty, SkinExposure, OutfitFit, ContourFidelity, OutfitMaterial, Footwear, VisibleUnderwear, Warmth)
+Level 1: 8 Headline Summary Factions  ──►  90% of mods only need 1–3 of these
+  │  (Modesty, SkinExposure, OutfitFit, ContourFidelity, OutfitMaterial, Footwear, VisibleUnderwear, Warmth, Skirt)
   ▼
 Level 2: Core Intimate & Regional Fit ──►  Zoom in when social context or upper/lower silhouette differs
   │  (Cleavage, Breasts, Nipples, Genitals, Buttocks — Exposed & Transparent; 6 regional Fit factions)
@@ -63,10 +63,11 @@ These represent distinct qualitative classifications (use `==`, `<=`, or `>=` ag
 | **`FP_FootwearFaction`** | `0` = Barefoot<br>`1` = Flat *(shoes/boots/sandals)*<br>`2` = High Heels *(`>= ~5 cm` heel pitch)* | Absent only on ineligible/excluded actors. |
 | **`FP_VisibleUnderwearFaction`** | `1` = Top / Bra visible<br>`2` = Bottom / Panties visible<br>`3` = Both Top & Bottom visible | **Absent** whenever the actor has no exposed bra/panties on the outside (either fully dressed over their underwear, or completely naked). |
 
-### 3.2 Binary Flag Faction (`1`)
+### 3.2 Binary Flag Factions (`1`)
 | Faction | Active Rank | When Absent (`GetInFaction == 0`) |
-| :--- | :--- | :--- |
+| :--- | :---: | :--- |
 | **`FP_ExposedNipplesFaction`** | `1` *(at least one nipple apex has no cloth)* | Both nipple apexes are covered (whether by opaque cloth or sheer fabric — check `FP_TransparentNipplesFaction` for sheer coverage). |
+| **`FP_SkirtFaction`** | `1` *(wearing a visible skirt, dress, or robe enclosing the inter-leg midline)* | Not wearing a skirt/dress/robe (trousers, shorts, naked, or rear-only cloaks/capes). |
 
 ### 3.3 Continuous Percentage Factions (`0..100` or `5..100`)
 These represent rounded percentages where higher = stronger effect:
@@ -190,7 +191,7 @@ Fashion Police evaluates left and right halves independently on **`Breasts`**, *
 ## 6. How to Use Everything Across Modding Tools
 
 ### 6.1 Inspecting Any NPC Live In-Game (For Users & Debugging)
-1. **More Informative Console (MIC):** Click any NPC in the console (`~`) and expand **Factions** to see all active `FP_*Faction` ranks on that actor, or click an equipped armor piece and expand **Keywords** to see its `FP_Part_*` / `FP_Mat_*` / `FP_Fit_*` / `FP_Trim_*` tags. *(Inactive zone factions `< 5%` are removed automatically so MIC only shows what is actually exposed, transparent, or fitted.)*
+1. **More Informative Console (MIC):** Click any NPC in the console (`~`) and expand **Factions** to see all active `FP_*Faction` ranks on that actor, or click an equipped armor piece and expand **Keywords** to see its `FP_Part_*` / `FP_Mat_*` / `FP_Fit_*` / `FP_Trim_*` / `FP_Cut_*` tags. *(Inactive zone factions `< 5%` are removed automatically so MIC only shows what is actually exposed, transparent, or fitted.)*
 2. **Vanilla Console:** `help FP_ModestyFaction 4` to see the runtime FormID (`FE xxx800`), then click an NPC and run `GetInFaction <FormID>` / `GetFactionRank <FormID>`.
 
 ### 6.2 Creation Kit / xEdit Conditions (Dialogue, Quests, Packages)
@@ -218,12 +219,14 @@ Use OAR's native **`IsInFaction`** and **`FactionRank`** conditions (zero custom
 - **Rubbing Bare Hands in Cold:** `FactionRank(FP_WarmthFaction) < 60` + `FactionRank(FP_ExposedHandsFaction) >= 50`
 - **Modesty Cover-Up Idle:** `IsInFaction(FP_ModestyFaction)` + `FactionRank(FP_ModestyFaction) <= 1`
 - **Heavy Bulky Armor Locomotion (based on actual 3D bulk, not ESP `ArmorHeavy` tag):** `FactionRank(FP_OutfitFitFaction) == 3`
+- **Dress / Skirt / Robe Sitting, Walking & Side-Saddle Riding:** `IsInFaction(FP_SkirtFaction)`
 
-### 6.4 Armor Keywords (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`) — When to Use Keywords Instead of Factions
-Use the 17 `TESObjectARMO` keywords when asking **"what items does this actor have equipped / in inventory?"** rather than **"what is visible on the actor's body?"**:
+### 6.4 Armor Keywords (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, `FP_Cut_*`) — When to Use Keywords Instead of Factions
+Use the 18 `TESObjectARMO` keywords when asking **"what items does this actor have equipped / in inventory?"** rather than **"what is visible on the actor's body?"**:
 - `Actor.WornHasKeyword(FP_Part_Cloak)` — wearing a cape/cloak (whether standalone or attached to a cuirass).
 - `Actor.WornHasKeyword(FP_Part_Head)` — wearing enclosed cranial headwear (hood/helmet/cowl, excluding thin circlets that don't enclose the head).
 - `Actor.WornHasKeyword(FP_Trim_FurFeather)` — wearing fur/pelt or feather-trimmed apparel.
+- `Actor.WornHasKeyword(FP_Cut_Skirt)` — wearing an item whose 3D geometry forms an enclosing skirt, dress, or robe.
 - *Important difference:* If an NPC wears a `FP_Part_Pelvis` bikini bottom **underneath** an opaque `FP_Part_FullBody` robe, `Actor.WornHasKeyword(FP_Part_Pelvis)` is still `true` (because the item is equipped), whereas **`FP_VisibleUnderwearFaction`** is **absent** and **`FashionPolice.IsArmorVisible(akActor, akBikiniBottom)`** returns **`false`** (because the robe hides it!).
 
 ### 6.5 Papyrus (`FashionPolice.psc`) & Timing Nuances
@@ -256,7 +259,7 @@ Instead of one generic "naked" idle that clips or looks unnatural on half-dresse
 - **3D Silhouette & Footwear Locomotion:**
   - **`FP_FootwearFaction == 2`** → automatic high-heel walk, sit posture, and heel-click footsteps even on boots without RaceMenu High Heels metadata.
   - **`FP_OutfitFitFaction == 3` (`Bulky`)** → heavy armored stride and wider arm swing based on *true 3D bulk* rather than ESP `ArmorHeavy` tags.
-  - **`FP_FitLegsFaction == 2` (`Loose`)** → skirt/robe-gathering stair climb or side-saddle riding idle; **`FP_FitLegsFaction == 0` (`Tight`)** → sleeker fitted walk.
+  - **`IsInFaction(FP_SkirtFaction)`** *(and/or `FP_FitLegsFaction == 2` `Loose`)* → dress/skirt/robe-gathering stair climb, modest knees-together sitting, or side-saddle riding idle; **`FP_FitLegsFaction == 0` (`Tight`)** → sleeker fitted walk.
   - **Cold Idles:** Shivering (`FP_WarmthFaction < 35`), hugging arms across bare torso (`FP_ExposedMidriffFaction >= 50`), or blowing into gloveless hands (`FP_ExposedHandsFaction >= 50`).
 
 ### 7.3 Body Language, AI Dialogue (SkyrimNet / LLMs) & Visual Perception

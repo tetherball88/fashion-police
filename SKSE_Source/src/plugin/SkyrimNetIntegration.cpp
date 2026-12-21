@@ -237,7 +237,7 @@ namespace FashionPolice {
             const int skinExposure = RoundPct100(report.overallSkinExposure);
             const int warmth = RoundPct100(ComputeOutfitWarmth(report));
 
-            const bool hasSkirt = (report.cutMask & kCutSkirtEnclosure) != 0u;
+            const bool hasSkirt = HasSkirtEnclosure(report);
             const bool hasCloak = HasGarmentCategory(report, ItemCategory::Cloak);
             const bool hasHeadwear = HasGarmentCategory(report, ItemCategory::Head);
             const bool hasGloves = HasGarmentCategory(report, ItemCategory::Arms);

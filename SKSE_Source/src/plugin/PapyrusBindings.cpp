@@ -270,6 +270,12 @@ namespace FashionPolice {
             return HasSummaryFlag(akActor, kFlagWearingHighHeels);
         }
 
+        bool IsWearingSkirt(RE::StaticFunctionTag*, RE::Actor* akActor) {
+            return WithActorReport(akActor, false, [](const ActorCoverageReport& r) {
+                return FashionPolice::HasSkirtEnclosure(r);
+            });
+        }
+
         std::int32_t GetVisibleUnderwear(RE::StaticFunctionTag*, RE::Actor* akActor) {
             return WithActorReport(
                 akActor,
@@ -355,6 +361,7 @@ namespace FashionPolice {
         vm->RegisterFunction("GetOutfitMaterial", kPapyrusClass, GetOutfitMaterial, false);
         vm->RegisterFunction("GetFootwearStyle", kPapyrusClass, GetFootwearStyle, false);
         vm->RegisterFunction("IsWearingHighHeels", kPapyrusClass, IsWearingHighHeels, false);
+        vm->RegisterFunction("IsWearingSkirt", kPapyrusClass, IsWearingSkirt, false);
         vm->RegisterFunction("GetVisibleUnderwear", kPapyrusClass, GetVisibleUnderwear, false);
         vm->RegisterFunction("IsArmorVisible", kPapyrusClass, IsArmorVisible, false);
         vm->RegisterFunction("GetOutfitWarmth", kPapyrusClass, GetOutfitWarmth, false);

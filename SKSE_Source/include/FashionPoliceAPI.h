@@ -858,6 +858,14 @@ namespace FashionPolice {
         return score < 0.0f ? 0.0f : (score > 100.0f ? 100.0f : score);
     }
 
+    constexpr bool HasSkirtEnclosure(const ActorCoverageReport& report) noexcept {
+        return (report.cutMask & kCutSkirtEnclosure) != 0u;
+    }
+
+    constexpr bool HasSkirtEnclosure(const WornGarmentSummary& garment) noexcept {
+        return (garment.cutFlags & kCutSkirtEnclosure) != 0u;
+    }
+
     constexpr bool IsArmorVisibleInReport(const ActorCoverageReport& report, std::uint32_t armorFormID) noexcept {
         if (armorFormID == 0u) {
             return false;

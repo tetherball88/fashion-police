@@ -2,7 +2,7 @@
 
 > **Looking for practical range explanations, what numbers like `SkinExposure = 30` or `Cleavage = 80` actually look like in-game, and how to combine factions in OAR / Dialogue / SkyrimNet / Papyrus?** See **[GUIDE.md](GUIDE.md)**.
 
-**Fashion Police** ships **48 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/contour/warmth/visible-underwear, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **17 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** (`FashionPoliceAPI.h`, `kAPIVersion = 3`) and **Papyrus API** (`FashionPolice.psc` / `FashionPolice.pex`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
+**Fashion Police** ships **49 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/contour/warmth/visible-underwear/skirt, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **18 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather keyword + `1` garment cut keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** (`FashionPoliceAPI.h`, `kAPIVersion = 3`) and **Papyrus API** (`FashionPolice.psc` / `FashionPolice.pex`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
 
 ---
 
@@ -10,16 +10,16 @@
 
 | Scope | Records in `TT_FashionPolice.esp` | How It Is Applied | Works With |
 | :--- | :--- | :--- | :--- |
-| **Per-Actor (NPC State)** | **48 `TESFaction`s** (`7` overall/summary + `17` bare exposure + `17` transparency + `7` clothing fit) | Native `Actor::AddToFaction` / `RemoveFromFaction` (`ExtraFactionChanges` per actor instance; cleared automatically on creatures, beast forms, children, mannequins, and `ExcludedNPCs`) | `GetInFaction`, `GetFactionRank`, OAR, Dialogue & Quest conditions, More Informative Console, SkyrimNet, Papyrus |
-| **Armor Form (Equipment)** | **17 `BGSKeyword`s** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`) | Native in-memory `TESObjectARMO` `BGSKeywordForm` sync | `Actor.WornHasKeyword(...)`, `Armor.HasKeyword(...)`, `Armor.GetKeywords()`, More Informative Console, Inventory filters |
+| **Per-Actor (NPC State)** | **49 `TESFaction`s** (`8` overall/summary + `17` bare exposure + `17` transparency + `7` clothing fit) | Native `Actor::AddToFaction` / `RemoveFromFaction` (`ExtraFactionChanges` per actor instance; cleared automatically on creatures, beast forms, children, mannequins, and `ExcludedNPCs`) | `GetInFaction`, `GetFactionRank`, OAR, Dialogue & Quest conditions, More Informative Console, SkyrimNet, Papyrus |
+| **Armor Form (Equipment)** | **18 `BGSKeyword`s** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, `FP_Cut_*`) | Native in-memory `TESObjectARMO` `BGSKeywordForm` sync | `Actor.WornHasKeyword(...)`, `Armor.HasKeyword(...)`, `Armor.GetKeywords()`, More Informative Console, Inventory filters |
 
 ---
 
-## 1. Per-Actor Native Factions (`48` `TESFaction` Records — *NPCs & Player*)
+## 1. Per-Actor Native Factions (`49` `TESFaction` Records — *NPCs & Player*)
 
-All 48 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = physically bare % of the zone, `Transparent` = see-through % of the cloth covering the zone with nothing opaque underneath, `Fit` = outermost visible non-cloak cloth silhouette). Factions below threshold (or opaque-covered / uncovered for fit / no visible underwear) are **removed** from the actor (`GetInFaction == 0`) so More Informative Console only displays active state.
+All 49 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = physically bare % of the zone, `Transparent` = see-through % of the cloth covering the zone with nothing opaque underneath, `Fit` = outermost visible non-cloak cloth silhouette). Factions below threshold (or opaque-covered / uncovered for fit / no visible underwear / non-skirt) are **removed** from the actor (`GetInFaction == 0`) so More Informative Console only displays active state.
 
-### Overall Summary (`7` Factions)
+### Overall Summary (`8` Factions)
 
 | EditorID | Local FormID | Rank Semantics |
 | :--- | :---: | :--- |
@@ -30,6 +30,7 @@ All 48 factions carry `HiddenFromPC` and reflect the **final combined worn outfi
 | `FP_ContourFidelityFaction` | `0x000859` | `0..100` = perceptually weighted body curve / silhouette visibility % (`0` = concealed by rigid/bulky armor, `100` = bare skin or painted-on second-skin) |
 | `FP_VisibleUnderwearFaction` | `0x00085A` | `1` = **Top/Bra**, `2` = **Bottom/Panties**, `3` = **Both** *(absent when none visible on the outside)* |
 | `FP_WarmthFaction` | `0x00085B` | `0..100` = ISO 9920 parallel heat-loss thermal protection in Skyrim winter wind (`0` = naked, `100` = full arctic layered insulation) |
+| `FP_SkirtFaction` | `0x00085C` | `1` = **Wearing Skirt / Dress / Robe** *(3D garment encloses the inter-leg midline front & back, `kCutSkirtEnclosure`; absent when not wearing a skirt/dress/robe)* |
 
 ### All 16 Anatomical Zones + Nipples (`17` Bare Exposure + `17` Transparency Factions)
 
@@ -77,7 +78,7 @@ Measured on the **outermost visible non-cloak clothing layer** (absent/removed w
 
 ---
 
-## 2. Equipment Keywords (`17` `BGSKeyword` Records — *`TESObjectARMO` Only*)
+## 2. Equipment Keywords (`18` `BGSKeyword` Records — *`TESObjectARMO` Only*)
 
 ### Garment Body Parts (`9` `FP_Part_*` Keywords)
 
@@ -122,16 +123,23 @@ Queried per-actor via `GetOutfitFit(akActor)`, `GetZoneFit(akActor, aiZone)`, or
 | :--- | :---: | :---: | :--- |
 | `FP_Trim_FurFeather` | `0x000829` | `kFlagHasFurTrim` (`1 << 18`) & `kFlagHasHeavyFurPelt` (`1 << 19`) | Applied to any armor piece containing 3D fur/feather/fringe cards, layered cutout pelts, or matte fibrous fur pelts. *(Note: On `TESObjectARMO`, both fur trim and full heavy pelts share `FP_Trim_FurFeather`; internally and in the C++ POD API, `kFlagHasFurTrim` vs. `kFlagHasHeavyFurPelt` and per-garment `furTier` `1` vs. `2` are tracked separately to drive `FP_WarmthFaction` and `FP_OutfitFitFaction` bulk.)* |
 
+### Garment Cut (`1` `FP_Cut_*` Keyword)
+
+| EditorID | Local FormID | `IsWearingGarment` Token | C++ `CutFlags` Bit | Physical / Geometric Meaning |
+| :--- | :---: | :---: | :---: | :--- |
+| `FP_Cut_Skirt` | `0x00082A` | `skirt` / `skirt_enclosure` | `kCutSkirtEnclosure` (`1 << 0`) | 3D garment encloses the inter-leg midline front & back (skirts, dresses, robes; excludes rear-only cloaks/capes). Applied orthogonally alongside `FP_Part_FullBody`, `FP_Part_Legs`, or `FP_Part_Pelvis`. |
+
 ---
 
 ## 3. Papyrus (`FashionPolice.psc`) & C++ (`FashionPoliceAPI.h`) Quick Reference
 
 - **Papyrus Global Natives (`Scripts/Source/FashionPolice.psc` — MIT-licensed):**
   - **Eligibility & Lifecycle:** `IsEligibleActor(akActor)`, `InvalidateActor(akActor)`
-  - **Overall Summaries:** `GetModestyTier(akActor)` (`0..4`), `IsNaked(akActor)`, `GetOverallSkinExposure(akActor)` (`0..100`), `GetOverallContourFidelity(akActor)` (`0..100`), `GetOutfitWarmth(akActor)` (`0..100`), `GetOutfitFit(akActor)` (`0..4`), `GetLegsFit(akActor)` (`0..4`), `GetOutfitMaterial(akActor)` (`0..4`), `GetFootwearStyle(akActor)` (`0..2`), `IsWearingHighHeels(akActor)`, `GetVisibleUnderwear(akActor)` (`0..3`)
-  - **Garment & Armor Visibility:** `IsWearingGarment(akActor, asGarment)`, `IsWearingMaterial(akActor, asMaterial)`, `IsArmorVisible(akActor, akArmor)`
+  - **Overall Summaries:** `GetModestyTier(akActor)` (`0..4`), `IsNaked(akActor)`, `GetOverallSkinExposure(akActor)` (`0..100`), `GetOverallContourFidelity(akActor)` (`0..100`), `GetOutfitWarmth(akActor)` (`0..100`), `GetOutfitFit(akActor)` (`0..4`), `GetLegsFit(akActor)` (`0..4`), `GetOutfitMaterial(akActor)` (`0..4`), `GetFootwearStyle(akActor)` (`0..2`), `IsWearingHighHeels(akActor)`, `IsWearingSkirt(akActor)`, `GetVisibleUnderwear(akActor)` (`0..3`)
+  - **Garment & Armor Visibility:** `IsWearingGarment(akActor, asGarment)` *(incl. `"heels"` & `"skirt"` / `"FP_Cut_Skirt"`)*, `IsWearingMaterial(akActor, asMaterial)`, `IsArmorVisible(akActor, akArmor)`
   - **Intimate Boolean Checks:** `HasCleavageExposed`, `HasBreastsExposed`, `HasNipplesExposed`, `HasGenitalsExposed`, `HasButtocksExposed`, `HasCleavageTransparent`, `HasBreastsTransparent`, `HasNipplesTransparent`, `HasGenitalsTransparent`, `HasButtocksTransparent`
   - **Per-Zone Queries (`aiZone = 0..15`):** `GetZoneState`, `GetZoneSkinVisibility`, `GetZoneBareExposure`, `GetZoneTransparency`, `GetZoneContourFidelity`, `GetZoneFit`, `GetZoneMaterial`, `GetZoneGarment`, `GetAllZoneSkinVisibilities`, `GetAllZoneContourFidelities`
 - **C++ SKSE Interface (`SKSE_Source/include/FashionPoliceAPI.h`, `kAPIVersion = 3` — MIT-licensed):**
   - Acquire via `RequestPluginAPI(FashionPolice::kAPIVersion)` on `FashionPolice.dll`.
-  - `RegisterCallback` invokes listeners **on the Skyrim main thread** strictly *after* all 48 `FP_*` actor factions and 17 `TESObjectARMO` keywords have been synchronized for that evaluation.
+  - Inline `constexpr` helpers on `ActorCoverageReport` / `WornGarmentSummary`: `GetZoneBareExposure`, `GetZoneTransparency`, `ClassifyOverallOutfitFit`, `ClassifyZoneFit`, `ClassifyLegsFit`, `ClassifyOverallOutfitMaterial`, `ClassifyFootwearStyle`, `ClassifyVisibleUnderwear`, `ComputeOutfitWarmth`, `HasSkirtEnclosure`, `IsArmorVisibleInReport`.
+  - `RegisterCallback` invokes listeners **on the Skyrim main thread** strictly *after* all 49 `FP_*` actor factions and 18 `TESObjectARMO` keywords have been synchronized for that evaluation.

@@ -7,8 +7,8 @@
 - **9-State Per-Zone Classification**: Resolves each of 16 anatomical zones into `Bare`, `ExplicitlyUncovered`, `SheerSecondSkin`, `SheerDraped`, `MicroSkimpy`, `PartialRevealing`, `OpaqueSecondSkin`, `OpaqueFitted`, or `OpaqueBulky`, alongside continuous `skinVisibility` (`V_z`) and `contourFidelity` (`F_z`).
 - **BodyLanguage & Ecosystem Integration**:
   - **C++ POD API (`SKSE_Source/include/FashionPoliceAPI.h`, `kAPIVersion = 3`)**: MIT-licensed interface acquired via `RequestPluginAPI(3)` with post-debounce `CoverageChangedCallback` notifications, per-zone metrics, `GetModestyTier`, and `GetSummaryFlags`.
-  - **Native Per-Actor Factions (`TT_FashionPolice.esp`)**: `HiddenFromPC` `TESFaction` records (`FP_ModestyFaction`, `FP_SkinExposureFaction`, `FP_Exposed*Faction`, `FP_Transparent*Faction`, `FP_OutfitFitFaction`, `FP_OutfitMaterialFaction`, `FP_FootwearFaction`, `FP_WarmthFaction`, etc.) synced natively per actor instance (zero engine hooks).
-  - **Native Equipment Keywords (`TT_FashionPolice.esp`)**: `FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, and trim keywords synced in memory onto `TESObjectARMO` forms.
+  - **Native Per-Actor Factions (`TT_FashionPolice.esp`)**: `HiddenFromPC` `TESFaction` records (`FP_ModestyFaction`, `FP_SkinExposureFaction`, `FP_Exposed*Faction`, `FP_Transparent*Faction`, `FP_OutfitFitFaction`, `FP_OutfitMaterialFaction`, `FP_FootwearFaction`, `FP_WarmthFaction`, `FP_SkirtFaction`, etc.) synced natively per actor instance (zero engine hooks).
+  - **Native Equipment Keywords (`TT_FashionPolice.esp`)**: `FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, and `FP_Cut_*` keywords synced in memory onto `TESObjectARMO` forms.
   - **Tasklet-Safe Papyrus Natives**: `Scripts/Source/FashionPolice.psc` (MIT-licensed public interop file).
 
 ## Directory Structure
