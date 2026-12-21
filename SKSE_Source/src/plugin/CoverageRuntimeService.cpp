@@ -252,8 +252,6 @@ namespace FashionPolice {
 
     void CoverageRuntimeService::LoadConfiguration(const std::filesystem::path& dataRoot) {
         const auto iniPath = dataRoot / "SKSE" / "Plugins" / "FashionPolice.ini";
-        const auto paintedFurPath =
-            dataRoot / "SKSE" / "Plugins" / "FashionPolice" / "PaintedFurArmors.json";
         Core::PluginConfig loaded = Core::LoadConfigFromFile(iniPath);
         {
             std::unique_lock lock(m_state->configMutex);
@@ -265,23 +263,6 @@ namespace FashionPolice {
             m_state->equipDebounceMs.store(m_state->config.equipDebounceMs, std::memory_order_release);
             m_state->actorCacheTtlSeconds.store(m_state->config.actorCacheTtlSeconds, std::memory_order_release);
             m_state->workerThreads.store(m_state->config.workerThreads, std::memory_order_release);
-        }
-
-        std::error_code fsErr;
-        if (std::filesystem::exists(paintedFurPath, fsErr) && !fsErr) {
-            if (m_state->coordinator.LoadPaintedFurRegistryFromFile(paintedFurPath)) {
-                spdlog::info(
-                    "[CoverageRuntimeService] Loaded {} painted-fur armor entries from '{}'",
-                    m_state->coordinator.GetPaintedFurRegistrySize(),
-                    paintedFurPath.string());
-            } else {
-                spdlog::warn(
-                    "[CoverageRuntimeService] Failed to parse painted-fur registry '{}'; retaining {} existing entries",
-                    paintedFurPath.string(),
-                    m_state->coordinator.GetPaintedFurRegistrySize());
-            }
-        } else {
-            m_state->coordinator.ClearPaintedFurRegistry();
         }
 
         spdlog::info("[CoverageRuntimeService] Configuration loaded from '{}'", iniPath.string());
