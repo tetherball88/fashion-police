@@ -137,14 +137,8 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 	Utility.Wait(0.1)
 	
 	if (akBaseObject as Armor)																											
-		if ( StringUtil.Find(akBaseObject.GetName(), "Cloak") > -1 || StringUtil.Find(akBaseObject.GetName(), "Cape") > -1 )			; Cloaks and Capes
-			pc.AddSpell(zHypoCloak, false)
-			HypoScript.SetSaturationWetRate(0.0003)																						; Check armors
-			RHSP_cloak = TRUE
-
-		elseif ( HypoWarmApparel2.HasForm(akBaseObject) || akBaseObject.HasKeywordString("WarmClothes2") || akBaseObject.HasKeywordString("Warm"))
+		if ( HypoWarmApparel2.HasForm(akBaseObject) || akBaseObject.HasKeywordString("WarmClothes2") || akBaseObject.HasKeywordString("Warm"))
 			RHSP_warm2 = TRUE
-			
 		elseif ( HypoWarmApparel3.HasForm(akBaseObject) || akBaseObject.HasKeywordString("WarmClothes3") || akBaseObject.HasKeywordString("VeryWarm"))
 			RHSP_warm3 = TRUE
 		endif
@@ -152,7 +146,7 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 		if ( StringUtil.Find(akBaseObject.GetName(), "Hood") > -1 )				; Hoods
 			RHSP_hood = TRUE
 		endif
-	
+
 		if ( FashionPolice.IsEligibleActor(pc) )
 			bool fpCloak = FashionPolice.IsWearingGarment(pc, "cloak")
 			if ( fpCloak && !RHSP_cloak )
@@ -164,7 +158,12 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 				HypoScript.SetSaturationWetRate(0.003)
 				RHSP_cloak = FALSE
 			endif
+		elseif ( StringUtil.Find(akBaseObject.GetName(), "Cloak") > -1 || StringUtil.Find(akBaseObject.GetName(), "Cape") > -1 )			; Cloaks and Capes
+			pc.AddSpell(zHypoCloak, false)
+			HypoScript.SetSaturationWetRate(0.0003)
+			RHSP_cloak = TRUE
 		endif
+
 		RHSP_insu = CalcInsulation(pc)
 		HypoScript.SetInsulationFromArmor(RHSP_insu)
 		HypoScript.SetPlayerFrostresist(pc.GetActorValue("FrostResist"))
@@ -191,16 +190,10 @@ Event OnObjectUnequipped(Form akBaseObject, ObjectReference akReference)
 
 	if (akBaseObject as Armor)
 
-		if ( StringUtil.Find(akBaseObject.GetName(), "Cloak") > -1 || StringUtil.Find(akBaseObject.GetName(), "Cape") > -1 )			; Cloaks and Capes
-			pc.RemoveSpell(zHypoCloak)
-			HypoScript.SetSaturationWetRate(0.003)
-			RHSP_cloak = FALSE
-																																		; Check armors
-		elseif ( HypoWarmApparel2.HasForm(akBaseObject) || akBaseObject.HasKeywordString("WarmClothes2") || akBaseObject.HasKeywordString("Warm") )
+		if ( HypoWarmApparel2.HasForm(akBaseObject) || akBaseObject.HasKeywordString("WarmClothes2") || akBaseObject.HasKeywordString("Warm") )
 			if (!HypoWarmApparel2.HasForm(pc.GetWornForm(0x00000004)))
 				RHSP_warm2 = FALSE
 			endif
-			
 		elseif ( HypoWarmApparel3.HasForm(akBaseObject) || akBaseObject.HasKeywordString("WarmClothes3") || akBaseObject.HasKeywordString("VeryWarm"))
 			if (!HypoWarmApparel3.HasForm(pc.GetWornForm(0x00000004)))
 				RHSP_warm3 = FALSE
@@ -208,7 +201,7 @@ Event OnObjectUnequipped(Form akBaseObject, ObjectReference akReference)
 		endif
 		
 		if ( StringUtil.Find(akBaseObject.GetName(), "Hood") > -1 )				; Hoods - hooded robes (slot 0x1006) work with english version
-			RHSP_hood = FALSE																	; 
+			RHSP_hood = FALSE
 		endif	
 		
 		if ( FashionPolice.IsEligibleActor(pc) )
@@ -222,7 +215,12 @@ Event OnObjectUnequipped(Form akBaseObject, ObjectReference akReference)
 				HypoScript.SetSaturationWetRate(0.003)
 				RHSP_cloak = FALSE
 			endif
+		elseif ( StringUtil.Find(akBaseObject.GetName(), "Cloak") > -1 || StringUtil.Find(akBaseObject.GetName(), "Cape") > -1 )			; Cloaks and Capes
+			pc.RemoveSpell(zHypoCloak)
+			HypoScript.SetSaturationWetRate(0.003)
+			RHSP_cloak = FALSE
 		endif
+
 		RHSP_insu = CalcInsulation(pc)
 		HypoScript.SetInsulationFromArmor(RHSP_insu)
 		HypoScript.SetPlayerFrostresist(pc.GetActorValue("FrostResist"))
@@ -413,7 +411,17 @@ Function InspectActor()
 		endif
 	endif
 	
-	if back
+	if ( FashionPolice.IsEligibleActor(pc) )
+		if ( FashionPolice.IsWearingGarment(pc, "cloak") )
+			pc.AddSpell(zHypoCloak, false)
+			RHSP_cloak = TRUE
+			HypoScript.SetSaturationWetRate(0.0003)
+		else
+			pc.RemoveSpell(zHypoCloak)
+			RHSP_cloak = FALSE
+			HypoScript.SetSaturationWetRate(0.003)
+		endif
+	elseif back
 		if ( StringUtil.Find(back.GetName(), "Cloak") > -1 || StringUtil.Find(back.GetName(), "Cape") > -1 )			; Cloaks and Capes
 			pc.AddSpell(zHypoCloak, false)
 			RHSP_cloak = TRUE
@@ -421,6 +429,7 @@ Function InspectActor()
 
 		else
 			pc.removeSpell(zHypoCloak)
+			RHSP_cloak = FALSE
 			HypoScript.SetSaturationWetRate(0.003) ; the number is a fake, wetrate is now controlled by Hypothermia.psc
 		endif		
 	endif

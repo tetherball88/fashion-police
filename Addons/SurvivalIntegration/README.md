@@ -3,7 +3,7 @@
 Bridges **Fashion Police**'s real-time 3D ISO 9920 outfit warmth (`0..100`) and opaque 3D coverage evaluation into Skyrim's major survival mods — eliminating manual `Survival_ArmorWarm` / `Survival_ArmorCold` / Frostfall / FormList armor patching for custom outfits.
 
 ## Requirements
-- **Fashion Police** (`FashionPolice.dll` API v3 + `Scripts/FashionPolice.pex`)
+- **Fashion Police** (`FashionPolice.dll` API v4+ for ItemCard previews, backward-compatible with API v3 for `GetWarmthRating` + `Scripts/FashionPolice.pex`)
 - **SKSE64** + **Address Library for SKSE Plugins** (for the Core SKSE Bridge on SE 1.5.97 / AE 1.6.x)
 - One of the supported survival mods below
 
@@ -27,8 +27,8 @@ Skyrim's native `Actor::GetWarmthRating()` runs an internal inventory visitor (`
 - **100% of non-armor bonuses** (racials, torches, soups, spells, frost-resist warmth) pass through natively untouched.
 - **Third-party armor warmth keyword patches** (`Survival_ArmorWarm`, `Survival_ArmorCold`, `Starfrost_KID.ini`, Xtudo's patches, etc.) are cleanly superseded for gameplay cold calculations without conflicts or needing removal.
 - **Inventory, Container, Shop & Crafting Item Cards (Zero `.swf` Overrides):** Hooks `ItemCard::SetItem` and `ItemCard::SetForm` directly in C++ (no Flash/SWF edits, compatible with Vanilla UI, SkyUI Survival Mode, SunHelm's `itemcard.swf`, Dear Diary, Edge UI, etc.). Hovering **any** armor piece—even never-worn loot or shop items—lazily raycasts it against the player's body grid (~5–15 ms once, cached to disk forever) and populates **both**:
-  - `warmth` on the Item Card (standalone ISO 9920 area-weighted thermal score—including real warmth for cloaks and custom slots, and `0` for bikinis/sheer lingerie), and
-  - `warmthChange` on the Bottom Bar (exact green/red `(+/-)` whole-outfit delta predicting what your warmth will become after equipping/unequipping that item).
+  - `warmth` on the Item Card (standalone ISO 9920 area-weighted thermal score—including real warmth for cloaks and custom slots, and `0` for bikinis/sheer lingerie; note extremity pieces like gloves/boots show their proportional surface-area contribution while closing a bare extremity gap yields a larger harmonic whole-outfit gain), and
+  - `warmthChange` on the Bottom Bar (exact green/red `(+/-)` whole-outfit delta predicting what your warmth will become after equipping an unequipped item, or `0` for already-equipped armor).
 - Ineligible actors (creatures, children, transformed beast forms, mannequins, or `ExcludedNPCs`) automatically fall back to vanilla engine warmth.
 
 ### Optional FOMOD Script Overrides (Standalone Papyrus Survival Mods)

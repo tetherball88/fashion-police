@@ -1,0 +1,1 @@
+Scriptname _Frost_BaseSystem extends Quest

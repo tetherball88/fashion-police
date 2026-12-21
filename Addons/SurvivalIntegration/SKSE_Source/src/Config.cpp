@@ -15,6 +15,15 @@ namespace FashionPoliceSurvival {
 
     namespace {
 
+        std::string PathToUtf8(const std::filesystem::path& path) noexcept {
+            try {
+                const auto u8 = path.u8string();
+                return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
+            } catch (...) {
+                return "<path>";
+            }
+        }
+
         std::string Trim(std::string_view sv) {
             std::size_t start = 0;
             while (start < sv.size() && std::isspace(static_cast<unsigned char>(sv[start]))) {
@@ -66,7 +75,7 @@ namespace FashionPoliceSurvival {
         if (!file.is_open()) {
             spdlog::info(
                 "[Config] INI not found at '{}'; using defaults (bEnableNativeWarmthHook={}, bPlayerOnly={}, fMaxArmorWarmth={:.1f})",
-                iniPath.string(),
+                PathToUtf8(iniPath),
                 cfg.enableNativeWarmthHook,
                 cfg.playerOnly,
                 cfg.maxArmorWarmth);
@@ -110,7 +119,7 @@ namespace FashionPoliceSurvival {
 
         spdlog::info(
             "[Config] Loaded '{}': bEnableNativeWarmthHook={}, bEnableItemCardWarmth={}, bForceShowItemCardWarmth={}, bPlayerOnly={}, fMaxArmorWarmth={:.1f}, sLogLevel={}",
-            iniPath.string(),
+            PathToUtf8(iniPath),
             cfg.enableNativeWarmthHook,
             cfg.enableItemCardWarmth,
             cfg.forceShowItemCardWarmth,

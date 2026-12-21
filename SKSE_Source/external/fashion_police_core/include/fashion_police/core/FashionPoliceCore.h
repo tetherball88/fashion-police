@@ -562,6 +562,13 @@ namespace FashionPolice::Core {
         std::vector<ColdPieceEvalTiming> newlyEvaluatedPieces;
     };
 
+    struct PreviewEvaluationResult {
+        bool valid = false;
+        ActorCoverageReport report{};
+        std::vector<ArmorKeywordSyncItem> armorUpdates;
+        std::vector<ColdPieceEvalTiming> newlyEvaluatedPieces;
+    };
+
     class DebounceQueue {
     public:
         using TimePoint = SteadyTimePoint;
@@ -657,6 +664,12 @@ namespace FashionPolice::Core {
             TimePoint now,
             std::chrono::milliseconds ttl,
             bool isSettledWarm);
+
+        [[nodiscard]] PreviewEvaluationResult EvaluatePreview(
+            const OpaqueBodyGrid& bodyGrid,
+            const ResolvedEquipmentSet& resolved,
+            std::span<const PieceAssetDescriptor> descriptors,
+            const IVfsAssetReader& vfs);
 
         [[nodiscard]] EvaluationCommitResult EvaluateAsync(
             std::uint32_t actorFormID,

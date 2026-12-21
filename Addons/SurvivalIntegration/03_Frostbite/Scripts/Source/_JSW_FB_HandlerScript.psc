@@ -369,8 +369,10 @@ float function GetCurrentTemperature(float posX, float posY, float posZ)
 	endIf
 	
 	; Check for warm clothing (Fashion Police - Survival Integration)
+	; Round onto Frostbite's discrete [0, 1, 2] temperature tiers so negative (temp as int)
+	; truncation toward zero never inflates near-zero warmth or suppresses near-100 warmth.
 	if (FashionPolice.IsEligibleActor(PlayerRef))
-		temp += (FashionPolice.GetOutfitWarmth(PlayerRef) / 100.0) * 2.0
+		temp += Math.Floor((FashionPolice.GetOutfitWarmth(PlayerRef) / 100.0) * 2.0 + 0.5)
 	else
 		temp += GetClothingWarmthDelta(PlayerRef.GetWornForm(0x00000002) as Armor)       ; Head
 		temp += GetClothingWarmthDelta(PlayerRef.GetWornForm(0x00000004) as Armor)       ; Body

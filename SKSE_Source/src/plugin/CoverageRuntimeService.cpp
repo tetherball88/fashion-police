@@ -23,6 +23,15 @@ namespace FashionPolice {
 
     namespace {
 
+        std::string PathToUtf8(const std::filesystem::path& path) noexcept {
+            try {
+                const auto u8 = path.u8string();
+                return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
+            } catch (...) {
+                return "<path>";
+            }
+        }
+
         std::string SafeActorName(const RE::Actor* actor) {
             if (!actor) {
                 return "<null>";
@@ -179,7 +188,7 @@ namespace FashionPolice {
     }
 
     std::uint32_t CoverageRuntimeService::GetVersion() const noexcept {
-        return kAPIVersion;
+        return kAPIVersionV2;
     }
 
     Core::PluginConfig CoverageRuntimeService::GetConfigSnapshot() const {
@@ -247,13 +256,16 @@ namespace FashionPolice {
                         poolState->jobs.pop_front();
                     }
 
-                    bool evaluatedColdPieces = false;
+                    bool evaluatedColdPieces = job.maintenanceOnly;
                     try {
-                        if (job.actorFormID == 0u ||
+                        if (job.maintenanceOnly ||
+                            job.actorFormID == 0u ||
                             runtime->shuttingDown.load(std::memory_order_acquire) ||
                             runtime->loadEpoch.load(std::memory_order_acquire) != job.loadEpoch) {
-                            continue;
-                        }
+                            if (!job.maintenanceOnly) {
+                                continue;
+                            }
+                        } else {
 
                         const auto evalStart = std::chrono::steady_clock::now();
                         if (job.pendingSnapshot.has_value()) {
@@ -300,6 +312,7 @@ namespace FashionPolice {
                             "settled-async",
                             totalMs,
                             result);
+                        }
                     } catch (const std::exception& e) {
                         if (!runtime->shuttingDown.load(std::memory_order_acquire)) {
                             spdlog::error(
@@ -359,7 +372,8 @@ namespace FashionPolice {
                 return;
             }
             for (auto it = state->jobs.begin(); it != state->jobs.end();) {
-                if (it->actorFormID == job.actorFormID) {
+                if ((job.maintenanceOnly && it->maintenanceOnly) ||
+                    (!job.maintenanceOnly && !it->maintenanceOnly && it->actorFormID == job.actorFormID)) {
                     it = state->jobs.erase(it);
                 } else {
                     ++it;
@@ -368,6 +382,17 @@ namespace FashionPolice {
             state->jobs.push_back(std::move(job));
         }
         state->cv.notify_one();
+    }
+
+    void CoverageRuntimeService::ScheduleIdleCacheMaintenance() noexcept {
+        try {
+            EnqueueAsyncJob(AsyncEvalJob{
+                .actorFormID = 0u,
+                .maintenanceOnly = true,
+                .loadEpoch = GetLoadEpoch(),
+            });
+        } catch (...) {
+        }
     }
 
     void CoverageRuntimeService::LoadConfiguration(const std::filesystem::path& dataRoot) {
@@ -385,7 +410,7 @@ namespace FashionPolice {
             m_state->workerThreads.store(m_state->config.workerThreads, std::memory_order_release);
         }
 
-        spdlog::info("[CoverageRuntimeService] Configuration loaded from '{}'", iniPath.string());
+        spdlog::info("[CoverageRuntimeService] Configuration loaded from '{}'", PathToUtf8(iniPath));
     }
 
     void CoverageRuntimeService::WarnIfEditorIdExclusionsUnavailable() const {
@@ -418,9 +443,9 @@ namespace FashionPolice {
                 spdlog::info(
                     "[CoverageRuntimeService] Loaded {} cached piece record(s) from '{}'",
                     coordinator.GetTier1PieceCount(),
-                    cachePath.string());
+                    PathToUtf8(cachePath));
             } else {
-                spdlog::info("[CoverageRuntimeService] Starting fresh Tier-1 cache at '{}'", cachePath.string());
+                spdlog::info("[CoverageRuntimeService] Starting fresh Tier-1 cache at '{}'", PathToUtf8(cachePath));
             }
         }
         EnsureWorkerPoolStarted(m_state->workerThreads.load(std::memory_order_acquire));
@@ -507,6 +532,13 @@ namespace FashionPolice {
 
     bool CoverageRuntimeService::GetActorCoverage(std::uint32_t actorFormID, ActorCoverageReport* outReport) noexcept {
         if (!outReport || actorFormID == 0u || IsShuttingDown()) {
+            return false;
+        }
+        if (!IsOnMainThread()) {
+            if (TryGetCachedActorCoverage(actorFormID, outReport)) {
+                return true;
+            }
+            InvalidateActor(actorFormID);
             return false;
         }
         try {
@@ -663,7 +695,7 @@ namespace FashionPolice {
         std::uint32_t actorFormID,
         std::uint32_t armorFormID,
         ArmorWarmthPreview* outPreview) noexcept {
-        if (!outPreview || actorFormID == 0u || armorFormID == 0u || IsShuttingDown()) {
+        if (!outPreview || actorFormID == 0u || armorFormID == 0u || IsShuttingDown() || !IsOnMainThread()) {
             return false;
         }
         try {
@@ -676,9 +708,9 @@ namespace FashionPolice {
                 return false;
             }
 
-            // Evaluate the single hovered piece alone first; if it has no valid clothing/armor
-            // mesh for this actor's race/sex (e.g., rings, amulets, non-garment slots), return false
-            // so callers leave vanilla behavior untouched.
+            // Evaluate strictly the single hovered piece alone (passing std::nullopt instead of
+            // nakedTorsoFallback so built-in vanilla/NeverNude underwear on the bare body mesh
+            // never inflates standalone warmth of boots, gloves, helmets, cloaks, or jewelry).
             const auto pieceSnap = ExtractActorFormSnapshotForPreview(
                 actor,
                 armor,
@@ -698,36 +730,40 @@ namespace FashionPolice {
                 pieceExtracted.isFemale,
                 pieceExtracted.raceFormID,
                 pieceExtracted.candidates,
-                pieceExtracted.nakedTorsoFallback);
+                std::nullopt);
 
-            constexpr std::uint32_t kPreviewActorFormID = 0xFFFFFFFEu;
-            const auto now = std::chrono::steady_clock::now();
-            const auto shortTtl = std::chrono::milliseconds{0};
-
-            auto pieceResult = coordinator.EvaluateSync(
-                kPreviewActorFormID,
+            auto pieceResult = coordinator.EvaluatePreview(
                 *pieceExtracted.bodyGrid,
                 pieceResolved,
                 pieceExtracted.assetDescriptors,
-                m_state->vfsReader,
-                now,
-                shortTtl,
-                /*isSettledWarm=*/false);
-            coordinator.EraseActor(kPreviewActorFormID);
+                m_state->vfsReader);
 
-            if (!pieceResult.committed) {
+            const bool shuttingDown = IsShuttingDown();
+            bool evaluatedAnyColdPieces = !pieceResult.newlyEvaluatedPieces.empty();
+            if (evaluatedAnyColdPieces) {
+                LogColdEvaluatedPieces(shuttingDown, pieceResult.newlyEvaluatedPieces);
+            }
+
+            if (!pieceResult.valid ||
+                (pieceResult.report.wornGarmentCount == 0u && pieceResult.report.garmentMask == 0ull)) {
+                if (evaluatedAnyColdPieces) {
+                    ScheduleIdleCacheMaintenance();
+                }
                 return false;
             }
 
             // Optionally synchronize FP_* keywords onto the newly raycasted armor form on main thread
             // so More Informative Console / inventory keyword filters immediately see it too.
-            if (IsOnMainThread() && IsArmorKeywordsEnabled() && !pieceResult.armorUpdates.empty()) {
+            if (IsArmorKeywordsEnabled() && !pieceResult.armorUpdates.empty()) {
                 ApplyArmorKeywordsDirectOnMainThread(pieceResult.armorUpdates);
             }
 
             // Get actor's current outfit warmth (uses Fashion Police's normal cached/sync report).
             ActorCoverageReport currentReport{};
             if (!GetActorCoverage(actorFormID, &currentReport)) {
+                if (evaluatedAnyColdPieces) {
+                    ScheduleIdleCacheMaintenance();
+                }
                 return false;
             }
             const float currentWarmth = ComputeOutfitWarmth(currentReport);
@@ -750,20 +786,23 @@ namespace FashionPolice {
                         swapExtracted.raceFormID,
                         swapExtracted.candidates,
                         swapExtracted.nakedTorsoFallback);
-                    auto swapResult = coordinator.EvaluateSync(
-                        kPreviewActorFormID,
+                    auto swapResult = coordinator.EvaluatePreview(
                         *swapExtracted.bodyGrid,
                         swapResolved,
                         swapExtracted.assetDescriptors,
-                        m_state->vfsReader,
-                        std::chrono::steady_clock::now(),
-                        shortTtl,
-                        /*isSettledWarm=*/false);
-                    coordinator.EraseActor(kPreviewActorFormID);
-                    if (swapResult.committed) {
+                        m_state->vfsReader);
+                    if (!swapResult.newlyEvaluatedPieces.empty()) {
+                        evaluatedAnyColdPieces = true;
+                        LogColdEvaluatedPieces(shuttingDown, swapResult.newlyEvaluatedPieces);
+                    }
+                    if (swapResult.valid) {
                         swappedWarmth = ComputeOutfitWarmth(swapResult.report);
                     }
                 }
+            }
+
+            if (evaluatedAnyColdPieces) {
+                ScheduleIdleCacheMaintenance();
             }
 
             *outPreview = ArmorWarmthPreview{

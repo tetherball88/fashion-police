@@ -494,6 +494,7 @@ namespace FashionPolice {
         // 2. Collect worn armors from InventoryChanges + loaded 3D BipedAnim, plus uninstantiated
         // defaultOutfit/sleepOutfit fallback for unloaded NPCs (including partial SPID rings/cloaks).
         std::vector<const RE::TESObjectARMO*> wornArmors;
+        std::vector<const RE::TESObjectARMO*> unwornInventoryArmors;
         std::uint32_t occupiedWornSlots = 0u;
         auto appendArmor = [&](const RE::TESObjectARMO* armor) {
             if (!armor || armor->IsShield()) {
@@ -508,10 +509,18 @@ namespace FashionPolice {
         auto* invChanges = actor->GetInventoryChanges(true);
         if (invChanges && invChanges->entryList) {
             for (const RE::InventoryEntryData* entry : *invChanges->entryList) {
-                if (!entry || !entry->object || !entry->object->IsArmor() || !entry->IsWorn()) {
+                if (!entry || !entry->object || !entry->object->IsArmor()) {
                     continue;
                 }
-                appendArmor(entry->object->As<RE::TESObjectARMO>());
+                const auto* armo = entry->object->As<RE::TESObjectARMO>();
+                if (!armo || armo->IsShield()) {
+                    continue;
+                }
+                if (entry->IsWorn()) {
+                    appendArmor(armo);
+                } else {
+                    unwornInventoryArmors.push_back(armo);
+                }
             }
         }
 
@@ -526,6 +535,13 @@ namespace FashionPolice {
                 }
                 const auto* bipedArmor = obj.item->As<RE::TESObjectARMO>();
                 if (!bipedArmor || bipedArmor == actorSkin || bipedArmor == baseSkin || bipedArmor == raceSkin) {
+                    continue;
+                }
+                // Do not let a stale 3D BipedAnim node (pending deferred NiNodeUpdate while paused in
+                // InventoryMenu/ContainerMenu or during OnObjectUnequipped) resurrect an inventory
+                // armor that InventoryChanges has already marked unworn.
+                if (std::find(unwornInventoryArmors.begin(), unwornInventoryArmors.end(), bipedArmor) !=
+                    unwornInventoryArmors.end()) {
                     continue;
                 }
                 appendArmor(bipedArmor);

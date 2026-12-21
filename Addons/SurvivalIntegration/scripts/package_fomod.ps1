@@ -46,7 +46,43 @@ try {
         & $sevenZip a -tzip $zipPath @entries | Out-Null
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } else {
-        Compress-Archive -Path $entries -DestinationPath $zipPath -Force
+        # Use System.IO.Compression.ZipArchive with explicit forward-slash '/' entry paths
+        # (Windows PowerShell 5.1 Compress-Archive writes backslash '\' separators into ZIP headers).
+        Add-Type -AssemblyName System.IO.Compression
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zipStream = [System.IO.File]::Open($zipPath, [System.IO.FileMode]::CreateNew)
+        try {
+            $archive = New-Object System.IO.Compression.ZipArchive(
+                $zipStream,
+                [System.IO.Compression.ZipArchiveMode]::Create,
+                $false)
+            try {
+                foreach ($e in $entries) {
+                    $fullEntry = Join-Path $repoRoot $e
+                    if (Test-Path -LiteralPath $fullEntry -PathType Leaf) {
+                        $rel = $e.Replace('\', '/')
+                        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                            $archive,
+                            $fullEntry,
+                            $rel,
+                            [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+                    } else {
+                        Get-ChildItem -LiteralPath $fullEntry -Recurse -File | ForEach-Object {
+                            $rel = $_.FullName.Substring($repoRoot.Length).TrimStart('\', '/').Replace('\', '/')
+                            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                                $archive,
+                                $_.FullName,
+                                $rel,
+                                [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+                        }
+                    }
+                }
+            } finally {
+                $archive.Dispose()
+            }
+        } finally {
+            $zipStream.Dispose()
+        }
     }
 } finally {
     Pop-Location

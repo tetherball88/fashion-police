@@ -7,10 +7,12 @@
 
                 <group name="Core SKSE Warmth Bridge (SE / AE)" type="SelectAny">
                     <plugins order="Explicit">
-                        <plugin name="Native Actor::GetWarmthRating SKSE Bridge">
-                            <description>Installs FashionPoliceSurvivalBridge.dll and FashionPoliceSurvivalBridge.ini.
+                        <plugin name="Native Actor::GetWarmthRating &amp; ItemCard SKSE Bridge">
+                            <description>Installs FashionPoliceSurvivalBridge.dll and FashionPoliceSurvivalBridge.ini (requires FashionPolice.dll API v4+ for ItemCard previews; degrades gracefully on API v3).
 
 Automatically feeds Fashion Police's whole-outfit ISO 9920 warmth (0..100 -&gt; 0..131 default, configurable in INI) into Skyrim SE/AE's native Actor::GetWarmthRating() while preserving 100% of non-armor bonuses (Nord/Khajiit racials, torches, hot soups, Flame Cloak, frost-resist warmth, Starfrost meal/werewolf buffs).
+
+Also hooks ItemCard::SetItem and ItemCard::SetForm in C++ (zero .swf overrides) to populate lazy on-hover Item Card standalone warmth and Bottom Bar (+/-) outfit warmth diffs across Inventory, Container, Barter, and Crafting menus.
 
 Automatically covers ALL of these mods with zero ESP patches:
 - Creation Club Survival Mode
@@ -24,7 +26,17 @@ Supersedes third-party Survival_ArmorWarm / Survival_ArmorCold keyword patches f
                                 <folder source="00_Core_SKSE_Bridge" destination="" priority="0" />
                             </files>
                             <typeDescriptor>
-                                <type name="Recommended" />
+                                <dependencyType>
+                                    <defaultType name="Recommended" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="SkyrimVR.esm" state="Active" />
+                                            </dependencies>
+                                            <type name="Optional" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
                             </typeDescriptor>
                         </plugin>
                     </plugins>
@@ -111,7 +123,18 @@ Load AFTER SunHelmSurvival.esp / SunHelmSurvival.bsa.</description>
                                 <folder source="04_SunHelm_VR" destination="" priority="1" />
                             </files>
                             <typeDescriptor>
-                                <type name="Optional" />
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="SkyrimVR.esm" state="Active" />
+                                                <fileDependency file="SunHelmSurvival.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
                             </typeDescriptor>
                         </plugin>
 

@@ -1,0 +1,20 @@
+Scriptname _SHSystemBase extends Quest
+
+Actor Property Player Auto
+bool Property FastTravelled Auto
+GlobalVariable Property _SHColdCurrentTimeStamp Auto
+GlobalVariable Property _SHColdLastTimeStamp Auto
+GlobalVariable Property _SHCurrentColdLevel Auto
+GlobalVariable Property _SHFirstPersonMessages Auto
+GlobalVariable Property _SHIsSexMale Auto
+GlobalVariable Property _SHMessagesEnabled Auto
+GlobalVariable Property _SHNeedsDeath Auto
+GlobalVariable Property _SHToggleSounds Auto
+GlobalVariable Property _SHUpdateInterval Auto
+GlobalVariable Property _SH_PerkRank_AmbientWarmth Auto
+
+Function StartSystem()
+EndFunction
+
+Function StopSystem()
+EndFunction

@@ -1,0 +1,4 @@
+Scriptname _Frost_InterfaceHandler extends Quest
+
+Function InvalidateFetchedChangeRanges()
+EndFunction

@@ -46,7 +46,7 @@ namespace FashionPoliceSurvival {
 
         thread_local bool g_inWarmthHook = false;
         thread_local bool g_suppressVanillaArmorWarmth = false;
-        thread_local bool g_inItemCardHook = false;
+        thread_local std::uint32_t g_itemCardHookDepth = 0u;
 
         struct ScopedFlag {
             bool& flag;
@@ -56,18 +56,30 @@ namespace FashionPoliceSurvival {
             ScopedFlag& operator=(const ScopedFlag&) = delete;
         };
 
-        bool IsSurvivalWarmthUiActive(const RE::ItemCard* a_card) noexcept {
-            if (g_forceShowItemCard.load(std::memory_order_acquire)) {
-                return true;
-            }
-            if (a_card && a_card->obj.IsObject() && a_card->obj.HasMember("warmth")) {
-                return true;
-            }
+        struct ScopedDepth {
+            std::uint32_t& depth;
+            explicit ScopedDepth(std::uint32_t& target) noexcept : depth(target) { ++depth; }
+            ~ScopedDepth() noexcept { --depth; }
+            ScopedDepth(const ScopedDepth&) = delete;
+            ScopedDepth& operator=(const ScopedDepth&) = delete;
+        };
+
+        bool IsCcSurvivalModeEnabled() noexcept {
             if (auto* dobj = RE::BGSDefaultObjectManager::GetSingleton()) {
                 if (auto** smEnabled = dobj->GetObject<RE::TESGlobal>(RE::DefaultObjectID::kSurvivalModeEnabled);
                     smEnabled && *smEnabled && (*smEnabled)->value != 0.0f) {
                     return true;
                 }
+            }
+            return false;
+        }
+
+        bool IsSurvivalWarmthUiActive() noexcept {
+            if (g_forceShowItemCard.load(std::memory_order_acquire)) {
+                return true;
+            }
+            if (IsCcSurvivalModeEnabled()) {
+                return true;
             }
             if (const auto* shCold = g_sunHelmColdActive.load(std::memory_order_acquire);
                 shCold && shCold->value != 0.0f) {
@@ -76,15 +88,33 @@ namespace FashionPoliceSurvival {
             return false;
         }
 
-        void ApplyItemCardWarmth(RE::ItemCard* a_card, const RE::TESForm* a_form) noexcept {
-            if (g_inItemCardHook || !g_enableItemCard.load(std::memory_order_acquire)) {
+        // ItemCard::obj is reused across hovers for the lifetime of a menu. When CC Survival Mode
+        // is off (e.g., SunHelm or bForceShowItemCardWarmth), Skyrim's native ItemCard::SetItem does
+        // not reset "warmth" or "warmthChange", so we must clear any previously injected members
+        // whenever hovering a non-armor, shield, or non-garment item.
+        void ClearStaleCustomItemCardWarmth(RE::ItemCard* a_card) noexcept {
+            if (!a_card || !a_card->obj.IsObject() || IsCcSurvivalModeEnabled()) {
                 return;
             }
-            if (!a_card || !a_card->obj.IsObject() || !a_form || !a_form->Is(RE::FormType::Armor)) {
-                return;
+            try {
+                if (a_card->obj.HasMember("warmth")) {
+                    a_card->obj.DeleteMember("warmth");
+                }
+                if (a_card->obj.HasMember("warmthChange")) {
+                    a_card->obj.DeleteMember("warmthChange");
+                }
+            } catch (...) {
             }
+        }
 
-            ScopedFlag reentrancyGuard(g_inItemCardHook);
+        void ApplyItemCardWarmth(RE::ItemCard* a_card, const RE::TESForm* a_form) noexcept {
+            if (!g_enableItemCard.load(std::memory_order_acquire) || !a_card || !a_card->obj.IsObject()) {
+                return;
+            }
+            if (!a_form || !a_form->Is(RE::FormType::Armor)) {
+                ClearStaleCustomItemCardWarmth(a_card);
+                return;
+            }
 
             try {
                 auto* fpApiV2 = g_fpApiV2.load(std::memory_order_acquire);
@@ -92,20 +122,20 @@ namespace FashionPoliceSurvival {
                     return;
                 }
                 const auto* armor = a_form->As<RE::TESObjectARMO>();
-                if (!armor || armor->IsShield()) {
-                    return;
-                }
-                if (!IsSurvivalWarmthUiActive(a_card)) {
+                if (!armor || armor->IsShield() || !IsSurvivalWarmthUiActive()) {
+                    ClearStaleCustomItemCardWarmth(a_card);
                     return;
                 }
 
                 const auto* player = RE::PlayerCharacter::GetSingleton();
                 if (!player || player->IsDeleted()) {
+                    ClearStaleCustomItemCardWarmth(a_card);
                     return;
                 }
 
                 FashionPolice::ArmorWarmthPreview preview{};
                 if (!fpApiV2->PreviewArmorWarmth(player->GetFormID(), armor->GetFormID(), &preview)) {
+                    ClearStaleCustomItemCardWarmth(a_card);
                     return;
                 }
 
@@ -113,11 +143,17 @@ namespace FashionPoliceSurvival {
                     static_cast<double>(g_maxArmorWarmth.load(std::memory_order_acquire));
                 const double standaloneWarmth =
                     std::round((static_cast<double>(preview.standaloneWarmth0to100) / 100.0) * maxArmorWarmth);
-                const double deltaWarmth = std::round(
-                    ((static_cast<double>(preview.swappedOutfitWarmth0to100) -
-                      static_cast<double>(preview.currentOutfitWarmth0to100)) /
-                     100.0) *
-                    maxArmorWarmth);
+                // Match Skyrim & SkyUI armorChange/damageChange equip-comparison semantics: if the
+                // player is already wearing this base TESObjectARMO (either hovering the equipped item
+                // itself or an unequipped duplicate in a shop, chest, or smithing recipe), equipping
+                // it in place of its conflicting slots produces zero net warmth change.
+                const double deltaWarmth = preview.alreadyEquipped
+                    ? 0.0
+                    : std::round(
+                          ((static_cast<double>(preview.swappedOutfitWarmth0to100) -
+                            static_cast<double>(preview.currentOutfitWarmth0to100)) /
+                           100.0) *
+                          maxArmorWarmth);
 
                 a_card->obj.SetMember("warmth", RE::GFxValue(standaloneWarmth));
                 a_card->obj.SetMember("warmthChange", RE::GFxValue(deltaWarmth));
@@ -142,19 +178,21 @@ namespace FashionPoliceSurvival {
             RE::ItemCard* a_card,
             const RE::InventoryEntryData* a_item,
             bool a_ignoreStolen) {
+            ScopedDepth depthGuard(g_itemCardHookDepth);
             if (g_origItemCardSetItem) {
                 g_origItemCardSetItem(a_card, a_item, a_ignoreStolen);
             }
-            if (a_item && a_item->object) {
-                ApplyItemCardWarmth(a_card, a_item->object);
+            if (g_itemCardHookDepth == 1u) {
+                ApplyItemCardWarmth(a_card, a_item ? a_item->object : nullptr);
             }
         }
 
         void ItemCardSetFormHook(RE::ItemCard* a_card, const RE::TESForm* a_form) {
+            ScopedDepth depthGuard(g_itemCardHookDepth);
             if (g_origItemCardSetForm) {
                 g_origItemCardSetForm(a_card, a_form);
             }
-            if (a_form) {
+            if (g_itemCardHookDepth == 1u) {
                 ApplyItemCardWarmth(a_card, a_form);
             }
         }
@@ -166,7 +204,9 @@ namespace FashionPoliceSurvival {
                 a_entryData &&
                 a_entryData->object &&
                 a_entryData->object->Is(RE::FormType::Armor)) {
-                return RE::BSContainer::ForEachResult::kContinue;
+                if (const auto* armo = a_entryData->object->As<RE::TESObjectARMO>(); armo && !armo->IsShield()) {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
             }
             return g_origWarmthCalcVisit(a_visitor, a_entryData);
         }
@@ -270,12 +310,27 @@ namespace FashionPoliceSurvival {
 
     void WarmthHook::OnDataLoaded() noexcept {
         try {
-            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
-                // SunHelmSurvival.esp _SHColdActive global (local FormID 0x79441D)
-                if (auto* shCold = dh->LookupForm<RE::TESGlobal>(0x79441Du, "SunHelmSurvival.esp")) {
-                    g_sunHelmColdActive.store(shCold, std::memory_order_release);
-                    spdlog::info("[WarmthHook] Detected SunHelmSurvival.esp (_SHColdActive={:08X}).", shCold->GetFormID());
+            // TESGlobal records always retain their runtime EditorID in memory in vanilla Skyrim,
+            // so resolving "_SHColdActive" by EditorID works even if SunHelmSurvival.esp is
+            // ESL-compacted (ESPFE) or merged.
+            RE::TESGlobal* shCold = RE::TESForm::LookupByEditorID<RE::TESGlobal>("_SHColdActive");
+            if (!shCold) {
+                if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                    for (RE::TESGlobal* candidate : dh->GetFormArray<RE::TESGlobal>()) {
+                        if (!candidate) {
+                            continue;
+                        }
+                        const char* edid = candidate->GetFormEditorID();
+                        if (edid && std::string_view{edid} == "_SHColdActive") {
+                            shCold = candidate;
+                            break;
+                        }
+                    }
                 }
+            }
+            if (shCold) {
+                g_sunHelmColdActive.store(shCold, std::memory_order_release);
+                spdlog::info("[WarmthHook] Detected SunHelm _SHColdActive global ({:08X}).", shCold->GetFormID());
             }
         } catch (...) {
         }
@@ -379,6 +434,17 @@ namespace FashionPoliceSurvival {
                 MH_RemoveHook(*targetPtr);
                 *targetPtr = nullptr;
             }
+        }
+        if (g_origWarmthCalcVisit != nullptr && !REL::Module::IsVR()) {
+            const std::uintptr_t vtableAddr = RE::VTABLE___WarmthCalcFunc[0].address();
+            if (vtableAddr != 0u) {
+                const auto* slots = reinterpret_cast<const std::uintptr_t*>(vtableAddr);
+                if (slots[1] == reinterpret_cast<std::uintptr_t>(&WarmthCalcFuncVisitHook)) {
+                    REL::Relocation<std::uintptr_t> warmthCalcVtbl{RE::VTABLE___WarmthCalcFunc[0]};
+                    warmthCalcVtbl.write_vfunc(1, g_origWarmthCalcVisit);
+                }
+            }
+            g_origWarmthCalcVisit = nullptr;
         }
         MH_Uninitialize();
     }

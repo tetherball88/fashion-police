@@ -172,6 +172,14 @@ namespace FashionPolice {
                 return;
             }
 
+            const bool allAbsent = std::all_of(
+                desired.ranks.begin(),
+                desired.ranks.end(),
+                [](std::int8_t r) noexcept { return r < 0; });
+            if (allAbsent && !actor->extraList.HasType(RE::ExtraDataType::kFactionChanges)) {
+                return;
+            }
+
             const bool isPlayer = actor->IsPlayerRef();
             const bool isDeadNpc = !isPlayer && actor->IsDead(false);
             std::size_t updatedCount = 0u;

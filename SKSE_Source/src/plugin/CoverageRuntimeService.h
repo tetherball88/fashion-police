@@ -78,6 +78,7 @@ namespace FashionPolice {
     private:
         struct AsyncEvalJob {
             std::uint32_t actorFormID = 0;
+            bool maintenanceOnly = false;
             std::string actorName;
             std::uint64_t loadEpoch = 0;
             Core::EvalTicket ticket{};
@@ -117,6 +118,7 @@ namespace FashionPolice {
         void ResetRuntimeForGameTransition(bool flushDiskCache) noexcept;
         void EnsureWorkerPoolStarted(std::uint32_t threadCount);
         void EnqueueAsyncJob(AsyncEvalJob job);
+        void ScheduleIdleCacheMaintenance() noexcept;
         static void DispatchCommitSideEffects(
             const std::shared_ptr<RuntimeState>& runtime,
             std::uint64_t jobLoadEpoch,
