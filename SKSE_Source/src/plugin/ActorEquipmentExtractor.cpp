@@ -385,8 +385,18 @@ namespace FashionPolice {
         return matcher.IsExcluded(refId);
     }
 
-    ExtractedActorFormSnapshot ExtractActorFormSnapshot(RE::Actor* actor) {
-        ExtractedActorFormSnapshot snap{};
+    namespace {
+
+        ExtractedActorFormSnapshot ExtractActorFormSnapshotImpl(
+            RE::Actor* actor,
+            const RE::TESObjectARMO* previewArmor,
+            bool usePreviewOverride,
+            PreviewArmorMode previewMode,
+            bool* outAlreadyEquipped) {
+            if (outAlreadyEquipped) {
+                *outAlreadyEquipped = false;
+            }
+            ExtractedActorFormSnapshot snap{};
         if (!actor || !IsEligibleHumanoidActor(actor)) {
             return snap;
         }
@@ -548,10 +558,46 @@ namespace FashionPolice {
             }
         }
 
+        if (usePreviewOverride && previewArmor) {
+            if (previewArmor->IsShield()) {
+                snap.validActor = false;
+                return snap;
+            }
+            const bool alreadyWorn =
+                std::find(wornArmors.begin(), wornArmors.end(), previewArmor) != wornArmors.end();
+            if (outAlreadyEquipped) {
+                *outAlreadyEquipped = alreadyWorn;
+            }
+            if (previewMode == PreviewArmorMode::StandaloneOnly) {
+                wornArmors.clear();
+                wornArmors.push_back(previewArmor);
+            } else if (alreadyWorn) {
+                wornArmors.erase(
+                    std::remove(wornArmors.begin(), wornArmors.end(), previewArmor),
+                    wornArmors.end());
+            } else {
+                const std::uint32_t previewSlots = previewArmor->GetSlotMask().underlying();
+                if (previewSlots != 0u) {
+                    wornArmors.erase(
+                        std::remove_if(
+                            wornArmors.begin(),
+                            wornArmors.end(),
+                            [previewSlots](const RE::TESObjectARMO* existing) {
+                                return existing &&
+                                       (existing->GetSlotMask().underlying() & previewSlots) != 0u;
+                            }),
+                        wornArmors.end());
+                }
+                wornArmors.push_back(previewArmor);
+            }
+        }
+
         // 3. Expand worn armors into valid-race TESObjectARMA snapshots.
         constexpr std::uint32_t kReplacementSlotBits = Core::kSlotMask32Body | kHandsBit | kFeetBit;
 
         for (const RE::TESObjectARMO* armor : wornArmors) {
+            const bool isSyntheticPreviewArmor = usePreviewOverride && (armor == previewArmor);
+            const RE::BipedAnim* effectiveBiped = isSyntheticPreviewArmor ? nullptr : biped;
             const std::uint32_t armorFormID = armor->GetFormID();
             const std::uint32_t armoSlotMask = armor->GetSlotMask().underlying();
 
@@ -607,14 +653,36 @@ namespace FashionPolice {
                     .effectiveSlotMask = slotMask,
                     .priority = priority,
                     .primarySlotHint = Core::ComputePrimarySlotHint(slotMask),
-                    .is3DNodeVisible = IsArmaNodeVisibleIn3D(actor, biped, arma, slotMask),
+                    .is3DNodeVisible = isSyntheticPreviewArmor
+                        ? true
+                        : IsArmaNodeVisibleIn3D(actor, effectiveBiped, arma, slotMask),
                     .rawModelPath = sel.rawModel,
-                    .textureOverrides = ResolveTextureOverrides(arma, sex, sel.modelSex, slotMask, biped),
+                    .textureOverrides = ResolveTextureOverrides(arma, sex, sel.modelSex, slotMask, effectiveBiped),
                 });
             }
         }
 
         return snap;
+        }
+
+    }  // namespace
+
+    ExtractedActorFormSnapshot ExtractActorFormSnapshot(RE::Actor* actor) {
+        return ExtractActorFormSnapshotImpl(actor, nullptr, false, PreviewArmorMode::StandaloneOnly, nullptr);
+    }
+
+    ExtractedActorFormSnapshot ExtractActorFormSnapshotForPreview(
+        RE::Actor* actor,
+        const RE::TESObjectARMO* previewArmor,
+        PreviewArmorMode mode,
+        bool* outAlreadyEquipped) {
+        if (!actor || !previewArmor) {
+            if (outAlreadyEquipped) {
+                *outAlreadyEquipped = false;
+            }
+            return {};
+        }
+        return ExtractActorFormSnapshotImpl(actor, previewArmor, true, mode, outAlreadyEquipped);
     }
 
     namespace {

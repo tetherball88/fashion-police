@@ -208,7 +208,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
 
 extern "C" __declspec(dllexport) FashionPolice::IFashionPoliceInterfaceV1* RequestPluginAPI(
     std::uint32_t apiVersion) {
-    if (apiVersion != FashionPolice::kAPIVersion) {
+    if (apiVersion != FashionPolice::kAPIVersion && apiVersion != FashionPolice::kAPIVersionV2) {
         return nullptr;
     }
     return &FashionPolice::CoverageRuntimeService::GetInstance();

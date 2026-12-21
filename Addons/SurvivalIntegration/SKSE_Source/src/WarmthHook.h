@@ -8,7 +8,10 @@ namespace FashionPoliceSurvival {
     class WarmthHook {
     public:
         static void SetConfig(const BridgeConfig& config) noexcept;
-        static void SetFashionPoliceAPI(FashionPolice::IFashionPoliceInterfaceV1* api) noexcept;
+        static void SetFashionPoliceAPI(
+            FashionPolice::IFashionPoliceInterfaceV1* apiV1,
+            FashionPolice::IFashionPoliceInterfaceV2* apiV2) noexcept;
+        static void OnDataLoaded() noexcept;
         static bool Install() noexcept;
         static void Shutdown() noexcept;
     };

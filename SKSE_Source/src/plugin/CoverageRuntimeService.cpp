@@ -659,6 +659,137 @@ namespace FashionPolice {
         m_state->coordinator.RegisterCallback(cb, userData);
     }
 
+    bool CoverageRuntimeService::PreviewArmorWarmth(
+        std::uint32_t actorFormID,
+        std::uint32_t armorFormID,
+        ArmorWarmthPreview* outPreview) noexcept {
+        if (!outPreview || actorFormID == 0u || armorFormID == 0u || IsShuttingDown()) {
+            return false;
+        }
+        try {
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorFormID);
+            auto* armor = RE::TESForm::LookupByID<RE::TESObjectARMO>(armorFormID);
+            if (!actor || actor->IsDeleted() || !armor || armor->IsShield()) {
+                return false;
+            }
+            if (!IsEligibleHumanoidActor(actor) || IsActorExcluded(actor)) {
+                return false;
+            }
+
+            // Evaluate the single hovered piece alone first; if it has no valid clothing/armor
+            // mesh for this actor's race/sex (e.g., rings, amulets, non-garment slots), return false
+            // so callers leave vanilla behavior untouched.
+            const auto pieceSnap = ExtractActorFormSnapshotForPreview(
+                actor,
+                armor,
+                PreviewArmorMode::StandaloneOnly,
+                nullptr);
+            if (!pieceSnap.validActor || pieceSnap.wornArmas.empty()) {
+                return false;
+            }
+
+            auto& coordinator = m_state->coordinator;
+            const auto pieceExtracted = FinalizeExtractedEquipment(pieceSnap, m_state->vfsReader, coordinator);
+            if (!pieceExtracted.validActor || !pieceExtracted.bodyGrid || pieceExtracted.candidates.empty()) {
+                return false;
+            }
+
+            const auto pieceResolved = Core::ResolveWornEquipment(
+                pieceExtracted.isFemale,
+                pieceExtracted.raceFormID,
+                pieceExtracted.candidates,
+                pieceExtracted.nakedTorsoFallback);
+
+            constexpr std::uint32_t kPreviewActorFormID = 0xFFFFFFFEu;
+            const auto now = std::chrono::steady_clock::now();
+            const auto shortTtl = std::chrono::milliseconds{0};
+
+            auto pieceResult = coordinator.EvaluateSync(
+                kPreviewActorFormID,
+                *pieceExtracted.bodyGrid,
+                pieceResolved,
+                pieceExtracted.assetDescriptors,
+                m_state->vfsReader,
+                now,
+                shortTtl,
+                /*isSettledWarm=*/false);
+            coordinator.EraseActor(kPreviewActorFormID);
+
+            if (!pieceResult.committed) {
+                return false;
+            }
+
+            // Optionally synchronize FP_* keywords onto the newly raycasted armor form on main thread
+            // so More Informative Console / inventory keyword filters immediately see it too.
+            if (IsOnMainThread() && IsArmorKeywordsEnabled() && !pieceResult.armorUpdates.empty()) {
+                ApplyArmorKeywordsDirectOnMainThread(pieceResult.armorUpdates);
+            }
+
+            // Get actor's current outfit warmth (uses Fashion Police's normal cached/sync report).
+            ActorCoverageReport currentReport{};
+            if (!GetActorCoverage(actorFormID, &currentReport)) {
+                return false;
+            }
+            const float currentWarmth = ComputeOutfitWarmth(currentReport);
+
+            // Simulate equipping (or unequipping if currently worn) the hovered armor piece on the
+            // actor's live outfit. All pieces are already warm in Tier-1 RAM cache at this point.
+            bool alreadyEquipped = false;
+            const auto swapSnap = ExtractActorFormSnapshotForPreview(
+                actor,
+                armor,
+                PreviewArmorMode::SwapToggle,
+                &alreadyEquipped);
+
+            float swappedWarmth = currentWarmth;
+            if (swapSnap.validActor) {
+                const auto swapExtracted = FinalizeExtractedEquipment(swapSnap, m_state->vfsReader, coordinator);
+                if (swapExtracted.validActor && swapExtracted.bodyGrid) {
+                    const auto swapResolved = Core::ResolveWornEquipment(
+                        swapExtracted.isFemale,
+                        swapExtracted.raceFormID,
+                        swapExtracted.candidates,
+                        swapExtracted.nakedTorsoFallback);
+                    auto swapResult = coordinator.EvaluateSync(
+                        kPreviewActorFormID,
+                        *swapExtracted.bodyGrid,
+                        swapResolved,
+                        swapExtracted.assetDescriptors,
+                        m_state->vfsReader,
+                        std::chrono::steady_clock::now(),
+                        shortTtl,
+                        /*isSettledWarm=*/false);
+                    coordinator.EraseActor(kPreviewActorFormID);
+                    if (swapResult.committed) {
+                        swappedWarmth = ComputeOutfitWarmth(swapResult.report);
+                    }
+                }
+            }
+
+            *outPreview = ArmorWarmthPreview{
+                .standaloneWarmth0to100 = ComputeStandalonePieceWarmth(pieceResult.report),
+                .currentOutfitWarmth0to100 = currentWarmth,
+                .swappedOutfitWarmth0to100 = swappedWarmth,
+                .alreadyEquipped = alreadyEquipped,
+                .reserved = {0u, 0u, 0u},
+            };
+            return true;
+        } catch (const std::exception& e) {
+            spdlog::error(
+                "[CoverageRuntimeService] Exception in PreviewArmorWarmth(actor={:08X}, armor={:08X}): {}",
+                actorFormID,
+                armorFormID,
+                e.what());
+            return false;
+        } catch (...) {
+            spdlog::error(
+                "[CoverageRuntimeService] Unknown exception in PreviewArmorWarmth(actor={:08X}, armor={:08X})",
+                actorFormID,
+                armorFormID);
+            return false;
+        }
+    }
+
     void CoverageRuntimeService::NotifyActorSettled(std::uint32_t actorFormID) noexcept {
         if (actorFormID == 0u || IsShuttingDown()) {
             return;

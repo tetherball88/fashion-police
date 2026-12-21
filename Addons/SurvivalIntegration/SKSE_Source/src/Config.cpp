@@ -95,6 +95,10 @@ namespace FashionPoliceSurvival {
 
             if (key == "benablenativewarmthhook") {
                 cfg.enableNativeWarmthHook = ParseBool(val, cfg.enableNativeWarmthHook);
+            } else if (key == "benableitemcardwarmth") {
+                cfg.enableItemCardWarmth = ParseBool(val, cfg.enableItemCardWarmth);
+            } else if (key == "bforceshowitemcardwarmth") {
+                cfg.forceShowItemCardWarmth = ParseBool(val, cfg.forceShowItemCardWarmth);
             } else if (key == "bplayeronly") {
                 cfg.playerOnly = ParseBool(val, cfg.playerOnly);
             } else if (key == "fmaxarmorwarmth") {
@@ -105,9 +109,11 @@ namespace FashionPoliceSurvival {
         }
 
         spdlog::info(
-            "[Config] Loaded '{}': bEnableNativeWarmthHook={}, bPlayerOnly={}, fMaxArmorWarmth={:.1f}, sLogLevel={}",
+            "[Config] Loaded '{}': bEnableNativeWarmthHook={}, bEnableItemCardWarmth={}, bForceShowItemCardWarmth={}, bPlayerOnly={}, fMaxArmorWarmth={:.1f}, sLogLevel={}",
             iniPath.string(),
             cfg.enableNativeWarmthHook,
+            cfg.enableItemCardWarmth,
+            cfg.forceShowItemCardWarmth,
             cfg.playerOnly,
             cfg.maxArmorWarmth,
             cfg.logLevel);

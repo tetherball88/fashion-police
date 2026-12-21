@@ -25,7 +25,10 @@ Skyrim's native `Actor::GetWarmthRating()` runs an internal inventory visitor (`
 `FashionPoliceSurvivalBridge.dll` intercepts `Actor::GetWarmthRating()` together with `WarmthCalcFunc::Visit`:
 - For any eligible actor evaluated by Fashion Police, **only the worn-armor visitor contribution is suppressed (`0.0`)** and replaced by `ComputeOutfitWarmth(report) / 100.0 * fMaxArmorWarmth` (default `131.0`, matching vanilla full warm armor: `54 + 29 + 24 + 24`).
 - **100% of non-armor bonuses** (racials, torches, soups, spells, frost-resist warmth) pass through natively untouched.
-- **Third-party armor warmth keyword patches** (`Survival_ArmorWarm`, `Survival_ArmorCold`, `Starfrost_KID.ini`, Xtudo's patches, etc.) are cleanly superseded for gameplay cold calculations without conflicts or needing removal. *(Note: Inventory hover tooltips on individual unequipped items still read `TESObjectARMO::GetWarmthRating()`, which is purely cosmetic and does not affect survival math.)*
+- **Third-party armor warmth keyword patches** (`Survival_ArmorWarm`, `Survival_ArmorCold`, `Starfrost_KID.ini`, Xtudo's patches, etc.) are cleanly superseded for gameplay cold calculations without conflicts or needing removal.
+- **Inventory, Container, Shop & Crafting Item Cards (Zero `.swf` Overrides):** Hooks `ItemCard::SetItem` and `ItemCard::SetForm` directly in C++ (no Flash/SWF edits, compatible with Vanilla UI, SkyUI Survival Mode, SunHelm's `itemcard.swf`, Dear Diary, Edge UI, etc.). Hovering **any** armor piece—even never-worn loot or shop items—lazily raycasts it against the player's body grid (~5–15 ms once, cached to disk forever) and populates **both**:
+  - `warmth` on the Item Card (standalone ISO 9920 area-weighted thermal score—including real warmth for cloaks and custom slots, and `0` for bikinis/sheer lingerie), and
+  - `warmthChange` on the Bottom Bar (exact green/red `(+/-)` whole-outfit delta predicting what your warmth will become after equipping/unequipping that item).
 - Ineligible actors (creatures, children, transformed beast forms, mannequins, or `ExcludedNPCs`) automatically fall back to vanilla engine warmth.
 
 ### Optional FOMOD Script Overrides (Standalone Papyrus Survival Mods)
@@ -39,6 +42,8 @@ Install only the override matching your survival mod, and load this mod **after*
 
 ## Configuration (`SKSE/Plugins/FashionPoliceSurvivalBridge.ini`)
 - `bEnableNativeWarmthHook = true` — Master toggle for the SE/AE `Actor::GetWarmthRating()` bridge.
+- `bEnableItemCardWarmth = true` — Lazy on-hover Item Card `warmth` + Bottom Bar `warmthChange` previews (zero `.swf` overrides).
+- `bForceShowItemCardWarmth = false` — Set `true` to show Item Card warmth even when CC Survival Mode / SunHelm cold UI is not active.
 - `bPlayerOnly = false` — Set `true` to override warmth only for the Player (`0x14`).
 - `fMaxArmorWarmth = 131.0` — Armor warmth ceiling mapped to Fashion Police Warmth `100` (vanilla full warm set = `131.0`).
 - `sLogLevel = info` — `trace`, `debug`, `info`, `warn`, `error`, or `off`.

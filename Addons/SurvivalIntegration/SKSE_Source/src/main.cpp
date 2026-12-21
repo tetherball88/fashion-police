@@ -120,19 +120,29 @@ namespace {
             return;
         }
 
-        auto* api = requestApi(FashionPolice::kAPIVersion);
-        if (!api) {
+        FashionPolice::IFashionPoliceInterfaceV2* apiV2 = nullptr;
+        FashionPolice::IFashionPoliceInterfaceV1* apiV1 = nullptr;
+
+        if (auto* rawV2 = requestApi(FashionPolice::kAPIVersionV2)) {
+            apiV2 = static_cast<FashionPolice::IFashionPoliceInterfaceV2*>(rawV2);
+            apiV1 = apiV2;
+            spdlog::info(
+                "[Bridge] Connected to FashionPolice.dll API v{} (ItemCard lazy preview enabled).",
+                FashionPolice::kAPIVersionV2);
+        } else if (auto* rawV1 = requestApi(FashionPolice::kAPIVersion)) {
+            apiV1 = rawV1;
+            spdlog::warn(
+                "[Bridge] Connected to FashionPolice.dll API v{} (update FashionPolice.dll for ItemCard lazy warmth preview).",
+                FashionPolice::kAPIVersion);
+        } else {
             spdlog::error(
-                "[Bridge] RequestPluginAPI(v{}) returned nullptr (FashionPolice version mismatch?).",
+                "[Bridge] RequestPluginAPI(v{}/v{}) returned nullptr.",
+                FashionPolice::kAPIVersionV2,
                 FashionPolice::kAPIVersion);
             return;
         }
 
-        FashionPoliceSurvival::WarmthHook::SetFashionPoliceAPI(api);
-        spdlog::info(
-            "[Bridge] Connected to FashionPolice.dll public API v{} (reported v{}).",
-            FashionPolice::kAPIVersion,
-            api->GetVersion());
+        FashionPoliceSurvival::WarmthHook::SetFashionPoliceAPI(apiV1, apiV2);
     }
 
 }  // namespace
@@ -161,15 +171,19 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             logger->set_level(ParseLogLevel(cfg.logLevel));
                         }
                         FashionPoliceSurvival::WarmthHook::SetConfig(cfg);
-                        if (cfg.enableNativeWarmthHook) {
+                        if (cfg.enableNativeWarmthHook || cfg.enableItemCardWarmth) {
                             FashionPoliceSurvival::WarmthHook::Install();
                         } else {
-                            spdlog::info("[Bridge] Native warmth hook disabled via INI.");
+                            spdlog::info("[Bridge] Both native warmth and ItemCard hooks disabled via INI.");
                         }
                         break;
                     }
                     case SKSE::MessagingInterface::kPostPostLoad: {
                         AcquireFashionPoliceAPI();
+                        break;
+                    }
+                    case SKSE::MessagingInterface::kDataLoaded: {
+                        FashionPoliceSurvival::WarmthHook::OnDataLoaded();
                         break;
                     }
                     default:

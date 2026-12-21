@@ -21,7 +21,7 @@
 
 namespace FashionPolice {
 
-    class CoverageRuntimeService final : public IFashionPoliceInterfaceV1 {
+    class CoverageRuntimeService final : public IFashionPoliceInterfaceV2 {
     public:
         static CoverageRuntimeService& GetInstance() noexcept;
 
@@ -37,6 +37,12 @@ namespace FashionPolice {
         float GetOverallContourFidelity(std::uint32_t actorFormID) noexcept override;
         void InvalidateActor(std::uint32_t actorFormID) noexcept override;
         void RegisterCallback(CoverageChangedCallback cb, void* userData) noexcept override;
+
+        // IFashionPoliceInterfaceV2
+        bool PreviewArmorWarmth(
+            std::uint32_t actorFormID,
+            std::uint32_t armorFormID,
+            ArmorWarmthPreview* outPreview) noexcept override;
 
         // SKSE lifecycle hooks
         void LoadConfiguration(const std::filesystem::path& dataRoot);

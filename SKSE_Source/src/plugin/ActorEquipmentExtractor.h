@@ -61,8 +61,23 @@ namespace FashionPolice {
 
     bool IsActorExcludedByConfig(RE::Actor* actor, const Core::ActorExclusionMatcher& matcher);
 
+    enum class PreviewArmorMode : std::uint8_t {
+        StandaloneOnly = 0,
+        SwapToggle = 1
+    };
+
     // Lightweight main-thread form extraction (zero VFS / BSA I/O, zero raw RE:: pointers retained).
     ExtractedActorFormSnapshot ExtractActorFormSnapshot(RE::Actor* actor);
+
+    // Main-thread preview extraction for a single hovered/candidate armor piece on actor's sex/race:
+    //   StandaloneOnly : evaluates previewArmor alone (without other worn gear)
+    //   SwapToggle     : simulates equipping previewArmor (replacing conflicting slots), or unequipping
+    //                    it if already worn (reported via outAlreadyEquipped).
+    ExtractedActorFormSnapshot ExtractActorFormSnapshotForPreview(
+        RE::Actor* actor,
+        const RE::TESObjectARMO* previewArmor,
+        PreviewArmorMode mode,
+        bool* outAlreadyEquipped = nullptr);
 
     // True when the snapshot's body grid and all piece fingerprints/resolutions are already cached in RAM
     // (pure in-memory probe; zero VFS reads or BVH builds).
