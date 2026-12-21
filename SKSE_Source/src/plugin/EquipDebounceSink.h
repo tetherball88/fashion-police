@@ -18,7 +18,7 @@ namespace FashionPolice {
         static EquipDebounceSink& GetInstance() noexcept;
 
         void Register();
-        void ScheduleActorUpdate(std::uint32_t actorFormID);
+        void ScheduleActorUpdate(std::uint32_t actorFormID, bool invalidateImmediately = true);
         void ClearPending();
         void ScheduleLoadedHighActors();
 
@@ -46,7 +46,7 @@ namespace FashionPolice {
         EquipDebounceSink() = default;
         ~EquipDebounceSink() override;
 
-        void EnsureSweepThreadStarted();
+        std::shared_ptr<SweepState> EnsureSweepThreadStarted();
 
         std::mutex m_initMutex;
         std::shared_ptr<SweepState> m_sweepState;

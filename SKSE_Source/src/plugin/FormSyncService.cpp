@@ -12,6 +12,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -59,6 +60,10 @@ namespace FashionPolice {
         std::size_t g_resolvedArmorKeywordCount = 0;
         std::atomic<bool> g_formsReady{false};
         std::atomic<DWORD> g_mainThreadId{0};
+        // Main-thread-only monotonic record of synced keyword masks per TESObjectARMO FormID.
+        // Prevents multi-actor male/female or occlusion differences from repeatedly calling
+        // RemoveKeywords/AddKeywords (avoiding BGSKeywordForm::keywords free() UAF windows & log spam).
+        std::unordered_map<std::uint32_t, Core::ArmorKeywordSet> g_syncedArmorKeywords;
 
         bool IsEntryActiveForArmor(const ArmorKeywordEntry& e, const Core::ArmorKeywordSet& kwSet) noexcept {
             switch (e.kind) {
@@ -77,49 +82,112 @@ namespace FashionPolice {
             }
         }
 
-        void ApplyActorFactionsOnMainThread(std::uint32_t actorFormID, const Core::ActorFactionState& desired) noexcept {
-            try {
-                if (actorFormID == 0u ||
-                    !g_formsReady.load(std::memory_order_acquire) ||
-                    g_resolvedFactionCount == 0u ||
-                    !CoverageRuntimeService::GetInstance().IsActorFactionsEnabled()) {
-                    return;
+        std::size_t ApplyMonotonicKeywordSetToArmor(
+            RE::TESObjectARMO* armor,
+            std::uint32_t armorFormID,
+            const Core::ArmorKeywordSet& desired) {
+            if (!armor || !g_formsReady.load(std::memory_order_acquire)) {
+                return 0u;
+            }
+
+            const std::span<RE::BGSKeyword* const> existing = armor->GetKeywords();
+
+            // Check whether this global TESObjectARMO already carries an FP_Fit_* keyword (either from a
+            // previous evaluation in this session or pre-tagged in an ESP). Lock fitMask once established
+            // so shared armors never accumulate conflicting fit tiers or ping-pong RemoveKeywords.
+            std::uint16_t existingFitMask = 0u;
+            if (const auto it = g_syncedArmorKeywords.find(armorFormID); it != g_syncedArmorKeywords.end()) {
+                existingFitMask = it->second.fitMask;
+            }
+            if (existingFitMask == 0u) {
+                for (std::size_t i = 0; i < g_resolvedArmorKeywordCount; ++i) {
+                    const ArmorKeywordEntry& entry = g_armorKeywords[i];
+                    if (entry.ptr && entry.kind == ArmorKeywordKind::Fit &&
+                        std::find(existing.begin(), existing.end(), entry.ptr) != existing.end()) {
+                        existingFitMask |= static_cast<std::uint16_t>(1u << entry.subIndex);
+                    }
                 }
+            }
 
-                auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorFormID);
-                if (!actor || actor->IsDeleted()) {
-                    return;
+            Core::ArmorKeywordSet& cumulative = g_syncedArmorKeywords[armorFormID];
+            const Core::ArmorKeywordSet target{
+                .garmentMask = cumulative.garmentMask | desired.garmentMask,
+                .materialMask = static_cast<std::uint16_t>(cumulative.materialMask | desired.materialMask),
+                .fitMask = (existingFitMask != 0u) ? existingFitMask : desired.fitMask,
+                .extraMask = static_cast<std::uint16_t>(cumulative.extraMask | desired.extraMask),
+            };
+            if (target == cumulative && cumulative != Core::ArmorKeywordSet{}) {
+                return 0u;
+            }
+            cumulative = target;
+
+            std::vector<RE::BGSKeyword*> toAdd;
+            for (std::size_t i = 0; i < g_resolvedArmorKeywordCount; ++i) {
+                const ArmorKeywordEntry& entry = g_armorKeywords[i];
+                RE::BGSKeyword* kw = entry.ptr;
+                if (!kw || !IsEntryActiveForArmor(entry, target)) {
+                    continue;
                 }
+                if (std::find(existing.begin(), existing.end(), kw) == existing.end()) {
+                    toAdd.push_back(kw);
+                }
+            }
 
-                const bool isPlayer = actor->IsPlayerRef();
-                std::size_t updatedCount = 0u;
-                std::string changes;
+            if (!toAdd.empty()) {
+                armor->AddKeywords(toAdd);
+            }
+            return toAdd.size();
+        }
 
-                for (std::size_t i = 0; i < Core::kActorFactionCount; ++i) {
-                    RE::TESFaction* faction = g_factions[i];
-                    if (!faction) {
+    }  // namespace
+
+    void InitMainThreadId() noexcept {
+        g_mainThreadId.store(::GetCurrentThreadId(), std::memory_order_release);
+    }
+
+    bool IsOnMainThread() noexcept {
+        const DWORD mainTid = g_mainThreadId.load(std::memory_order_acquire);
+        return mainTid != 0u && ::GetCurrentThreadId() == mainTid;
+    }
+
+    void ApplyActorFactionsDirectOnMainThread(
+        std::uint32_t actorFormID,
+        const Core::ActorFactionState& desired) noexcept {
+        try {
+            auto& service = CoverageRuntimeService::GetInstance();
+            if (actorFormID == 0u ||
+                service.IsShuttingDown() ||
+                !g_formsReady.load(std::memory_order_acquire) ||
+                g_resolvedFactionCount == 0u ||
+                !service.IsActorFactionsEnabled()) {
+                return;
+            }
+
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorFormID);
+            if (!actor || actor->IsDeleted()) {
+                return;
+            }
+
+            const bool isPlayer = actor->IsPlayerRef();
+            const bool isDeadNpc = !isPlayer && actor->IsDead(false);
+            std::size_t updatedCount = 0u;
+            std::string changes;
+
+            for (std::size_t i = 0; i < Core::kActorFactionCount; ++i) {
+                RE::TESFaction* faction = g_factions[i];
+                if (!faction) {
+                    continue;
+                }
+                const std::int8_t wantRank = desired.ranks[i];
+                const std::int32_t curRank = actor->GetFactionRank(faction, isPlayer);
+
+                if (wantRank >= 0) {
+                    // Avoid writing new ExtraFactionChanges onto dead NPC corpses in save games.
+                    if (isDeadNpc && curRank < 0) {
                         continue;
                     }
-                    const std::int8_t wantRank = desired.ranks[i];
-                    const std::int32_t curRank = actor->GetFactionRank(faction, isPlayer);
-
-                    if (wantRank >= 0) {
-                        if (curRank != static_cast<std::int32_t>(wantRank)) {
-                            actor->AddToFaction(faction, wantRank);
-                            ++updatedCount;
-                            if (spdlog::should_log(spdlog::level::debug)) {
-                                if (!changes.empty()) {
-                                    changes += ", ";
-                                }
-                                fmt::format_to(
-                                    std::back_inserter(changes),
-                                    "{}={}",
-                                    Core::FactionIdToEditorID(static_cast<Core::ActorFactionId>(i)),
-                                    static_cast<int>(wantRank));
-                            }
-                        }
-                    } else if (curRank >= 0) {
-                        actor->RemoveFromFaction(faction);
+                    if (curRank != static_cast<std::int32_t>(wantRank)) {
+                        actor->AddToFaction(faction, wantRank);
                         ++updatedCount;
                         if (spdlog::should_log(spdlog::level::debug)) {
                             if (!changes.empty()) {
@@ -127,105 +195,113 @@ namespace FashionPolice {
                             }
                             fmt::format_to(
                                 std::back_inserter(changes),
-                                "-{}",
-                                Core::FactionIdToEditorID(static_cast<Core::ActorFactionId>(i)));
+                                "{}={}",
+                                Core::FactionIdToEditorID(static_cast<Core::ActorFactionId>(i)),
+                                static_cast<int>(wantRank));
                         }
                     }
+                } else if (curRank >= 0) {
+                    actor->RemoveFromFaction(faction);
+                    ++updatedCount;
+                    if (spdlog::should_log(spdlog::level::debug)) {
+                        if (!changes.empty()) {
+                            changes += ", ";
+                        }
+                        fmt::format_to(
+                            std::back_inserter(changes),
+                            "-{}",
+                            Core::FactionIdToEditorID(static_cast<Core::ActorFactionId>(i)));
+                    }
                 }
-
-                if (updatedCount > 0u && spdlog::should_log(spdlog::level::debug)) {
-                    const char* actorName = actor->GetName();
-                    spdlog::debug(
-                        "[FormSync] Synced factions on '{}' ({:08X}): {}",
-                        (actorName && actorName[0] != '\0') ? actorName : "<unnamed>",
-                        actorFormID,
-                        changes);
-                }
-            } catch (const std::exception& e) {
-                spdlog::error("[FormSync] Exception syncing actor factions ({:08X}): {}", actorFormID, e.what());
-            } catch (...) {
-                spdlog::error("[FormSync] Unknown exception syncing actor factions ({:08X}).", actorFormID);
             }
+
+            if (updatedCount > 0u && spdlog::should_log(spdlog::level::debug)) {
+                const char* actorName = actor->GetName();
+                spdlog::debug(
+                    "[FormSync] Synced factions on '{}' ({:08X}): {}",
+                    (actorName && actorName[0] != '\0') ? actorName : "<unnamed>",
+                    actorFormID,
+                    changes);
+            }
+        } catch (const std::exception& e) {
+            spdlog::error("[FormSync] Exception syncing actor factions ({:08X}): {}", actorFormID, e.what());
+        } catch (...) {
+            spdlog::error("[FormSync] Unknown exception syncing actor factions ({:08X}).", actorFormID);
         }
+    }
 
-        std::pair<std::size_t, std::size_t> ApplyKeywordSetToArmor(
-            RE::TESObjectARMO* armor,
-            const Core::ArmorKeywordSet& desired) {
-            if (!armor || !g_formsReady.load(std::memory_order_acquire)) {
-                return {0u, 0u};
+    void ClearActorFactions(std::uint32_t actorFormID) noexcept {
+        try {
+            auto& service = CoverageRuntimeService::GetInstance();
+            if (actorFormID == 0u ||
+                service.IsShuttingDown() ||
+                !g_formsReady.load(std::memory_order_acquire) ||
+                g_resolvedFactionCount == 0u ||
+                !service.IsActorFactionsEnabled()) {
+                return;
+            }
+            if (IsOnMainThread()) {
+                ApplyActorFactionsDirectOnMainThread(actorFormID, Core::ActorFactionState{});
+                return;
+            }
+            const std::uint64_t epoch = service.GetLoadEpoch();
+            if (const auto* taskInterface = SKSE::GetTaskInterface()) {
+                taskInterface->AddTask([actorFormID, epoch]() {
+                    auto& runtime = CoverageRuntimeService::GetInstance();
+                    if (runtime.IsShuttingDown() || runtime.GetLoadEpoch() != epoch) {
+                        return;
+                    }
+                    ApplyActorFactionsDirectOnMainThread(actorFormID, Core::ActorFactionState{});
+                });
+            }
+        } catch (...) {
+        }
+    }
+
+    void ApplyArmorKeywordsDirectOnMainThread(
+        const std::vector<Core::ArmorKeywordSyncItem>& armorUpdates) noexcept {
+        try {
+            auto& service = CoverageRuntimeService::GetInstance();
+            if (service.IsShuttingDown() ||
+                !g_formsReady.load(std::memory_order_acquire) ||
+                g_resolvedArmorKeywordCount == 0u ||
+                !service.IsArmorKeywordsEnabled()) {
+                return;
             }
 
-            const std::span<RE::BGSKeyword* const> existing = armor->GetKeywords();
-            std::vector<RE::BGSKeyword*> toAdd;
-            std::vector<RE::BGSKeyword*> toRemove;
-
-            for (std::size_t i = 0; i < g_resolvedArmorKeywordCount; ++i) {
-                const ArmorKeywordEntry& entry = g_armorKeywords[i];
-                RE::BGSKeyword* kw = entry.ptr;
-                if (!kw) {
+            for (const auto& item : armorUpdates) {
+                if (item.armorFormID == 0u) {
                     continue;
                 }
-                const bool want = IsEntryActiveForArmor(entry, desired);
-                const bool has = std::find(existing.begin(), existing.end(), kw) != existing.end();
-                if (want && !has) {
-                    toAdd.push_back(kw);
-                } else if (!want && has) {
-                    toRemove.push_back(kw);
+                auto* armor = RE::TESForm::LookupByID<RE::TESObjectARMO>(item.armorFormID);
+                if (!armor || armor->IsDeleted()) {
+                    continue;
+                }
+                const std::size_t added = ApplyMonotonicKeywordSetToArmor(armor, item.armorFormID, item.keywords);
+                if (added > 0u) {
+                    const char* armorName = armor->GetName();
+                    spdlog::info(
+                        "[FormSync] Synced armor '{}' ({:08X}): +{} FP keyword(s)",
+                        (armorName && armorName[0] != '\0') ? armorName : "<unnamed>",
+                        item.armorFormID,
+                        added);
                 }
             }
-
-            if (!toRemove.empty()) {
-                armor->RemoveKeywords(toRemove);
-            }
-            if (!toAdd.empty()) {
-                armor->AddKeywords(toAdd);
-            }
-            return {toAdd.size(), toRemove.size()};
+        } catch (const std::exception& e) {
+            spdlog::error("[FormSync] Exception syncing armor keywords: {}", e.what());
+        } catch (...) {
+            spdlog::error("[FormSync] Unknown exception syncing armor keywords.");
         }
-
-        void ApplyArmorKeywordsOnMainThread(const std::vector<Core::ArmorKeywordSyncItem>& armorUpdates) noexcept {
-            try {
-                if (!g_formsReady.load(std::memory_order_acquire) ||
-                    g_resolvedArmorKeywordCount == 0u ||
-                    !CoverageRuntimeService::GetInstance().IsArmorKeywordsEnabled()) {
-                    return;
-                }
-
-                for (const auto& item : armorUpdates) {
-                    if (item.armorFormID == 0u) {
-                        continue;
-                    }
-                    auto* armor = RE::TESForm::LookupByID<RE::TESObjectARMO>(item.armorFormID);
-                    if (!armor || armor->IsDeleted()) {
-                        continue;
-                    }
-                    const auto [added, removed] = ApplyKeywordSetToArmor(armor, item.keywords);
-                    if (added > 0u || removed > 0u) {
-                        const char* armorName = armor->GetName();
-                        spdlog::info(
-                            "[FormSync] Synced armor '{}' ({:08X}): +{} / -{} FP keyword(s)",
-                            (armorName && armorName[0] != '\0') ? armorName : "<unnamed>",
-                            item.armorFormID,
-                            added,
-                            removed);
-                    }
-                }
-            } catch (const std::exception& e) {
-                spdlog::error("[FormSync] Exception syncing armor keywords: {}", e.what());
-            } catch (...) {
-                spdlog::error("[FormSync] Unknown exception syncing armor keywords.");
-            }
-        }
-
-    }  // namespace
+    }
 
     void ResolvePluginForms() {
-        g_mainThreadId.store(::GetCurrentThreadId(), std::memory_order_release);
+        InitMainThreadId();
         g_formsReady.store(false, std::memory_order_release);
         g_factions.fill(nullptr);
         g_armorKeywords.fill(ArmorKeywordEntry{});
         g_resolvedFactionCount = 0;
         g_resolvedArmorKeywordCount = 0;
+        g_syncedArmorKeywords.clear();
 
         auto* dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
@@ -237,9 +313,12 @@ namespace FashionPolice {
             RE::TESFaction* faction = dataHandler->LookupForm<RE::TESFaction>(
                 static_cast<RE::FormID>(localFormID),
                 kPluginName);
+            // TESFaction does not store EDID in memory in vanilla Skyrim SE/AE/VR unless po3_Tweaks
+            // ("Load EditorIDs") is installed, so GetFormEditorID() returns "". Only enforce the
+            // EditorID mismatch guard when a non-empty runtime EditorID is actually present.
             if (faction && !expectedEdid.empty()) {
                 const char* actualEdid = faction->GetFormEditorID();
-                if (!actualEdid || expectedEdid != actualEdid) {
+                if (actualEdid && actualEdid[0] != '\0' && expectedEdid != actualEdid) {
                     faction = nullptr;
                 }
             }
@@ -249,7 +328,7 @@ namespace FashionPolice {
                         continue;
                     }
                     const char* edid = candidate->GetFormEditorID();
-                    if (edid && expectedEdid == edid) {
+                    if (edid && edid[0] != '\0' && expectedEdid == edid) {
                         faction = candidate;
                         break;
                     }
@@ -348,32 +427,35 @@ namespace FashionPolice {
         try {
             auto& service = CoverageRuntimeService::GetInstance();
             if (actorFormID == 0u ||
+                service.IsShuttingDown() ||
                 !g_formsReady.load(std::memory_order_acquire) ||
                 g_resolvedFactionCount == 0u ||
                 !service.IsActorFactionsEnabled()) {
                 return;
             }
 
-            const DWORD mainTid = g_mainThreadId.load(std::memory_order_acquire);
-            if (mainTid != 0u && ::GetCurrentThreadId() == mainTid) {
+            if (IsOnMainThread()) {
                 if (const auto current = service.TryGetActorFactionStateForTicket(actorFormID, ticket);
                     current.has_value()) {
-                    ApplyActorFactionsOnMainThread(actorFormID, *current);
+                    ApplyActorFactionsDirectOnMainThread(actorFormID, *current);
                 } else if (ticket.sessionEpoch == 0u) {
-                    ApplyActorFactionsOnMainThread(actorFormID, desired);
+                    ApplyActorFactionsDirectOnMainThread(actorFormID, desired);
                 }
                 return;
             }
 
+            const std::uint64_t epoch = service.GetLoadEpoch();
             if (const auto* taskInterface = SKSE::GetTaskInterface()) {
-                taskInterface->AddTask([actorFormID, ticket]() {
+                taskInterface->AddTask([actorFormID, ticket, epoch]() {
                     auto& runtime = CoverageRuntimeService::GetInstance();
-                    if (!runtime.IsActorFactionsEnabled()) {
+                    if (runtime.IsShuttingDown() ||
+                        runtime.GetLoadEpoch() != epoch ||
+                        !runtime.IsActorFactionsEnabled()) {
                         return;
                     }
                     if (const auto latest = runtime.TryGetActorFactionStateForTicket(actorFormID, ticket);
                         latest.has_value()) {
-                        ApplyActorFactionsOnMainThread(actorFormID, *latest);
+                        ApplyActorFactionsDirectOnMainThread(actorFormID, *latest);
                     }
                 });
             }
@@ -386,22 +468,28 @@ namespace FashionPolice {
 
     void SyncArmorKeywordsToForms(std::vector<Core::ArmorKeywordSyncItem> armorUpdates) noexcept {
         try {
+            auto& service = CoverageRuntimeService::GetInstance();
             if (armorUpdates.empty() ||
+                service.IsShuttingDown() ||
                 !g_formsReady.load(std::memory_order_acquire) ||
                 g_resolvedArmorKeywordCount == 0u ||
-                !CoverageRuntimeService::GetInstance().IsArmorKeywordsEnabled()) {
+                !service.IsArmorKeywordsEnabled()) {
                 return;
             }
 
-            const DWORD mainTid = g_mainThreadId.load(std::memory_order_acquire);
-            if (mainTid != 0u && ::GetCurrentThreadId() == mainTid) {
-                ApplyArmorKeywordsOnMainThread(armorUpdates);
+            if (IsOnMainThread()) {
+                ApplyArmorKeywordsDirectOnMainThread(armorUpdates);
                 return;
             }
 
+            const std::uint64_t epoch = service.GetLoadEpoch();
             if (const auto* taskInterface = SKSE::GetTaskInterface()) {
-                taskInterface->AddTask([updates = std::move(armorUpdates)]() {
-                    ApplyArmorKeywordsOnMainThread(updates);
+                taskInterface->AddTask([updates = std::move(armorUpdates), epoch]() {
+                    auto& runtime = CoverageRuntimeService::GetInstance();
+                    if (runtime.IsShuttingDown() || runtime.GetLoadEpoch() != epoch) {
+                        return;
+                    }
+                    ApplyArmorKeywordsDirectOnMainThread(updates);
                 });
             }
         } catch (const std::exception& e) {

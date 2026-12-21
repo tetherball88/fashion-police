@@ -65,7 +65,7 @@ namespace FashionPolice::Core {
             std::vector<std::byte>& outHeader,
             std::uint64_t& outTotalSize,
             DdsSliceRequest& outRequest,
-            std::vector<std::byte>& outSliceBytes) const = 0;
+            std::vector<std::byte>& outSliceBytes) const;
     };
 
     [[nodiscard]] bool ReadDdsSliceFromPrefetchedStream(
@@ -159,6 +159,7 @@ namespace FashionPolice::Core {
         void Configure(std::span<const std::string> rawEntries);
         [[nodiscard]] bool IsExcluded(const NpcIdentityView& npc) const noexcept;
         [[nodiscard]] bool Empty() const noexcept;
+        [[nodiscard]] bool HasEditorIdRules() const noexcept;
 
     private:
         struct Impl;
@@ -199,7 +200,9 @@ namespace FashionPolice::Core {
         bool isFemale,
         std::span<const SubmeshTextureOverride> textureOverrides,
         std::uint64_t meshFingerprint,
-        std::uint64_t bodyGridHash = 0) noexcept;
+        std::uint64_t bodyGridHash = 0,
+        std::uint32_t slotMask = 0,
+        std::int16_t priority = 0) noexcept;
 
     struct BodyGridAssetPaths {
         std::string bodyNifVfsPath;
@@ -212,6 +215,8 @@ namespace FashionPolice::Core {
         std::uint32_t armorFormID = 0;
         std::vector<SubmeshTextureOverride> textureOverrides;
         std::uint64_t bodyGridHash = 0;
+        std::uint32_t slotMask = 0;
+        std::int16_t priority = 0;
         bool isFemale = true;
 
         bool operator==(const ArmaCacheKey&) const noexcept = default;
@@ -535,6 +540,8 @@ namespace FashionPolice::Core {
 
     struct SettleSignatureMatch {
         ActorCoverageReport report{};
+        EvalTicket ticket{};
+        ActorFactionState desiredFactions{};
         bool shouldNotify = false;
     };
 
@@ -586,6 +593,9 @@ namespace FashionPolice::Core {
         bool FlushTier1CacheIfDirty();
         [[nodiscard]] std::size_t GetTier1PieceCount() const noexcept;
         void ClearRuntimeCaches() noexcept;
+        void TrimTransientCaches() noexcept;
+
+        [[nodiscard]] OpaqueBodyGridPtr FindCachedBodyGrid(const BodyGridAssetPaths& paths) const;
 
         [[nodiscard]] OpaqueBodyGridPtr GetOrBuildBodyGrid(
             const BodyGridAssetPaths& paths,
@@ -600,9 +610,15 @@ namespace FashionPolice::Core {
 
         void StoreArmaResolution(const ArmaCacheKey& key, const CachedArmaResolution& value);
 
+        [[nodiscard]] std::optional<std::uint64_t> FindCachedMeshFingerprint(
+            std::string_view nifVfsPath) const;
+
         [[nodiscard]] std::uint64_t GetOrComputeMeshFingerprint(
             std::string_view nifVfsPath,
             const IVfsAssetReader& vfs);
+
+        [[nodiscard]] ArmorKeywordSet EvaluateCachedArmorKeywords(
+            std::span<const Tier1CacheKey> pieceKeys) const noexcept;
 
         [[nodiscard]] static std::chrono::milliseconds SecondsToTtl(float ttlSeconds) noexcept;
 

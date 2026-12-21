@@ -111,6 +111,10 @@ bool Function IsArmorVisible(Actor akActor, Armor akArmor) global native
 ; Returns estimated thermal warmth / cold-weather protection in [0.0 .. 100.0].
 float Function GetOutfitWarmth(Actor akActor) global native
 
+; Returns true if akActor is an eligible non-excluded adult humanoid actor evaluated by Fashion Police
+; (returns false for None, children, creatures, transformed beast forms, mannequins, or ExcludedNPCs).
+bool Function IsEligibleActor(Actor akActor) global native
+
 ; Invalidates the cached outfit report for an actor and schedules recomputation.
 Function InvalidateActor(Actor akActor) global native
 

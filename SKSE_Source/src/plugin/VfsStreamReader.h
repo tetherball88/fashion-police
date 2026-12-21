@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -11,6 +12,14 @@ namespace FashionPolice {
 
     class SkseVfsStreamReader final : public Core::IVfsAssetReader {
     public:
+        void SetShuttingDown() noexcept {
+            m_shuttingDown.store(true, std::memory_order_release);
+        }
+
+        [[nodiscard]] bool IsShuttingDown() const noexcept {
+            return m_shuttingDown.load(std::memory_order_acquire);
+        }
+
         bool ReadAllBytes(std::string_view vfsPath, std::vector<std::byte>& outBytes) const override;
 
         bool ReadHeaderAndSlice(
@@ -32,6 +41,9 @@ namespace FashionPolice {
             std::uint64_t& outTotalSize,
             Core::DdsSliceRequest& outRequest,
             std::vector<std::byte>& outSliceBytes) const override;
+
+    private:
+        std::atomic<bool> m_shuttingDown{false};
     };
 
 }  // namespace FashionPolice

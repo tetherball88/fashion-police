@@ -203,6 +203,8 @@ namespace FashionPolice {
     };
     static_assert(sizeof(ActorCoverageReport) == 736);
 
+    // Invoked serially on the Skyrim main thread after native FP_* actor factions and TESObjectARMO
+    // keywords have been synchronized for the committed evaluation.
     using CoverageChangedCallback = void (*)(
         std::uint32_t actorFormID,
         const ActorCoverageReport* report,
@@ -219,6 +221,8 @@ namespace FashionPolice {
         virtual std::uint32_t GetSummaryFlags(std::uint32_t actorFormID) noexcept = 0;
         virtual float GetOverallSkinExposure(std::uint32_t actorFormID) noexcept = 0;
         virtual float GetOverallContourFidelity(std::uint32_t actorFormID) noexcept = 0;
+        // Marks the actor's cached report dirty and schedules a debounced recomputation, faction sync,
+        // and CoverageChangedCallback notification.
         virtual void InvalidateActor(std::uint32_t actorFormID) noexcept = 0;
         virtual void RegisterCallback(CoverageChangedCallback cb, void* userData) noexcept = 0;
 

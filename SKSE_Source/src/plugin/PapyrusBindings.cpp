@@ -10,6 +10,7 @@
 
 #include "FashionPoliceAPI.h"
 #include "fashion_police/core/FashionPoliceCore.h"
+#include "plugin/ActorEquipmentExtractor.h"
 #include "plugin/CoverageRuntimeService.h"
 #include "plugin/EquipDebounceSink.h"
 
@@ -294,12 +295,24 @@ namespace FashionPolice {
             });
         }
 
+        bool IsEligibleActor(RE::StaticFunctionTag*, RE::Actor* akActor) {
+            if (!akActor) {
+                return false;
+            }
+            try {
+                return IsEligibleHumanoidActor(akActor) &&
+                       !CoverageRuntimeService::GetInstance().IsActorExcluded(akActor);
+            } catch (...) {
+                return false;
+            }
+        }
+
         void InvalidateActor(RE::StaticFunctionTag*, RE::Actor* akActor) {
             if (!akActor) {
                 return;
             }
             try {
-                EquipDebounceSink::GetInstance().ScheduleActorUpdate(akActor->GetFormID());
+                EquipDebounceSink::GetInstance().ScheduleActorUpdate(akActor->GetFormID(), true);
             } catch (...) {
             }
         }
@@ -345,6 +358,7 @@ namespace FashionPolice {
         vm->RegisterFunction("GetVisibleUnderwear", kPapyrusClass, GetVisibleUnderwear, false);
         vm->RegisterFunction("IsArmorVisible", kPapyrusClass, IsArmorVisible, false);
         vm->RegisterFunction("GetOutfitWarmth", kPapyrusClass, GetOutfitWarmth, false);
+        vm->RegisterFunction("IsEligibleActor", kPapyrusClass, IsEligibleActor, false);
         vm->RegisterFunction("InvalidateActor", kPapyrusClass, InvalidateActor, false);
 
         spdlog::info("[PapyrusBindings] Registered native functions on '{}'.", kPapyrusClass);

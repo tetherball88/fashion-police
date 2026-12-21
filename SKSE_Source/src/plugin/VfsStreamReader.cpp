@@ -13,11 +13,6 @@ namespace FashionPolice {
     namespace {
 
         std::uint64_t ResolveStreamTotalSize(RE::BSResourceNiBinaryStream& stream) noexcept {
-            RE::NiBinaryStream::BufferInfo bufInfo{};
-            stream.get_info(bufInfo);
-            if (bufInfo.totalSize > 0) {
-                return static_cast<std::uint64_t>(bufInfo.totalSize);
-            }
             if (stream.stream) {
                 if (stream.stream->totalSize > 0) {
                     return static_cast<std::uint64_t>(stream.stream->totalSize);
@@ -57,6 +52,9 @@ namespace FashionPolice {
 
     bool SkseVfsStreamReader::ReadAllBytes(std::string_view vfsPath, std::vector<std::byte>& outBytes) const {
         outBytes.clear();
+        if (IsShuttingDown()) {
+            return false;
+        }
         const std::string normPath = Core::NormalizeAssetPath(vfsPath);
         if (normPath.empty()) {
             return false;
@@ -125,6 +123,9 @@ namespace FashionPolice {
         std::uint64_t& outTotalSize) const {
         outHeader.clear();
         outTotalSize = 0;
+        if (IsShuttingDown()) {
+            return false;
+        }
 
         const std::string normPath = Core::NormalizeAssetPath(vfsPath);
         if (normPath.empty()) {
@@ -171,6 +172,9 @@ namespace FashionPolice {
         std::uint64_t size,
         std::vector<std::byte>& outBytes) const {
         outBytes.clear();
+        if (IsShuttingDown()) {
+            return false;
+        }
         if (size == 0) {
             return true;
         }
@@ -229,7 +233,7 @@ namespace FashionPolice {
         outRequest = Core::DdsSliceRequest{};
         outSliceBytes.clear();
 
-        if (!selector) {
+        if (!selector || IsShuttingDown()) {
             return false;
         }
 
@@ -271,6 +275,9 @@ namespace FashionPolice {
 
         std::uint64_t streamPos = static_cast<std::uint64_t>(outHeader.size());
         auto forwardSeekAndRead = [&](std::uint64_t forwardSkipBytes, std::span<std::byte> dst) -> bool {
+            if (IsShuttingDown()) {
+                return false;
+            }
             if (dst.empty()) {
                 return true;
             }

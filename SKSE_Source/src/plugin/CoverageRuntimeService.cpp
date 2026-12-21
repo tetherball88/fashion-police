@@ -15,6 +15,7 @@
 #include <spdlog/spdlog.h>
 
 #include "plugin/ActorEquipmentExtractor.h"
+#include "plugin/EquipDebounceSink.h"
 #include "plugin/FormSyncService.h"
 
 namespace FashionPolice {
@@ -32,7 +33,12 @@ namespace FashionPolice {
             return (rawName && rawName[0] != '\0') ? std::string(rawName) : std::string("<unnamed>");
         }
 
-        void LogColdEvaluatedPieces(std::span<const Core::ColdPieceEvalTiming> timings) {
+        void LogColdEvaluatedPieces(
+            bool shuttingDown,
+            std::span<const Core::ColdPieceEvalTiming> timings) {
+            if (shuttingDown) {
+                return;
+            }
             for (const auto& t : timings) {
                 spdlog::info(
                     "[CoverageRuntimeService] Analyzed piece '{}' (armor={:08X}, slotMask=0x{:X}) "
@@ -47,12 +53,13 @@ namespace FashionPolice {
         }
 
         void LogActorEvaluationDebug(
+            bool shuttingDown,
             std::uint32_t actorFormID,
             std::string_view actorName,
             std::string_view triggerSource,
             double totalMs,
             const ActorCoverageReport& report) {
-            if (!spdlog::should_log(spdlog::level::debug)) {
+            if (shuttingDown || !spdlog::should_log(spdlog::level::debug)) {
                 return;
             }
             spdlog::debug(
@@ -68,28 +75,70 @@ namespace FashionPolice {
                 Core::FormatWornGarments(report));
         }
 
-        void DispatchCommitSideEffects(
-            std::uint32_t actorFormID,
-            std::string_view actorName,
-            std::string_view triggerSource,
-            double totalMs,
-            Core::EvaluationCommitResult& result,
-            Core::RuntimeCoordinator& coordinator) {
-            LogColdEvaluatedPieces(result.newlyEvaluatedPieces);
-            if (!result.committed) {
-                return;
-            }
-            SyncActorFactions(actorFormID, result.ticket, result.desiredFactions);
-            if (!result.armorUpdates.empty()) {
-                SyncArmorKeywordsToForms(std::move(result.armorUpdates));
-            }
-            LogActorEvaluationDebug(actorFormID, actorName, triggerSource, totalMs, result.report);
-            if (result.shouldNotifyListeners) {
-                coordinator.NotifyListeners(actorFormID, result.report);
-            }
+    }  // namespace
+
+    void CoverageRuntimeService::DispatchCommitSideEffects(
+        const std::shared_ptr<RuntimeState>& runtime,
+        std::uint64_t jobLoadEpoch,
+        std::uint32_t actorFormID,
+        std::string_view actorName,
+        std::string_view triggerSource,
+        double totalMs,
+        Core::EvaluationCommitResult& result) {
+        if (!runtime) {
+            return;
+        }
+        const bool shuttingDown = runtime->shuttingDown.load(std::memory_order_acquire);
+        LogColdEvaluatedPieces(shuttingDown, result.newlyEvaluatedPieces);
+        if (!result.committed || shuttingDown ||
+            runtime->loadEpoch.load(std::memory_order_acquire) != jobLoadEpoch) {
+            return;
         }
 
-    }  // namespace
+        LogActorEvaluationDebug(shuttingDown, actorFormID, actorName, triggerSource, totalMs, result.report);
+
+        // If already on the Skyrim main thread, commit factions, armor keywords, and listener
+        // notifications inline in strict causal order so callers immediately observe updated state.
+        if (IsOnMainThread()) {
+            ApplyActorFactionsDirectOnMainThread(actorFormID, result.desiredFactions);
+            if (!result.armorUpdates.empty()) {
+                ApplyArmorKeywordsDirectOnMainThread(result.armorUpdates);
+            }
+            if (result.shouldNotifyListeners) {
+                runtime->coordinator.NotifyListeners(actorFormID, result.report);
+            }
+            return;
+        }
+
+        // Off-thread worker completion: marshal faction sync, armor keyword sync, AND
+        // CoverageChangedCallback invocation onto the Skyrim main thread in one epoch-guarded task
+        // (invoked strictly outside all internal locks).
+        if (const auto* tasks = SKSE::GetTaskInterface()) {
+            tasks->AddTask([runtime,
+                            jobLoadEpoch,
+                            actorFormID,
+                            ticket = result.ticket,
+                            report = result.report,
+                            shouldNotify = result.shouldNotifyListeners,
+                            armorUpdates = std::move(result.armorUpdates)]() {
+                if (runtime->shuttingDown.load(std::memory_order_acquire) ||
+                    runtime->loadEpoch.load(std::memory_order_acquire) != jobLoadEpoch) {
+                    return;
+                }
+                if (!armorUpdates.empty()) {
+                    ApplyArmorKeywordsDirectOnMainThread(armorUpdates);
+                }
+                if (const auto latestFactions =
+                        runtime->coordinator.TryGetFactionStateForTicket(actorFormID, ticket);
+                    latestFactions.has_value()) {
+                    ApplyActorFactionsDirectOnMainThread(actorFormID, *latestFactions);
+                    if (shouldNotify) {
+                        runtime->coordinator.NotifyListeners(actorFormID, report);
+                    }
+                }
+            });
+        }
+    }
 
     CoverageRuntimeService::CoverageRuntimeService()
         : m_state(std::make_shared<RuntimeState>()) {}
@@ -100,6 +149,10 @@ namespace FashionPolice {
     }
 
     CoverageRuntimeService::~CoverageRuntimeService() {
+        if (m_state) {
+            m_state->shuttingDown.store(true, std::memory_order_release);
+            m_state->vfsReader.SetShuttingDown();
+        }
         std::shared_ptr<WorkerPoolState> state;
         std::vector<std::thread> workers;
         {
@@ -116,7 +169,7 @@ namespace FashionPolice {
             state->cv.notify_all();
         }
         // Detach instead of join() so DLL_PROCESS_DETACH never deadlocks on loader lock.
-        // Workers own a std::shared_ptr<RuntimeState> by value, keeping runtime state alive until exit.
+        // Workers own a std::shared_ptr<RuntimeState> by value and gate all VFS/logging calls on shuttingDown.
         for (auto& t : workers) {
             if (t.joinable()) {
                 t.detach();
@@ -143,6 +196,14 @@ namespace FashionPolice {
 
     std::uint32_t CoverageRuntimeService::GetEquipDebounceMs() const noexcept {
         return m_state->equipDebounceMs.load(std::memory_order_acquire);
+    }
+
+    bool CoverageRuntimeService::IsShuttingDown() const noexcept {
+        return m_state->shuttingDown.load(std::memory_order_acquire);
+    }
+
+    std::uint64_t CoverageRuntimeService::GetLoadEpoch() const noexcept {
+        return m_state->loadEpoch.load(std::memory_order_acquire);
     }
 
     std::optional<Core::ActorFactionState> CoverageRuntimeService::TryGetActorFactionStateForTicket(
@@ -177,18 +238,47 @@ namespace FashionPolice {
                         poolState->cv.wait(qlock, [&] {
                             return poolState->shuttingDown || !poolState->jobs.empty();
                         });
-                        if (poolState->shuttingDown) {
+                        if (poolState->shuttingDown ||
+                            runtime->shuttingDown.load(std::memory_order_acquire)) {
                             return;
                         }
                         job = std::move(poolState->jobs.front());
                         poolState->jobs.pop_front();
                     }
 
+                    bool evaluatedColdPieces = false;
                     try {
-                        if (!job.bodyGrid || job.actorFormID == 0u) {
+                        if (job.actorFormID == 0u ||
+                            runtime->shuttingDown.load(std::memory_order_acquire) ||
+                            runtime->loadEpoch.load(std::memory_order_acquire) != job.loadEpoch) {
                             continue;
                         }
+
                         const auto evalStart = std::chrono::steady_clock::now();
+                        if (job.pendingSnapshot.has_value()) {
+                            auto finalized = FinalizeExtractedEquipment(
+                                *job.pendingSnapshot,
+                                runtime->vfsReader,
+                                runtime->coordinator);
+                            if (!finalized.validActor || !finalized.bodyGrid ||
+                                runtime->shuttingDown.load(std::memory_order_acquire) ||
+                                runtime->loadEpoch.load(std::memory_order_acquire) != job.loadEpoch) {
+                                continue;
+                            }
+                            job.bodyGrid = std::move(finalized.bodyGrid);
+                            job.resolved = Core::ResolveWornEquipment(
+                                finalized.isFemale,
+                                finalized.raceFormID,
+                                finalized.candidates,
+                                finalized.nakedTorsoFallback);
+                            job.descriptors = std::move(finalized.assetDescriptors);
+                            job.pendingSnapshot.reset();
+                        }
+
+                        if (!job.bodyGrid) {
+                            continue;
+                        }
+
                         auto result = runtime->coordinator.EvaluateAsync(
                             job.actorFormID,
                             job.ticket,
@@ -198,24 +288,50 @@ namespace FashionPolice {
                             runtime->vfsReader,
                             std::chrono::steady_clock::now(),
                             job.ttl);
+                        evaluatedColdPieces = !result.newlyEvaluatedPieces.empty();
                         const double totalMs = std::chrono::duration<double, std::milli>(
                             std::chrono::steady_clock::now() - evalStart).count();
                         DispatchCommitSideEffects(
+                            runtime,
+                            job.loadEpoch,
                             job.actorFormID,
                             job.actorName,
                             "settled-async",
                             totalMs,
-                            result,
-                            runtime->coordinator);
+                            result);
                     } catch (const std::exception& e) {
-                        spdlog::error(
-                            "[CoverageRuntimeService] Worker exception for {:08X}: {}",
-                            job.actorFormID,
-                            e.what());
+                        if (!runtime->shuttingDown.load(std::memory_order_acquire)) {
+                            spdlog::error(
+                                "[CoverageRuntimeService] Worker exception for {:08X}: {}",
+                                job.actorFormID,
+                                e.what());
+                        }
                     } catch (...) {
-                        spdlog::error(
-                            "[CoverageRuntimeService] Unknown worker exception for {:08X}",
-                            job.actorFormID);
+                        if (!runtime->shuttingDown.load(std::memory_order_acquire)) {
+                            spdlog::error(
+                                "[CoverageRuntimeService] Unknown worker exception for {:08X}",
+                                job.actorFormID);
+                        }
+                    }
+
+                    // When the background queue drains after cold evaluations, immediately release
+                    // transient decoded DDS mips from RAM and persist dirty Tier-1 records in the
+                    // background so subsequent quicksaves do zero main-thread disk I/O.
+                    if (evaluatedColdPieces && !runtime->shuttingDown.load(std::memory_order_acquire)) {
+                        bool queueIdle = false;
+                        {
+                            std::scoped_lock qlock(poolState->mutex);
+                            queueIdle = !poolState->shuttingDown && poolState->jobs.empty();
+                        }
+                        if (queueIdle && !runtime->shuttingDown.load(std::memory_order_acquire)) {
+                            runtime->coordinator.TrimTransientCaches();
+                            if (runtime->enableDiskCache.load(std::memory_order_acquire)) {
+                                try {
+                                    runtime->coordinator.FlushTier1CacheIfDirty();
+                                } catch (...) {
+                                }
+                            }
+                        }
                     }
                 }
             });
@@ -224,6 +340,9 @@ namespace FashionPolice {
     }
 
     void CoverageRuntimeService::EnqueueAsyncJob(AsyncEvalJob job) {
+        if (IsShuttingDown()) {
+            return;
+        }
         EnsureWorkerPoolStarted(m_state->workerThreads.load(std::memory_order_acquire));
         std::shared_ptr<WorkerPoolState> state;
         {
@@ -268,6 +387,23 @@ namespace FashionPolice {
         spdlog::info("[CoverageRuntimeService] Configuration loaded from '{}'", iniPath.string());
     }
 
+    void CoverageRuntimeService::WarnIfEditorIdExclusionsUnavailable() const {
+        bool hasEdidRules = false;
+        {
+            std::shared_lock lock(m_state->configMutex);
+            hasEdidRules = m_state->exclusionMatcher.HasEditorIdRules();
+        }
+        if (!hasEdidRules) {
+            return;
+        }
+        if (RE::TESForm::LookupByEditorID("Player") == nullptr) {
+            spdlog::warn(
+                "[CoverageRuntimeService] ExcludedNPCs contains bare EditorID entries, but runtime EditorIDs "
+                "are stripped by Skyrim (po3_Tweaks 'Load EditorIDs' not detected). Use 'Plugin.esp:FormID' "
+                "format or enable po3_Tweaks EditorID loading.");
+        }
+    }
+
     void CoverageRuntimeService::InitializeCaches(const std::filesystem::path& dataRoot) {
         const auto cacheDir = dataRoot / "SKSE" / "Plugins" / "FashionPolice" / "cache";
         std::error_code ec;
@@ -301,32 +437,67 @@ namespace FashionPolice {
         }
     }
 
-    void CoverageRuntimeService::OnGameSaveOrLoad() noexcept {
+    void CoverageRuntimeService::ResetRuntimeForGameTransition(bool flushDiskCache) noexcept {
         try {
+            m_state->loadEpoch.fetch_add(1u, std::memory_order_acq_rel);
+            std::shared_ptr<WorkerPoolState> poolState;
+            {
+                std::scoped_lock initLock(m_poolInitMutex);
+                poolState = m_poolState;
+            }
+            if (poolState) {
+                std::scoped_lock qlock(poolState->mutex);
+                poolState->jobs.clear();
+            }
             m_state->coordinator.ClearRuntimeCaches();
-            FlushCachesToDisk();
+            if (flushDiskCache) {
+                FlushCachesToDisk();
+            }
             spdlog::debug(
-                "[CoverageRuntimeService] Save/load lifecycle: cleared runtime caches ({} Tier-1 piece(s) retained).",
+                "[CoverageRuntimeService] Save/load transition: cleared runtime caches ({} Tier-1 piece(s) retained).",
                 m_state->coordinator.GetTier1PieceCount());
         } catch (const std::exception& e) {
-            spdlog::error("[CoverageRuntimeService] Exception during save/load lifecycle: {}", e.what());
+            spdlog::error("[CoverageRuntimeService] Exception during save/load transition: {}", e.what());
         } catch (...) {
-            spdlog::error("[CoverageRuntimeService] Unknown exception during save/load lifecycle.");
+            spdlog::error("[CoverageRuntimeService] Unknown exception during save/load transition.");
         }
     }
 
+    void CoverageRuntimeService::OnPreLoadGame() noexcept {
+        ResetRuntimeForGameTransition(/*flushDiskCache=*/true);
+    }
+
+    void CoverageRuntimeService::OnPostLoadOrNewGame() noexcept {
+        ResetRuntimeForGameTransition(/*flushDiskCache=*/false);
+    }
+
+    void CoverageRuntimeService::MarkActorDirty(std::uint32_t actorFormID) noexcept {
+        m_state->coordinator.InvalidateActor(actorFormID);
+    }
+
+    void CoverageRuntimeService::EraseActorState(std::uint32_t actorFormID) noexcept {
+        m_state->coordinator.EraseActor(actorFormID);
+    }
+
+    void CoverageRuntimeService::HandleIneligibleOrExcludedActor(std::uint32_t actorFormID) noexcept {
+        m_state->coordinator.EraseActor(actorFormID);
+        ClearActorFactions(actorFormID);
+    }
+
     bool CoverageRuntimeService::GetActorCoverage(std::uint32_t actorFormID, ActorCoverageReport* outReport) noexcept {
-        if (!outReport || actorFormID == 0u) {
+        if (!outReport || actorFormID == 0u || IsShuttingDown()) {
             return false;
         }
         try {
             const auto now = std::chrono::steady_clock::now();
             auto& coordinator = m_state->coordinator;
             auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorFormID);
-            if (!actor ||
-                !IsEligibleHumanoidActor(actor) ||
-                IsActorExcluded(actor)) {
+            if (!actor || actor->IsDeleted()) {
                 coordinator.EraseActor(actorFormID);
+                return false;
+            }
+            if (!IsEligibleHumanoidActor(actor) || IsActorExcluded(actor)) {
+                HandleIneligibleOrExcludedActor(actorFormID);
                 return false;
             }
             if (auto cached = coordinator.TryGetValidActorReport(actorFormID, now); cached.has_value()) {
@@ -354,6 +525,7 @@ namespace FashionPolice {
             }
 
             const std::string actorName = SafeActorName(actor);
+            const std::uint64_t epoch = GetLoadEpoch();
             const auto evalStart = std::chrono::steady_clock::now();
             auto result = coordinator.EvaluateSync(
                 actorFormID,
@@ -366,7 +538,7 @@ namespace FashionPolice {
                 /*isSettledWarm=*/false);
             const double totalMs = std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - evalStart).count();
-            DispatchCommitSideEffects(actorFormID, actorName, "sync-query", totalMs, result, coordinator);
+            DispatchCommitSideEffects(m_state, epoch, actorFormID, actorName, "sync-query", totalMs, result);
             *outReport = result.report;
             return true;
         } catch (const std::exception& e) {
@@ -438,7 +610,28 @@ namespace FashionPolice {
     }
 
     void CoverageRuntimeService::InvalidateActor(std::uint32_t actorFormID) noexcept {
-        m_state->coordinator.InvalidateActor(actorFormID);
+        if (actorFormID == 0u || IsShuttingDown()) {
+            return;
+        }
+        try {
+            if (IsOnMainThread()) {
+                EquipDebounceSink::GetInstance().ScheduleActorUpdate(actorFormID, true);
+                return;
+            }
+            MarkActorDirty(actorFormID);
+            const std::uint64_t epoch = GetLoadEpoch();
+            if (const auto* tasks = SKSE::GetTaskInterface()) {
+                tasks->AddTask([actorFormID, epoch]() {
+                    auto& runtime = CoverageRuntimeService::GetInstance();
+                    if (runtime.IsShuttingDown() || runtime.GetLoadEpoch() != epoch) {
+                        return;
+                    }
+                    EquipDebounceSink::GetInstance().ScheduleActorUpdate(actorFormID, false);
+                });
+            }
+        } catch (...) {
+            MarkActorDirty(actorFormID);
+        }
     }
 
     void CoverageRuntimeService::RegisterCallback(CoverageChangedCallback cb, void* userData) noexcept {
@@ -446,20 +639,48 @@ namespace FashionPolice {
     }
 
     void CoverageRuntimeService::NotifyActorSettled(std::uint32_t actorFormID) noexcept {
-        if (actorFormID == 0u) {
+        if (actorFormID == 0u || IsShuttingDown()) {
             return;
         }
         try {
             auto& coordinator = m_state->coordinator;
             auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorFormID);
-            if (!actor ||
-                !IsEligibleHumanoidActor(actor) ||
-                IsActorExcluded(actor)) {
+            if (!actor || actor->IsDeleted()) {
                 coordinator.EraseActor(actorFormID);
                 return;
             }
+            if (!IsEligibleHumanoidActor(actor) || IsActorExcluded(actor)) {
+                HandleIneligibleOrExcludedActor(actorFormID);
+                return;
+            }
 
-            const auto extracted = ExtractActorEquipment(actor, m_state->vfsReader, coordinator);
+            const std::uint64_t epoch = GetLoadEpoch();
+            const auto ttl = Core::RuntimeCoordinator::SecondsToTtl(
+                m_state->actorCacheTtlSeconds.load(std::memory_order_acquire));
+            std::string actorName = SafeActorName(actor);
+
+            // Fast zero-I/O main-thread form extraction. If the actor's BodyAnchorGrid or any mesh
+            // fingerprint is cold, immediately offload VFS reads, BodyAnchorGrid BVH construction, and
+            // piece evaluation to the background worker pool without stalling the Skyrim main thread.
+            ExtractedActorFormSnapshot snapshot = ExtractActorFormSnapshot(actor);
+            if (!snapshot.validActor) {
+                return;
+            }
+
+            if (!AreSnapshotAssetsWarm(snapshot, coordinator)) {
+                const Core::EvalTicket ticket = coordinator.PrepareAsyncTicket(actorFormID);
+                EnqueueAsyncJob(AsyncEvalJob{
+                    .actorFormID = actorFormID,
+                    .actorName = std::move(actorName),
+                    .loadEpoch = epoch,
+                    .ticket = ticket,
+                    .pendingSnapshot = std::move(snapshot),
+                    .ttl = ttl,
+                });
+                return;
+            }
+
+            auto extracted = FinalizeExtractedEquipment(snapshot, m_state->vfsReader, coordinator);
             if (!extracted.validActor || !extracted.bodyGrid) {
                 return;
             }
@@ -471,18 +692,15 @@ namespace FashionPolice {
                 extracted.nakedTorsoFallback);
 
             const auto now = std::chrono::steady_clock::now();
-            const auto ttl = Core::RuntimeCoordinator::SecondsToTtl(
-                m_state->actorCacheTtlSeconds.load(std::memory_order_acquire));
-
             if (auto settled = coordinator.TrySettleMatchingSignature(actorFormID, resolved.equipmentSignature, now, ttl);
                 settled.has_value()) {
+                SyncActorFactions(actorFormID, settled->ticket, settled->desiredFactions);
                 if (settled->shouldNotify) {
                     coordinator.NotifyListeners(actorFormID, settled->report);
                 }
                 return;
             }
 
-            std::string actorName = SafeActorName(actor);
             if (coordinator.AreAllPiecesWarm(resolved)) {
                 const auto evalStart = std::chrono::steady_clock::now();
                 auto result = coordinator.EvaluateSync(
@@ -496,7 +714,7 @@ namespace FashionPolice {
                     /*isSettledWarm=*/true);
                 const double totalMs = std::chrono::duration<double, std::milli>(
                     std::chrono::steady_clock::now() - evalStart).count();
-                DispatchCommitSideEffects(actorFormID, actorName, "settled-warm", totalMs, result, coordinator);
+                DispatchCommitSideEffects(m_state, epoch, actorFormID, actorName, "settled-warm", totalMs, result);
                 return;
             }
 
@@ -504,10 +722,11 @@ namespace FashionPolice {
             EnqueueAsyncJob(AsyncEvalJob{
                 .actorFormID = actorFormID,
                 .actorName = std::move(actorName),
+                .loadEpoch = epoch,
                 .ticket = ticket,
-                .bodyGrid = extracted.bodyGrid,
+                .bodyGrid = std::move(extracted.bodyGrid),
                 .resolved = resolved,
-                .descriptors = extracted.assetDescriptors,
+                .descriptors = std::move(extracted.assetDescriptors),
                 .ttl = ttl,
             });
         } catch (const std::exception& e) {

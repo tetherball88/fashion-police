@@ -16,6 +16,7 @@
 
 #include "FashionPoliceAPI.h"
 #include "fashion_police/core/FashionPoliceCore.h"
+#include "plugin/ActorEquipmentExtractor.h"
 #include "plugin/VfsStreamReader.h"
 
 namespace FashionPolice {
@@ -39,10 +40,20 @@ namespace FashionPolice {
 
         // SKSE lifecycle hooks
         void LoadConfiguration(const std::filesystem::path& dataRoot);
+        void WarnIfEditorIdExclusionsUnavailable() const;
         void InitializeCaches(const std::filesystem::path& dataRoot);
         void FlushCachesToDisk() noexcept;
-        void OnGameSaveOrLoad() noexcept;
+        void OnPreLoadGame() noexcept;
+        void OnPostLoadOrNewGame() noexcept;
         void NotifyActorSettled(std::uint32_t actorFormID) noexcept;
+
+        // Internal actor state & lifecycle helpers
+        void MarkActorDirty(std::uint32_t actorFormID) noexcept;
+        void EraseActorState(std::uint32_t actorFormID) noexcept;
+        void HandleIneligibleOrExcludedActor(std::uint32_t actorFormID) noexcept;
+        [[nodiscard]] bool IsActorExcluded(RE::Actor* actor) const;
+        [[nodiscard]] bool IsShuttingDown() const noexcept;
+        [[nodiscard]] std::uint64_t GetLoadEpoch() const noexcept;
 
         // Thread-safe config & ticket helpers
         [[nodiscard]] Core::PluginConfig GetConfigSnapshot() const;
@@ -57,10 +68,12 @@ namespace FashionPolice {
         struct AsyncEvalJob {
             std::uint32_t actorFormID = 0;
             std::string actorName;
+            std::uint64_t loadEpoch = 0;
             Core::EvalTicket ticket{};
             Core::OpaqueBodyGridPtr bodyGrid;
             Core::ResolvedEquipmentSet resolved{};
             std::vector<Core::PieceAssetDescriptor> descriptors;
+            std::optional<ExtractedActorFormSnapshot> pendingSnapshot;
             std::chrono::milliseconds ttl{};
         };
 
@@ -81,6 +94,8 @@ namespace FashionPolice {
             std::atomic<std::uint32_t> equipDebounceMs{250u};
             std::atomic<float> actorCacheTtlSeconds{30.0f};
             std::atomic<std::uint32_t> workerThreads{2u};
+            std::atomic<bool> shuttingDown{false};
+            std::atomic<std::uint64_t> loadEpoch{1u};
             SkseVfsStreamReader vfsReader;
             Core::RuntimeCoordinator coordinator;
         };
@@ -88,9 +103,17 @@ namespace FashionPolice {
         CoverageRuntimeService();
         ~CoverageRuntimeService();
 
-        [[nodiscard]] bool IsActorExcluded(RE::Actor* actor) const;
+        void ResetRuntimeForGameTransition(bool flushDiskCache) noexcept;
         void EnsureWorkerPoolStarted(std::uint32_t threadCount);
         void EnqueueAsyncJob(AsyncEvalJob job);
+        static void DispatchCommitSideEffects(
+            const std::shared_ptr<RuntimeState>& runtime,
+            std::uint64_t jobLoadEpoch,
+            std::uint32_t actorFormID,
+            std::string_view actorName,
+            std::string_view triggerSource,
+            double totalMs,
+            Core::EvaluationCommitResult& result);
 
         std::shared_ptr<RuntimeState> m_state;
         std::mutex m_poolInitMutex;
