@@ -31,7 +31,7 @@
 ## C++ Language & Architecture Standards
 
 ### 1. Language Standard & Target Environment
-- **Standard:** C++23 (`cxx_std_23`) targeting MSVC (`x64-windows-static`) with `/arch:AVX2`.
+- **Standard:** C++23 (`cxx_std_23`) targeting MSVC (`x64-windows-static`) with baseline x64 compatibility and runtime CPUID dispatch for AVX2/F16C kernels.
 - **Framework:** MIT `FatelessAI/CommonLibVR` (`RE::` and `SKSE::` namespaces) targeting Skyrim SE, AE, and VR.
 - **Thin SKSE Adapter Layer (`FashionPolice.dll` — `plugin.cpp` and `src/plugin/*.cpp`):**
   - Keep `src/plugin/` strictly as a thin engine-translation boundary (`SkseVfsStreamReader`, `ActorEquipmentExtractor`, `CoverageRuntimeService`, `EquipDebounceSink`, `FormSyncService`, `PapyrusBindings`) calling into `FashionPolice::Core::*` (`fashion_police/core/FashionPoliceCore.h`).
