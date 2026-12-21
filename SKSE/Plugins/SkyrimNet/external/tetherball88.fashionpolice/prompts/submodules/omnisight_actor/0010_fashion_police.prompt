@@ -1,0 +1,7 @@
+{# Fashion Police - Ground-truth 3D clothing coverage and material facts for Omnisight actor captures #}
+{%- if exists("actorUUID") and actorUUID != 0 and not decnpc(actorUUID).isVirtual -%}
+    {%- set _fpOmni = fp_get_outfit_state(actorUUID) -%}
+    {%- if isObject(_fpOmni) and _fpOmni.eligible -%}
+- **3D Clothing Facts:** modesty={{ _fpOmni.modesty }}, fit={{ _fpOmni.fit }}, material={{ _fpOmni.material }}, footwear={{ _fpOmni.footwear }}{% if _fpOmni.hasSkirt %}, skirt/robe cut{% endif %}{% if _fpOmni.hasCloak %}, cloak{% endif %}{% if _fpOmni.hasHeadwear %}, headwear{% endif %}{% if _fpOmni.visibleUnderwear != "none" %}, visible_underwear={{ _fpOmni.visibleUnderwear }}{% endif %}{% if length(_fpOmni.exposedIntimates) > 0 %}, bare_intimates={{ join(_fpOmni.exposedIntimates, "/") }}{% endif %}{% if length(_fpOmni.transparentIntimates) > 0 %}, sheer_intimates={{ join(_fpOmni.transparentIntimates, "/") }}{% endif %}{% if length(_fpOmni.exposedAreas) > 0 %}, bare_areas={{ join(_fpOmni.exposedAreas, "/") }}{% endif %}{% if length(_fpOmni.transparentAreas) > 0 %}, sheer_areas={{ join(_fpOmni.transparentAreas, "/") }}{% endif %}
+    {%- endif -%}
+{%- endif -%}

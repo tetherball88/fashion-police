@@ -1,0 +1,43 @@
+{# Fashion Police - Conditional behavioral guidance when someone in the exchange has notable attire exposure, transparency, or cold-weather mismatch. #}
+{# Emits nothing during ordinary fully clothed conversations. #}
+{%- if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" -%}
+    {%- set _fpNeedExposureGuide = false -%}
+    {%- set _fpNeedColdGuide = false -%}
+    {%- set _fpOutdoorsCold = exists("is_indoors") and not is_indoors and exists("currentWeather") and (currentWeather.isSnowing or currentWeather.isRaining or currentWeather.windSpeed > 0.5) -%}
+
+    {%- if exists("npc") and isObject(npc) and npc.UUID != 0 and not decnpc(npc.UUID).isVirtual -%}
+        {%- set _fpSelf = fp_get_outfit_state(npc.UUID) -%}
+        {%- if isObject(_fpSelf) and _fpSelf.eligible -%}
+            {%- if _fpSelf.modestyRank <= 2 or _fpSelf.visibleUnderwear != "none" or _fpSelf.hasIntimateExposure or _fpSelf.hasIntimateTransparency -%}
+                {%- set _fpNeedExposureGuide = true -%}
+            {%- endif -%}
+            {%- if _fpOutdoorsCold and _fpSelf.warmth < 35 -%}
+                {%- set _fpNeedColdGuide = true -%}
+            {%- endif -%}
+        {%- endif -%}
+    {%- endif -%}
+
+    {%- if exists("responseTarget") and isObject(responseTarget) and responseTarget.UUID != 0 and isValidActor(responseTarget.UUID) and not decnpc(responseTarget.UUID).isVirtual -%}
+        {%- set _fpTarget = fp_get_outfit_state(responseTarget.UUID) -%}
+        {%- if isObject(_fpTarget) and _fpTarget.eligible -%}
+            {%- if _fpTarget.modestyRank <= 2 or _fpTarget.visibleUnderwear != "none" or _fpTarget.hasIntimateExposure or _fpTarget.hasIntimateTransparency -%}
+                {%- set _fpNeedExposureGuide = true -%}
+            {%- endif -%}
+            {%- if _fpOutdoorsCold and _fpTarget.warmth < 35 -%}
+                {%- set _fpNeedColdGuide = true -%}
+            {%- endif -%}
+        {%- endif -%}
+    {%- endif -%}
+
+    {%- if _fpNeedExposureGuide or _fpNeedColdGuide -%}
+## Attire Awareness
+- Rely on each person's **Attire & Coverage** section for what is actually covered, bare, or visible through sheer fabric rather than guessing from item names alone.
+        {%- if _fpNeedExposureGuide %}
+- Distinguish **sheer/see-through fabric** from **physically bare skin**, and **visible underwear** from full outer garments.
+- Scale any reaction to severity, setting (public hall vs. private/bathing), personality, and relationship. Acknowledge notable exposure or an outfit change once when first noticed, then treat it as background context without fixating.
+        {%- endif -%}
+        {%- if _fpNeedColdGuide %}
+- Notice when you or the person you are speaking with is severely underdressed for the outdoor weather if it fits the moment, without repeating it every turn.
+        {%- endif %}
+    {%- endif -%}
+{%- endif -%}

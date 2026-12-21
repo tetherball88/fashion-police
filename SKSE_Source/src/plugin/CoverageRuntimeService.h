@@ -47,6 +47,11 @@ namespace FashionPolice {
         void OnPostLoadOrNewGame() noexcept;
         void NotifyActorSettled(std::uint32_t actorFormID) noexcept;
 
+        // Thread-safe read-only cache lookup (zero RE:: calls; safe from external worker threads)
+        [[nodiscard]] bool TryGetCachedActorCoverage(
+            std::uint32_t actorFormID,
+            ActorCoverageReport* outReport) const noexcept;
+
         // Internal actor state & lifecycle helpers
         void MarkActorDirty(std::uint32_t actorFormID) noexcept;
         void EraseActorState(std::uint32_t actorFormID) noexcept;

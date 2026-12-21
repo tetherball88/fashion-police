@@ -1,0 +1,188 @@
+{# Fashion Police - Real-time 3D clothing coverage, transparency, fit, footwear, and warmth #}
+{# Dynamic per-turn state: intentionally skipped in render_mode == "stable" to preserve prompt KV caching. #}
+{# Focuses strictly on attire/garments (body shape perception is handled separately by BodyLanguage). #}
+{%- set _isFullAttire = render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "equipment" -%}
+{%- set _isInlineAttire = render_mode == "short_inline" or render_mode == "interject_inline" -%}
+{%- if (_isFullAttire or _isInlineAttire) and not decnpc(actorUUID).isVirtual -%}
+    {%- set fp = fp_get_outfit_state(actorUUID) -%}
+    {%- if isObject(fp) and fp.eligible -%}
+        {%- if _isFullAttire -%}
+            {%- set _fpActor = decnpc(actorUUID) -%}
+            {%- set _fpName = _fpActor.name -%}
+            {%- set _fpLine = "" -%}
+            {%- if fp.isNaked -%}
+                {%- set _fpAcc = [] -%}
+                {%- for acc in fp.nakedAccessories -%}
+                    {%- if acc == "high_heels" -%}
+                        {%- set _fpAcc = append(_fpAcc, "high heels") -%}
+                    {%- else if acc == "footwear" -%}
+                        {%- set _fpAcc = append(_fpAcc, "footwear") -%}
+                    {%- else if acc == "cloak" -%}
+                        {%- set _fpAcc = append(_fpAcc, "a cloak") -%}
+                    {%- else if acc == "headwear" -%}
+                        {%- set _fpAcc = append(_fpAcc, "headwear") -%}
+                    {%- else if acc == "gloves" -%}
+                        {%- set _fpAcc = append(_fpAcc, "gloves") -%}
+                    {%- endif -%}
+                {%- endfor -%}
+                {%- if length(_fpAcc) > 0 -%}
+                    {%- set _fpLine = _fpName + " is unclothed except for " + join(_fpAcc, ", ") + "." -%}
+                {%- else -%}
+                    {%- set _fpLine = _fpName + " is completely unclothed." -%}
+                {%- endif -%}
+            {%- else -%}
+                {# Build overall attire lead-in strictly describing the garments #}
+                {%- set _fpLead = "" -%}
+                {%- if fp.modesty == "slutty" -%}
+                    {%- set _fpLead = "wears explicitly revealing" -%}
+                {%- else if fp.modesty == "skimpy" -%}
+                    {%- set _fpLead = "wears skimpy, revealing" -%}
+                {%- else if fp.modesty == "semi_covered" -%}
+                    {%- set _fpLead = "wears lightly revealing" -%}
+                {%- else -%}
+                    {%- set _fpLead = "is modestly covered in" -%}
+                {%- endif -%}
+
+                {# Describe garment fit and material #}
+                {%- set _fpMixedCut = (fp.upperFit == "tight" or fp.upperFit == "fitted") and fp.legsFit == "loose" and fp.hasSkirt -%}
+                {%- set _fpGarmentDesc = "" -%}
+                {%- if _fpMixedCut -%}
+                    {%- set _fpTopFit = fp.upperFit -%}
+                    {%- if _fpTopFit == "tight" -%}
+                        {%- set _fpTopFit = "skin-tight" -%}
+                    {%- endif -%}
+                    {%- if fp.material == "hard" -%}
+                        {%- set _fpGarmentDesc = "rigid armor with a " + _fpTopFit + " top and a loose skirt" -%}
+                    {%- else if fp.material == "mixed" -%}
+                        {%- set _fpGarmentDesc = "mixed armor and cloth with a " + _fpTopFit + " top and a loose skirt" -%}
+                    {%- else if fp.material == "transparent" -%}
+                        {%- set _fpGarmentDesc = "sheer attire with a " + _fpTopFit + " top and a loose skirt" -%}
+                    {%- else -%}
+                        {%- set _fpGarmentDesc = "soft attire with a " + _fpTopFit + " top and a loose skirt" -%}
+                    {%- endif -%}
+                {%- else -%}
+                    {%- set _fpFitWord = "" -%}
+                    {%- if fp.fit == "tight" -%}
+                        {%- set _fpFitWord = "skin-tight " -%}
+                    {%- else if fp.fit == "fitted" -%}
+                        {%- set _fpFitWord = "fitted " -%}
+                    {%- else if fp.fit == "loose" -%}
+                        {%- set _fpFitWord = "loose " -%}
+                    {%- else if fp.fit == "bulky" -%}
+                        {%- set _fpFitWord = "bulky " -%}
+                    {%- endif -%}
+
+                    {%- if fp.material == "hard" -%}
+                        {%- set _fpGarmentDesc = _fpFitWord + "rigid armor" -%}
+                    {%- else if fp.material == "mixed" -%}
+                        {%- set _fpGarmentDesc = _fpFitWord + "mixed armor and cloth" -%}
+                    {%- else if fp.material == "transparent" -%}
+                        {%- set _fpGarmentDesc = _fpFitWord + "sheer, translucent clothing" -%}
+                    {%- else if fp.hasSkirt and fp.fit == "loose" -%}
+                        {%- set _fpGarmentDesc = "loose, flowing soft attire" -%}
+                    {%- else -%}
+                        {%- set _fpGarmentDesc = _fpFitWord + "soft clothing" -%}
+                    {%- endif -%}
+                {%- endif -%}
+
+                {# Notable outer accents & footwear #}
+                {%- set _fpExtras = [] -%}
+                {%- if fp.hasHeavyFur -%}
+                    {%- set _fpExtras = append(_fpExtras, "heavy fur pelts") -%}
+                {%- else if fp.hasFurTrim -%}
+                    {%- set _fpExtras = append(_fpExtras, "fur trim") -%}
+                {%- endif -%}
+                {%- if fp.hasCloak -%}
+                    {%- set _fpExtras = append(_fpExtras, "a cloak") -%}
+                {%- endif -%}
+                {%- if fp.hasHeadwear -%}
+                    {%- set _fpExtras = append(_fpExtras, "headwear") -%}
+                {%- endif -%}
+
+                {%- set _fpLine = _fpName + " " + _fpLead + " " + _fpGarmentDesc -%}
+                {%- if length(_fpExtras) > 0 -%}
+                    {%- set _fpLine = _fpLine + " with " + join(_fpExtras, ", ") -%}
+                {%- endif -%}
+                {%- if fp.footwear == "high_heels" -%}
+                    {%- set _fpLine = _fpLine + ", wearing high heels" -%}
+                {%- else if fp.footwear == "barefoot" -%}
+                    {%- set _fpLine = _fpLine + ", barefoot" -%}
+                {%- endif -%}
+                {%- set _fpLine = _fpLine + "." -%}
+
+                {# Visible underwear worn on the outside #}
+                {%- if fp.visibleUnderwear == "both" -%}
+                    {%- set _fpLine = _fpLine + " Visible underwear: upper and lower underwear worn on the outside." -%}
+                {%- else if fp.visibleUnderwear == "top_only" -%}
+                    {%- set _fpLine = _fpLine + " Visible underwear: upper underwear worn on the outside." -%}
+                {%- else if fp.visibleUnderwear == "bottom_only" -%}
+                    {%- set _fpLine = _fpLine + " Visible underwear: lower underwear worn on the outside." -%}
+                {%- endif -%}
+
+                {# Physically bare zones (grouped, intimates first) #}
+                {%- set _fpBare = [] -%}
+                {%- for z in fp.exposedIntimates -%}
+                    {%- set _fpBare = append(_fpBare, z) -%}
+                {%- endfor -%}
+                {%- for z in fp.exposedAreas -%}
+                    {%- if z == "cleavage" and fp.hasDeepCleavage -%}
+                        {%- set _fpBare = append(_fpBare, "deep cleavage") -%}
+                    {%- else -%}
+                        {%- set _fpBare = append(_fpBare, z) -%}
+                    {%- endif -%}
+                {%- endfor -%}
+                {%- if length(_fpBare) > 0 -%}
+                    {%- set _fpLine = _fpLine + " Physically bare: " + join(_fpBare, ", ") + "." -%}
+                {%- endif -%}
+
+                {# Translucent / sheer visibility (strictly separated from bare skin) #}
+                {%- set _fpSheer = [] -%}
+                {%- for z in fp.transparentIntimates -%}
+                    {%- set _fpSheer = append(_fpSheer, z) -%}
+                {%- endfor -%}
+                {%- for z in fp.transparentAreas -%}
+                    {%- set _fpSheer = append(_fpSheer, z) -%}
+                {%- endfor -%}
+                {%- if length(_fpSheer) > 0 -%}
+                    {%- set _fpLine = _fpLine + " Visible through sheer fabric: " + join(_fpSheer, ", ") + "." -%}
+                {%- endif -%}
+            {%- endif -%}
+
+            {# Context-gated cold-weather warmth note (only outdoors in harsh/snowy weather) #}
+            {%- if exists("is_indoors") and not is_indoors and exists("currentWeather") -%}
+                {%- set _fpHarshCold = currentWeather.isSnowing or (currentWeather.isRaining and fp.warmth < 30) or (currentWeather.windSpeed > 0.5 and fp.warmth < 25) -%}
+                {%- if _fpHarshCold and fp.warmth < 35 -%}
+                    {%- set _fpColdNote = _fpName + " is severely underdressed for the harsh weather" -%}
+                    {%- if fp.footwear == "barefoot" and not fp.isNaked -%}
+                        {%- set _fpColdNote = _fpColdNote + " (barefoot)" -%}
+                    {%- else if fp.hasBareHands and not fp.isNaked -%}
+                        {%- set _fpColdNote = _fpColdNote + " (bare hands)" -%}
+                    {%- endif -%}
+                    {%- set _fpLine = _fpLine + " " + _fpColdNote + "." -%}
+                {%- else if currentWeather.isSnowing and fp.warmth >= 75 -%}
+                    {%- set _fpLine = _fpLine + " " + _fpName + " is bundled warmly against the cold." -%}
+                {%- endif -%}
+            {%- endif -%}
+
+### Attire & Coverage
+{{ _fpLine }}
+        {%- else if _isInlineAttire -%}
+            {# Anomaly-only inline tag for nearby bystanders (silent for normal covered attire) #}
+            {%- if fp.isNaked -%}
+Completely unclothed.
+            {%- else if fp.modesty == "slutty" -%}
+Wearing explicitly revealing attire (intimate areas exposed).
+            {%- else if fp.modesty == "skimpy" and fp.hasIntimateTransparency -%}
+Wearing sheer, revealing attire.
+            {%- else if fp.visibleUnderwear != "none" -%}
+Wearing visible underwear.
+            {%- else if fp.modesty == "skimpy" -%}
+Wearing skimpy, revealing attire.
+            {%- else if fp.fit == "bulky" and fp.material == "hard" -%}
+Wearing bulky armor.
+            {%- else if fp.fit == "tight" -%}
+Wearing skin-tight clothing.
+            {%- endif -%}
+        {%- endif -%}
+    {%- endif -%}
+{%- endif -%}

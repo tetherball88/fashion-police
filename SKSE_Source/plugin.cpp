@@ -16,6 +16,7 @@
 #include "plugin/EquipDebounceSink.h"
 #include "plugin/FormSyncService.h"
 #include "plugin/PapyrusBindings.h"
+#include "plugin/SkyrimNetIntegration.h"
 
 namespace {
 
@@ -163,6 +164,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             runtime.InitializeCaches(dataRoot);
                             FashionPolice::EquipDebounceSink::GetInstance().Register();
                             FashionPolice::ResolvePluginForms();
+                            FashionPolice::InitializeSkyrimNetIntegration();
                             break;
                         }
 
@@ -172,12 +174,14 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
 
                         case SKSE::MessagingInterface::kPreLoadGame:
                             FashionPolice::EquipDebounceSink::GetInstance().ClearPending();
+                            FashionPolice::OnSkyrimNetGameTransition();
                             FashionPolice::CoverageRuntimeService::GetInstance().OnPreLoadGame();
                             break;
 
                         case SKSE::MessagingInterface::kPostLoadGame:
                         case SKSE::MessagingInterface::kNewGame:
                             FashionPolice::EquipDebounceSink::GetInstance().ClearPending();
+                            FashionPolice::OnSkyrimNetGameTransition();
                             FashionPolice::CoverageRuntimeService::GetInstance().OnPostLoadOrNewGame();
                             FashionPolice::EquipDebounceSink::GetInstance().ScheduleLoadedHighActors();
                             break;

@@ -17,6 +17,7 @@
 #include "plugin/ActorEquipmentExtractor.h"
 #include "plugin/EquipDebounceSink.h"
 #include "plugin/FormSyncService.h"
+#include "plugin/SkyrimNetIntegration.h"
 
 namespace FashionPolice {
 
@@ -477,11 +478,31 @@ namespace FashionPolice {
 
     void CoverageRuntimeService::EraseActorState(std::uint32_t actorFormID) noexcept {
         m_state->coordinator.EraseActor(actorFormID);
+        OnSkyrimNetActorErased(actorFormID);
     }
 
     void CoverageRuntimeService::HandleIneligibleOrExcludedActor(std::uint32_t actorFormID) noexcept {
         m_state->coordinator.EraseActor(actorFormID);
         ClearActorFactions(actorFormID);
+        OnSkyrimNetActorErased(actorFormID);
+    }
+
+    bool CoverageRuntimeService::TryGetCachedActorCoverage(
+        std::uint32_t actorFormID,
+        ActorCoverageReport* outReport) const noexcept {
+        if (!outReport || actorFormID == 0u || IsShuttingDown()) {
+            return false;
+        }
+        try {
+            if (auto cached =
+                    m_state->coordinator.TryGetValidActorReport(actorFormID, std::chrono::steady_clock::now());
+                cached.has_value()) {
+                *outReport = *cached;
+                return true;
+            }
+        } catch (...) {
+        }
+        return false;
     }
 
     bool CoverageRuntimeService::GetActorCoverage(std::uint32_t actorFormID, ActorCoverageReport* outReport) noexcept {
