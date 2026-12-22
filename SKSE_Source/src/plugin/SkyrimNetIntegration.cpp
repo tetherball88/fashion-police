@@ -244,6 +244,8 @@ namespace FashionPolice {
             const bool hasFurTrim = (report.summaryFlags & kFlagHasFurTrim) != 0u;
             const bool hasHeavyFur = (report.summaryFlags & kFlagHasHeavyFurPelt) != 0u;
 
+            const bool isMale = Detail::IsMaleCoverageReport(report);
+            const auto& upperChest = report.zones[static_cast<std::size_t>(Zone::UpperChest)];
             const auto& cleavage = report.zones[static_cast<std::size_t>(Zone::Cleavage)];
             const auto& breasts = report.zones[static_cast<std::size_t>(Zone::Breasts)];
             const auto& midriff = report.zones[static_cast<std::size_t>(Zone::Midriff)];
@@ -254,8 +256,9 @@ namespace FashionPolice {
             const auto& buttocks = report.zones[static_cast<std::size_t>(Zone::Buttocks)];
             const auto& thighs = report.zones[static_cast<std::size_t>(Zone::Thighs)];
 
-            const float bareCleavage = GetZoneBareExposure(cleavage);
-            const float bareBreasts = GetZoneBareExposure(breasts);
+            const float bareUpperChest = GetZoneBareExposure(upperChest);
+            const float bareCleavage = isMale ? 0.0f : GetZoneBareExposure(cleavage);
+            const float bareBreasts = isMale ? 0.0f : GetZoneBareExposure(breasts);
             const float bareMidriff = GetZoneBareExposure(midriff);
             const float bareBack = std::max(GetZoneBareExposure(backUpper), GetZoneBareExposure(backLower));
             const float bareShoulders = GetZoneBareExposure(shoulders);
@@ -263,8 +266,8 @@ namespace FashionPolice {
             const float bareButtocks = GetZoneBareExposure(buttocks);
             const float bareThighs = GetZoneBareExposure(thighs);
 
-            const float transCleavage = GetZoneTransparency(cleavage);
-            const float transBreasts = GetZoneTransparency(breasts);
+            const float transCleavage = isMale ? 0.0f : GetZoneTransparency(cleavage);
+            const float transBreasts = isMale ? 0.0f : GetZoneTransparency(breasts);
             const float transMidriff = GetZoneTransparency(midriff);
             const float transBack = std::max(GetZoneTransparency(backUpper), GetZoneTransparency(backLower));
             const float transButtocks = GetZoneTransparency(buttocks);
@@ -292,6 +295,7 @@ namespace FashionPolice {
                 !isNaked && !transparentBreasts &&
                 ((report.summaryFlags & kFlagTransparentCleavage) != 0u) && transCleavage >= 0.25f;
 
+            const bool hasBareMaleChest = isMale && !isNaked && bareUpperChest >= 0.35f;
             const bool hasBareMidriff = !isNaked && bareMidriff >= 0.35f;
             const bool hasBareBack = !isNaked && bareBack >= 0.35f;
             const bool hasBareThighs = !isNaked && bareThighs >= 0.35f;
@@ -331,6 +335,9 @@ namespace FashionPolice {
             }
 
             std::vector<std::string_view> exposedAreas;
+            if (hasBareMaleChest) {
+                exposedAreas.push_back("chest");
+            }
             if (exposedCleavage) {
                 exposedAreas.push_back("cleavage");
             }

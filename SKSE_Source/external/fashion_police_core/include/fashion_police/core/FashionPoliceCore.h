@@ -208,6 +208,7 @@ namespace FashionPolice::Core {
         std::string bodyNifVfsPath;
         std::string handsNifVfsPath;
         std::string feetNifVfsPath;
+        bool isFemale = true;
     };
 
     struct ArmaCacheKey {
@@ -266,6 +267,7 @@ namespace FashionPolice::Core {
     struct ResolvedEquipmentSet {
         std::uint64_t equipmentSignature = 0;
         bool usedNakedTorsoFallback = false;
+        bool isFemale = true;
         std::vector<ResolvedPieceSpec> visiblePieces;
     };
 

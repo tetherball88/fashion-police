@@ -708,6 +708,7 @@ namespace FashionPolice {
             const Core::IVfsAssetReader& vfs,
             Core::RuntimeCoordinator& coordinator) {
             Core::BodyGridAssetPaths paths{};
+            paths.isFemale = snapshot.isFemale;
             const ExtractedSkinTorsoSnapshot* chosenTorso = nullptr;
 
             if (!snapshot.primaryBodyRawModel.empty()) {
@@ -772,6 +773,7 @@ namespace FashionPolice {
             .bodyNifVfsPath = normalizeWeightVariant(bodyRaw, '1'),
             .handsNifVfsPath = normalizeWeightVariant(handsRaw, '1'),
             .feetNifVfsPath = normalizeWeightVariant(feetRaw, '1'),
+            .isFemale = snapshot.isFemale,
         };
         Core::OpaqueBodyGridPtr grid = coordinator.FindCachedBodyGrid(guessedPaths);
         if (!grid) {

@@ -1,9 +1,8 @@
-{# Fashion Police - Real-time 3D clothing coverage, transparency, fit, footwear, and warmth #}
-{# Dynamic per-turn state: intentionally skipped in render_mode == "stable" to preserve prompt KV caching. #}
-{# Focuses strictly on attire/garments (body shape perception is handled separately by BodyLanguage). #}
+{%- if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "equipment" or render_mode == "short_inline" or render_mode == "interject_inline" -%}
+{# Fashion Police - Real-time 3D clothing coverage, transparency, fit, footwear, and warmth (skipped in "stable" for KV caching) #}
 {%- set _isFullAttire = render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "equipment" -%}
 {%- set _isInlineAttire = render_mode == "short_inline" or render_mode == "interject_inline" -%}
-{%- if (_isFullAttire or _isInlineAttire) and not decnpc(actorUUID).isVirtual -%}
+{%- if not decnpc(actorUUID).isVirtual -%}
     {%- set fp = fp_get_outfit_state(actorUUID) -%}
     {%- if isObject(fp) and fp.eligible -%}
         {%- if _isFullAttire -%}
@@ -49,7 +48,7 @@
                 {%- if _fpMixedCut -%}
                     {%- set _fpTopFit = fp.upperFit -%}
                     {%- if _fpTopFit == "tight" -%}
-                        {%- set _fpTopFit = "skin-tight" -%}
+                        {%- set _fpTopFit = "tightly fitted" -%}
                     {%- endif -%}
                     {%- if fp.material == "hard" -%}
                         {%- set _fpGarmentDesc = "rigid armor with a " + _fpTopFit + " top and a loose skirt" -%}
@@ -63,7 +62,7 @@
                 {%- else -%}
                     {%- set _fpFitWord = "" -%}
                     {%- if fp.fit == "tight" -%}
-                        {%- set _fpFitWord = "skin-tight " -%}
+                        {%- set _fpFitWord = "tightly fitted " -%}
                     {%- else if fp.fit == "fitted" -%}
                         {%- set _fpFitWord = "fitted " -%}
                     {%- else if fp.fit == "loose" -%}
@@ -181,8 +180,9 @@ Wearing skimpy, revealing attire.
             {%- else if fp.fit == "bulky" and fp.material == "hard" -%}
 Wearing bulky armor.
             {%- else if fp.fit == "tight" -%}
-Wearing skin-tight clothing.
+Wearing tightly fitted clothing.
             {%- endif -%}
         {%- endif -%}
     {%- endif -%}
+{%- endif -%}
 {%- endif -%}
