@@ -11,6 +11,7 @@ tag-push.bat
 /Addons/SurvivalIntegration/SKSE_Source/build
 /Addons/SurvivalIntegration/SKSE_Source/install
 /Addons/SurvivalIntegration/Build
+/Addons/AnimationIntegration/Build
 SKSE/Plugins/FashionPolice/cache/*.bin
 __pycache__/
 *.py[cod]

@@ -1,0 +1,85 @@
+{
+    "priority": 68505,
+    "conditions": [
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "850"
+                    },
+                    "Comparison": "==",
+                    "Numeric value": {
+                        "value": 2.0
+                    }
+                },
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "85C"
+                    }
+                },
+                {
+                    "condition": "AND",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "IsInFaction",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "800"
+                            }
+                        },
+                        {
+                            "condition": "FactionRank",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "800"
+                            },
+                            "Comparison": "<=",
+                            "Numeric value": {
+                                "value": 1.0
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "condition": "IsRace",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Race": {
+                "pluginName": "Skyrim.esm",
+                "formID": "67CD8"
+            }
+        },
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsWeaponDrawn",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsActorBase",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Actor base": {
+                "pluginName": "Skyrim.esm",
+                "formID": "7"
+            }
+        }
+    ]
+}

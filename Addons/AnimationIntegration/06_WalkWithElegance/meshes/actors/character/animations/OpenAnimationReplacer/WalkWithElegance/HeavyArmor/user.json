@@ -1,0 +1,53 @@
+{
+    "priority": 70050,
+    "conditions": [
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "850"
+                    },
+                    "Comparison": "==",
+                    "Numeric value": {
+                        "value": 3.0
+                    }
+                },
+                {
+                    "condition": "AND",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "FactionRank",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "857"
+                            },
+                            "Comparison": "==",
+                            "Numeric value": {
+                                "value": 1.0
+                            }
+                        },
+                        {
+                            "condition": "FactionRank",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "850"
+                            },
+                            "Comparison": ">=",
+                            "Numeric value": {
+                                "value": 1.0
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

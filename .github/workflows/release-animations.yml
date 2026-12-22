@@ -1,0 +1,126 @@
+name: Release Animation Integration FOMOD
+
+on:
+  push:
+    tags:
+      - 'animations-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'FOMOD version for manual artifact build (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-animations-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release-animations:
+    name: Validate & Package Animation Integration FOMOD
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -like 'animations-v*') {
+            $version = $env:GITHUB_REF_NAME.Substring('animations-v'.Length)
+            $isTag = 'true'
+          } else {
+            $version = '${{ inputs.version }}'.Trim()
+            if ([string]::IsNullOrWhiteSpace($version)) { $version = '1.0.0' }
+            $isTag = 'false'
+          }
+
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
+            throw "Invalid animation integration version '$version'. Expected tag format 'animations-vX.Y.Z' (optional -prerelease)."
+          }
+
+          $isPrerelease = if ($version -match '-') { 'true' } else { 'false' }
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "is_tag=$isTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "is_prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Resolved Animation Integration version: $version (is_tag=$isTag, prerelease=$isPrerelease)"
+
+      - name: Stamp FOMOD info.xml version
+        shell: pwsh
+        run: |
+          $version = '${{ steps.meta.outputs.version }}'
+          $infoPath = 'Addons/AnimationIntegration/fomod/info.xml'
+          [xml]$xml = Get-Content -LiteralPath $infoPath -Raw
+          $xml.fomod.Version = $version
+          $xml.Save((Resolve-Path $infoPath).Path)
+          Write-Host "Updated $infoPath Version -> $version"
+
+      - name: Validate OAR/DAR patches, FormIDs, and FOMOD XML
+        shell: pwsh
+        run: |
+          python Addons/AnimationIntegration/scripts/build_patches.py --validate-only
+
+      - name: Package Animation Integration FOMOD
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File "Addons/AnimationIntegration/scripts/package_fomod.ps1" -Version "${{ steps.meta.outputs.version }}"
+
+      - name: Verify ZIP integrity
+        shell: pwsh
+        run: |
+          python -c @"
+          import os, zipfile
+
+          root = r'Addons/AnimationIntegration'
+          version = '${{ steps.meta.outputs.version }}'
+          zip_path = os.path.join(root, f'Build/FashionPolice-AnimationIntegration-{version}.zip')
+          with zipfile.ZipFile(zip_path) as zf:
+              names = set(zf.namelist())
+              assert 'fomod/ModuleConfig.xml' in names
+              assert 'fomod/info.xml' in names
+              assert '13_CondiExp/TT_FashionPolice_CondiExp_Patch.esp' in names
+              assert not any(n.lower().endswith('.hkx') for n in names)
+          print(f'Verified FOMOD release archive: {zip_path} ({len(names)} entries)')
+          "@
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $version = '${{ steps.meta.outputs.version }}'
+          $zipPath = "Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-$version.zip"
+          $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  FashionPolice-AnimationIntegration-$version.zip" | Out-File -FilePath "$zipPath.sha256" -Encoding ascii
+          Get-Content "$zipPath.sha256"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}
+          path: |
+            Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip
+            Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip.sha256
+
+      - name: Publish GitHub Release (animations-v* tags only)
+        if: steps.meta.outputs.is_tag == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Fashion Police — Animation Integration v${{ steps.meta.outputs.version }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          body: |
+            Optional plug-and-play FOMOD add-on for **Fashion Police** (requires `TT_FashionPolice.esp` with `FP_SkirtFaction` & `FP_Cut_Skirt`).
+
+            ### Included Integrations (Zero `.hkx` Files, Zero Extra DLLs)
+            - **Modesty OAR Overrides:** Dynamic Feminine Female Modesty Animations (`KP_nudePC` / `KP_nudeNPC` — Standard / Strict / Explicit), EVG Conditional Idles, and EVG Conditionals Extended (24 submods).
+            - **Armor, Dresses, Heels, Sitting & Weather OAR Overrides:** Conditional Armor Type Animations (CATA), Modern Female Sitting Overhaul (`SDB MFSAO`, 32 submods), Walk With Elegance, Regnante Dress Variants, EVG Cold Warmth Gate, Dynamic Female Weather Idles (`SDB DFWI`), and Take a Seat.
+            - **Legacy DAR High-Heel Packs:** Conditional HH Walk, Sitting, and Idles (replaces `CondHHW.esp` + KID).
+            - **Optional Facial Expressions ESL:** `TT_FashionPolice_CondiExp_Patch.esp` for Conditional Expressions.
+          files: |
+            Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip
+            Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip.sha256

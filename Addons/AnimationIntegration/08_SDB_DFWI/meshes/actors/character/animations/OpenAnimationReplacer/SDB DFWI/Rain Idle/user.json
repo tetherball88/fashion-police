@@ -1,0 +1,95 @@
+{
+    "priority": 7000005,
+    "replacementAnimDatas": [
+        {
+            "projectName": "DefaultFemale",
+            "path": "data\\meshes\\actors\\character\\animations\\OpenAnimationReplacer\\SDB DFWI\\Rain Idle\\female\\_variants_mt_idle",
+            "variantMode": 1,
+            "variantStateScope": 1,
+            "blendBetweenVariants": true,
+            "resetRandomOnLoopOrEcho": true,
+            "sharePlayedHistory": false,
+            "variants": [
+                {
+                    "filename": "Rain_Idle1_Short.hkx"
+                },
+                {
+                    "filename": "Rain_Idle2_Long.hkx",
+                    "playOnce": true
+                }
+            ]
+        }
+    ],
+    "overrideAnimationsFolder": "Rain Idle",
+    "interruptible": true,
+    "conditions": [
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsInInterior",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsWornInSlotHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Slot": {
+                "value": 9.0
+            },
+            "Keyword": {
+                "editorID": "ArmorShield"
+            }
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "CurrentWeatherHasFlag",
+            "requiredVersion": "1.2.0.0",
+            "Flag": {
+                "value": 2.0
+            }
+        },
+        {
+            "condition": "IsWornHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "negated": true,
+            "Keyword": {
+                "editorID": "Mask"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Keyword": {
+                "editorID": "ElderNPC"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Keyword": {
+                "editorID": "PlayerKeyword"
+            }
+        },
+        {
+            "condition": "IsWornHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "Keyword": {
+                "form": {
+                    "pluginName": "TT_FashionPolice.esp",
+                    "formID": "810"
+                }
+            },
+            "negated": true
+        }
+    ]
+}

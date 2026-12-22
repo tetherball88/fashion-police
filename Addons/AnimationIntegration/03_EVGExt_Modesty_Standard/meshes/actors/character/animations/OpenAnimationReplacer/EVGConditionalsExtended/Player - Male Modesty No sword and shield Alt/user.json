@@ -1,0 +1,205 @@
+{
+    "priority": 6002504,
+    "conditions": [
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Conditions": [
+                {
+                    "condition": "AND",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "LocationHasKeyword",
+                            "requiredVersion": "2.0.0.0",
+                            "Keyword": {
+                                "editorID": "LocTypeHouse"
+                            }
+                        },
+                        {
+                            "condition": "CompareValues",
+                            "requiredVersion": "1.0.0.0",
+                            "Value A": {
+                                "form": {
+                                    "pluginName": "EVGConditionalIdles.esp",
+                                    "formID": "80D"
+                                }
+                            },
+                            "Comparison": "==",
+                            "Value B": {
+                                "value": 1.0
+                            }
+                        }
+                    ]
+                },
+                {
+                    "condition": "AND",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "LocationHasKeyword",
+                            "requiredVersion": "2.0.0.0",
+                            "Keyword": {
+                                "editorID": "LocTypePlayerHouse"
+                            }
+                        },
+                        {
+                            "condition": "CompareValues",
+                            "requiredVersion": "1.0.0.0",
+                            "Value A": {
+                                "form": {
+                                    "pluginName": "EVGConditionalIdles.esp",
+                                    "formID": "80D"
+                                }
+                            },
+                            "Comparison": "==",
+                            "Value B": {
+                                "value": 1.0
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    }
+                },
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    },
+                    "Comparison": "<=",
+                    "Numeric value": {
+                        "value": 1.0
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Conditions": [
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "Realm of Lorkhan - Custom Alternate Start - Choose your own adventure.esp",
+                        "formID": "1A5C6"
+                    }
+                },
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "Skyrim.esm",
+                        "formID": "21594"
+                    }
+                },
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "Skyrim Unbound.esp",
+                        "formID": "19BAD4"
+                    }
+                },
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "AlternatePerspective.esp",
+                        "formID": "2C1D00"
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "IsActorBase",
+            "requiredVersion": "1.0.0.0",
+            "Actor base": {
+                "pluginName": "Skyrim.esm",
+                "formID": "7"
+            }
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "CompareValues",
+            "requiredVersion": "1.0.0.0",
+            "Value A": {
+                "form": {
+                    "pluginName": "EVGConditionalIdles.esp",
+                    "formID": "D66"
+                }
+            },
+            "Comparison": "==",
+            "Value B": {
+                "value": 1.0
+            }
+        },
+        {
+            "condition": "IsEquippedType",
+            "requiredVersion": "1.0.0.0",
+            "Type": {
+                "value": 11.0
+            },
+            "Left hand": true
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Conditions": [
+                {
+                    "condition": "IsEquippedType",
+                    "requiredVersion": "1.0.0.0",
+                    "Type": {
+                        "value": 1.0
+                    },
+                    "Left hand": false
+                },
+                {
+                    "condition": "IsEquippedType",
+                    "requiredVersion": "1.0.0.0",
+                    "Type": {
+                        "value": 2.0
+                    },
+                    "Left hand": false
+                },
+                {
+                    "condition": "IsEquippedType",
+                    "requiredVersion": "1.0.0.0",
+                    "Type": {
+                        "value": 3.0
+                    },
+                    "Left hand": false
+                },
+                {
+                    "condition": "IsEquippedType",
+                    "requiredVersion": "1.0.0.0",
+                    "Type": {
+                        "value": 4.0
+                    },
+                    "Left hand": false
+                }
+            ]
+        }
+    ]
+}

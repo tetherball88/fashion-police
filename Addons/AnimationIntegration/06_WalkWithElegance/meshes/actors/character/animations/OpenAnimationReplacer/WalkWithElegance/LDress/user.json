@@ -1,0 +1,14 @@
+{
+    "priority": 70600,
+    "keepRandomResultsOnLoop": true,
+    "conditions": [
+        {
+            "condition": "IsInFaction",
+            "requiredVersion": "1.0.0.0",
+            "Faction": {
+                "pluginName": "TT_FashionPolice.esp",
+                "formID": "85C"
+            }
+        }
+    ]
+}

@@ -1,0 +1,334 @@
+{
+    "priority": 9890000,
+    "overrideAnimationsFolder": "1 Dress Movement All",
+    "interruptible": true,
+    "conditions": [
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "85C"
+                    }
+                },
+                {
+                    "condition": "IsWornInSlotHasKeyword",
+                    "requiredVersion": "1.0.0.0",
+                    "Slot": {
+                        "value": 2.0
+                    },
+                    "Keyword": {
+                        "editorID": "BallGown"
+                    }
+                },
+                {
+                    "condition": "IsWornInSlotHasKeyword",
+                    "requiredVersion": "1.0.0.0",
+                    "Slot": {
+                        "value": 2.0
+                    },
+                    "Keyword": {
+                        "editorID": "DressShortSMP"
+                    }
+                },
+                {
+                    "condition": "IsWornInSlotHasKeyword",
+                    "requiredVersion": "1.0.0.0",
+                    "Slot": {
+                        "value": 2.0
+                    },
+                    "Keyword": {
+                        "editorID": "DressLongSMP"
+                    }
+                },
+                {
+                    "condition": "IsWornInSlotHasKeyword",
+                    "requiredVersion": "1.0.0.0",
+                    "Slot": {
+                        "value": 2.0
+                    },
+                    "Keyword": {
+                        "editorID": "SkirtPharaoh"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "F9E"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "FD5"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "FD9"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "FDD"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "F9D"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "FD4"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "FD8"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Cloud]LayeredGowns.esp",
+                        "formID": "FDC"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "Berta Gown.esp",
+                        "formID": "D7D"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "Berta Gown.esp",
+                        "formID": "D7F"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "Berta Gown.esp",
+                        "formID": "D81"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "Berta Gown.esp",
+                        "formID": "D83"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "Berta Gown.esp",
+                        "formID": "D85"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "Berta Gown.esp",
+                        "formID": "D87"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "Rustic clothes SMP.esp",
+                        "formID": "800"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "BacksteppoFrenchMaid SMP.esp",
+                        "formID": "D69"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "YharnamDress.esp",
+                        "formID": "801"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "YharnamDress.esp",
+                        "formID": "803"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "YharnamDress.esp",
+                        "formID": "805"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "YharnamDress.esp",
+                        "formID": "807"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "YharnamDress.esp",
+                        "formID": "D63"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "YharnamDress.esp",
+                        "formID": "D69"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "YharnamDress.esp",
+                        "formID": "D6B"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Witchy]dress.esp",
+                        "formID": "D63"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Witchy]dress.esp",
+                        "formID": "D65"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[NINI] Bless EC 0024.esp",
+                        "formID": "80E"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[NINI] Bless EC 0024.esp",
+                        "formID": "813"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[NINI] Black Hyacinth.esp",
+                        "formID": "808"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[NINI] Black Hyacinth.esp",
+                        "formID": "809"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Zynx][Anano] Osare Gothic Lolita.esp",
+                        "formID": "D9A"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Zynx][Anano] Osare Gothic Lolita.esp",
+                        "formID": "DA8"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Zynx][Anano] Osare Gothic Lolita.esp",
+                        "formID": "809"
+                    }
+                },
+                {
+                    "condition": "IsWorn",
+                    "requiredVersion": "1.0.0.0",
+                    "Form": {
+                        "pluginName": "[Zynx][Anano] Osare Gothic Lolita.esp",
+                        "formID": "817"
+                    }
+                }
+            ]
+        }
+    ]
+}

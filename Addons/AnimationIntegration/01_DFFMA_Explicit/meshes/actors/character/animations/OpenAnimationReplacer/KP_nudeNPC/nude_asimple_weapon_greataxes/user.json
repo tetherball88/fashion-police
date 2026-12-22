@@ -1,0 +1,117 @@
+{
+    "priority": 2123102004,
+    "requiredBehaviorProjectName": "DefaultFemale",
+    "replaceOnLoop": false,
+    "conditions": [
+        {
+            "condition": "PRESET",
+            "requiredVersion": "2.2.0.0",
+            "Preset": "Modesty NPC Detection settings"
+        },
+        {
+            "condition": "PRESET",
+            "requiredVersion": "2.2.0.0",
+            "Preset": "Modesty NPC Master settings"
+        },
+        {
+            "condition": "PRESET",
+            "requiredVersion": "2.2.0.0",
+            "Preset": "Modesty NPC User settings"
+        },
+        {
+            "condition": "PRESET",
+            "requiredVersion": "2.2.0.0",
+            "Preset": "Modesty NPC Weapon and Magic settings"
+        },
+        {
+            "condition": "IsEquippedType",
+            "requiredVersion": "1.0.0.0",
+            "Type": {
+                "value": 6.0
+            },
+            "Left hand": true
+        },
+        {
+            "condition": "IsWeaponDrawn",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "IsInFaction",
+            "requiredVersion": "1.0.0.0",
+            "Faction": {
+                "pluginName": "TT_FashionPolice.esp",
+                "formID": "800"
+            }
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    },
+                    "Comparison": "==",
+                    "Numeric value": {
+                        "value": 0.0
+                    }
+                },
+                {
+                    "condition": "OR",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "FactionRank",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "800"
+                            },
+                            "Comparison": "==",
+                            "Numeric value": {
+                                "value": 0.0
+                            }
+                        },
+                        {
+                            "condition": "IsInFaction",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "804"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "condition": "OR",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "FactionRank",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "800"
+                            },
+                            "Comparison": "==",
+                            "Numeric value": {
+                                "value": 0.0
+                            }
+                        },
+                        {
+                            "condition": "IsInFaction",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "805"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,113 @@
+{
+    "priority": 810096,
+    "overrideAnimationsFolder": "a2MISC_Chairs_LA",
+    "interruptible": true,
+    "keepRandomResultsOnLoop": true,
+    "shareRandomResults": true,
+    "conditions": [
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Keyword": {
+                "editorID": "ElderNPC"
+            }
+        },
+        {
+            "condition": "CurrentFurnitureHasKeyword",
+            "requiredVersion": "1.1.0.0",
+            "negated": true,
+            "Keyword": {
+                "editorID": "BenchTypeAll"
+            },
+            "Base": true
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    }
+                },
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "850"
+                    }
+                },
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "850"
+                    },
+                    "Comparison": "<=",
+                    "Numeric value": {
+                        "value": 1.0
+                    }
+                },
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "857"
+                    },
+                    "Comparison": "==",
+                    "Numeric value": {
+                        "value": 1.0
+                    },
+                    "negated": true
+                }
+            ]
+        },
+        {
+            "condition": "FactionRank",
+            "requiredVersion": "1.0.0.0",
+            "Faction": {
+                "pluginName": "TT_FashionPolice.esp",
+                "formID": "858"
+            },
+            "Comparison": "==",
+            "Numeric value": {
+                "value": 2.0
+            },
+            "negated": true
+        },
+        {
+            "condition": "HasSpell",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "negated": true,
+            "Spell": {
+                "pluginName": "HighHeelsCondition.esp",
+                "formID": "802"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Keyword": {
+                "editorID": "PlayerKeyword"
+            }
+        }
+    ]
+}

@@ -1,0 +1,137 @@
+{
+    "priority": 68506,
+    "conditions": [
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "OR",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "FactionRank",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "850"
+                            },
+                            "Comparison": "==",
+                            "Numeric value": {
+                                "value": 2.0
+                            }
+                        },
+                        {
+                            "condition": "IsInFaction",
+                            "requiredVersion": "1.0.0.0",
+                            "Faction": {
+                                "pluginName": "TT_FashionPolice.esp",
+                                "formID": "85C"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "857"
+                    },
+                    "Comparison": "==",
+                    "Numeric value": {
+                        "value": 1.0
+                    },
+                    "negated": true
+                }
+            ]
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "actorValue": 18,
+                        "actorValueType": "Value"
+                    },
+                    "Comparison": ">=",
+                    "Value B": {
+                        "value": 65.0
+                    }
+                },
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "actorValue": 19,
+                        "actorValueType": "Value"
+                    },
+                    "Comparison": ">=",
+                    "Value B": {
+                        "value": 65.0
+                    }
+                },
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "actorValue": 20,
+                        "actorValueType": "Value"
+                    },
+                    "Comparison": ">=",
+                    "Value B": {
+                        "value": 65.0
+                    }
+                },
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "actorValue": 21,
+                        "actorValueType": "Value"
+                    },
+                    "Comparison": ">=",
+                    "Value B": {
+                        "value": 65.0
+                    }
+                },
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "actorValue": 22,
+                        "actorValueType": "Value"
+                    },
+                    "Comparison": ">=",
+                    "Value B": {
+                        "value": 65.0
+                    }
+                },
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "actorValue": 25,
+                        "actorValueType": "Value"
+                    },
+                    "Comparison": ">=",
+                    "Value B": {
+                        "value": 300.0
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "IsActorBase",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Actor base": {
+                "pluginName": "Skyrim.esm",
+                "formID": "7"
+            }
+        }
+    ]
+}

@@ -1,0 +1,125 @@
+{
+    "priority": 7000006,
+    "overrideAnimationsFolder": "Ash Idle",
+    "interruptible": true,
+    "conditions": [
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsInInterior",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsWornInSlotHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Slot": {
+                "value": 9.0
+            },
+            "Keyword": {
+                "editorID": "ArmorShield"
+            }
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "OR",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "CurrentWeather",
+                            "requiredVersion": "1.0.0.0",
+                            "Weather": {
+                                "pluginName": "Dragonborn.esm",
+                                "formID": "32336"
+                            }
+                        },
+                        {
+                            "condition": "CurrentWeather",
+                            "requiredVersion": "1.0.0.0",
+                            "Weather": {
+                                "pluginName": "Dragonborn.esm",
+                                "formID": "18471"
+                            }
+                        },
+                        {
+                            "condition": "CurrentWeather",
+                            "requiredVersion": "1.0.0.0",
+                            "Weather": {
+                                "pluginName": "Dragonborn.esm",
+                                "formID": "1D760"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "condition": "IsWornInSlotHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Slot": {
+                "value": 0.0
+            },
+            "Keyword": {
+                "editorID": "Armorheavy"
+            }
+        },
+        {
+            "condition": "IsWornInSlotHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Slot": {
+                "value": 0.0
+            },
+            "Keyword": {
+                "editorID": "ArmorLight"
+            }
+        },
+        {
+            "condition": "IsWornHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Keyword": {
+                "editorID": "Mask"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Keyword": {
+                "editorID": "ElderNPC"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Keyword": {
+                "editorID": "PlayerKeyword"
+            }
+        },
+        {
+            "condition": "IsWornHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "Keyword": {
+                "form": {
+                    "pluginName": "TT_FashionPolice.esp",
+                    "formID": "810"
+                }
+            },
+            "negated": true
+        }
+    ]
+}

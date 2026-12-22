@@ -1,0 +1,194 @@
+{
+    "priority": 6002508,
+    "conditions": [
+        {
+            "condition": "CompareValues",
+            "requiredVersion": "1.0.0.0",
+            "Value A": {
+                "actorValue": 26,
+                "actorValueType": "Percentage"
+            },
+            "Comparison": "<",
+            "Value B": {
+                "form": {
+                    "pluginName": "EVGConditionalIdles.esp",
+                    "formID": "805"
+                }
+            }
+        },
+        {
+            "condition": "IsActorBase",
+            "requiredVersion": "1.0.0.0",
+            "Actor base": {
+                "pluginName": "Skyrim.esm",
+                "formID": "7"
+            }
+        },
+        {
+            "condition": "CompareValues",
+            "requiredVersion": "1.0.0.0",
+            "Value A": {
+                "form": {
+                    "pluginName": "EVGConditionalIdles.esp",
+                    "formID": "D68"
+                }
+            },
+            "Comparison": "==",
+            "Value B": {
+                "value": 1.0
+            }
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Conditions": [
+                {
+                    "condition": "AND",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "LocationHasKeyword",
+                            "requiredVersion": "2.0.0.0",
+                            "Keyword": {
+                                "editorID": "LocTypeHouse"
+                            }
+                        },
+                        {
+                            "condition": "CompareValues",
+                            "requiredVersion": "1.0.0.0",
+                            "Value A": {
+                                "form": {
+                                    "pluginName": "EVGConditionalIdles.esp",
+                                    "formID": "80D"
+                                }
+                            },
+                            "Comparison": "==",
+                            "Value B": {
+                                "value": 1.0
+                            }
+                        }
+                    ]
+                },
+                {
+                    "condition": "AND",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "LocationHasKeyword",
+                            "requiredVersion": "2.0.0.0",
+                            "Keyword": {
+                                "editorID": "LocTypePlayerHouse"
+                            }
+                        },
+                        {
+                            "condition": "CompareValues",
+                            "requiredVersion": "1.0.0.0",
+                            "Value A": {
+                                "form": {
+                                    "pluginName": "EVGConditionalIdles.esp",
+                                    "formID": "80D"
+                                }
+                            },
+                            "Comparison": "==",
+                            "Value B": {
+                                "value": 1.0
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    }
+                },
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    },
+                    "Comparison": "<=",
+                    "Numeric value": {
+                        "value": 2.0
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Conditions": [
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "Realm of Lorkhan - Custom Alternate Start - Choose your own adventure.esp",
+                        "formID": "1A5C6"
+                    }
+                },
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "Skyrim.esm",
+                        "formID": "21594"
+                    }
+                },
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "Skyrim Unbound.esp",
+                        "formID": "19BAD4"
+                    }
+                },
+                {
+                    "condition": "IsParentCell",
+                    "requiredVersion": "1.0.0.0",
+                    "Cell": {
+                        "pluginName": "AlternatePerspective.esp",
+                        "formID": "2C1D00"
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "IsActorBase",
+            "requiredVersion": "1.0.0.0",
+            "Actor base": {
+                "pluginName": "Skyrim.esm",
+                "formID": "7"
+            }
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "CompareValues",
+            "requiredVersion": "1.0.0.0",
+            "Value A": {
+                "form": {
+                    "pluginName": "EVGConditionalIdles.esp",
+                    "formID": "D67"
+                }
+            },
+            "Comparison": "==",
+            "Value B": {
+                "value": 1.0
+            }
+        }
+    ]
+}

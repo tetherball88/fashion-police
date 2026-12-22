@@ -1,0 +1,302 @@
+{
+    "priority": 7000003,
+    "overrideAnimationsFolder": "Snow Idle Plus Lantern",
+    "interruptible": true,
+    "conditions": [
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsInInterior",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "CurrentWeather",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Weather": {
+                "pluginName": "Dragonborn.esm",
+                "formID": "32336"
+            }
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "HasMagicEffect",
+                    "requiredVersion": "1.0.0.0",
+                    "negated": true,
+                    "Magic effect": {
+                        "pluginName": "SunHelmSurvival.esp",
+                        "formID": "6ED2F2"
+                    },
+                    "Active effects only": false
+                },
+                {
+                    "condition": "OR",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "CurrentWeatherHasFlag",
+                            "requiredVersion": "1.2.0.0",
+                            "Flag": {
+                                "value": 3.0
+                            }
+                        },
+                        {
+                            "condition": "HasMagicEffect",
+                            "requiredVersion": "1.0.0.0",
+                            "Magic effect": {
+                                "pluginName": "SunHelmSurvival.esp",
+                                "formID": "6ED2F4"
+                            },
+                            "Active effects only": false
+                        },
+                        {
+                            "condition": "HasMagicEffect",
+                            "requiredVersion": "1.0.0.0",
+                            "Magic effect": {
+                                "pluginName": "SunHelmSurvival.esp",
+                                "formID": "6ED2F5"
+                            },
+                            "Active effects only": false
+                        },
+                        {
+                            "condition": "HasMagicEffect",
+                            "requiredVersion": "1.0.0.0",
+                            "Magic effect": {
+                                "pluginName": "SunHelmSurvival.esp",
+                                "formID": "6ED2F6"
+                            },
+                            "Active effects only": false
+                        },
+                        {
+                            "condition": "HasMagicEffect",
+                            "requiredVersion": "1.0.0.0",
+                            "Magic effect": {
+                                "pluginName": "SunHelmSurvival.esp",
+                                "formID": "6ED2F7"
+                            },
+                            "Active effects only": false
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "IsWornInSlotHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Slot": {
+                "value": 9.0
+            },
+            "Keyword": {
+                "editorID": "ArmorShield"
+            }
+        },
+        {
+            "condition": "IsWornHasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "negated": true,
+            "Keyword": {
+                "editorID": "Mask"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Keyword": {
+                "editorID": "ElderNPC"
+            }
+        },
+        {
+            "condition": "IsEquippedType",
+            "requiredVersion": "1.0.0.0",
+            "Type": {
+                "value": 18.0
+            },
+            "Left hand": true
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "OR",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Simple Wearable - Remastered.esp",
+                                "formID": "908"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Simple Wearable - Remastered.esp",
+                                "formID": "907"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Simple Wearable - Remastered.esp",
+                                "formID": "906"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Simple Wearable - Legacy.esp",
+                                "formID": "900"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Simple Wearable - Legacy.esp",
+                                "formID": "901"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Simple Wearable - Legacy.esp",
+                                "formID": "902"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Elden.esp",
+                                "formID": "90E"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Elden.esp",
+                                "formID": "90F"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Elden.esp",
+                                "formID": "910"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Elden.esp",
+                                "formID": "911"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Elden.esp",
+                                "formID": "912"
+                            },
+                            "Left hand": true
+                        },
+                        {
+                            "condition": "IsEquipped",
+                            "requiredVersion": "1.0.0.0",
+                            "Form": {
+                                "pluginName": "Handheld Lanterns - Elden.esp",
+                                "formID": "913"
+                            },
+                            "Left hand": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Keyword": {
+                "editorID": "PlayerKeyword"
+            }
+        },
+        {
+            "condition": "IsParentCell",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Cell": {
+                "pluginName": "Ulvenwald.esp",
+                "formID": "9680"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Keyword": {
+                "editorID": "Vampire"
+            }
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    }
+                },
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "85B"
+                    },
+                    "Comparison": "<",
+                    "Numeric value": {
+                        "value": 55.0
+                    }
+                }
+            ]
+        }
+    ]
+}

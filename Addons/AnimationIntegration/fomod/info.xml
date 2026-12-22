@@ -1,0 +1,6 @@
+<fomod>
+    <Name>Fashion Police - Animation Integration</Name>
+    <Author>tetherball88</Author>
+    <Version>1.0.0</Version>
+    <Description>Plug-and-play Open Animation Replacer (OAR) user.json overrides, legacy DAR condition overrides, and an optional Conditional Expressions ESL patch powered by Fashion Police's real-time 3D outfit analysis. Zero .hkx animations redistributed, zero extra SKSE DLLs, and zero KID patches required.</Description>
+</fomod>

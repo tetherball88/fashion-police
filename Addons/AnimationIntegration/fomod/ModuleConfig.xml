@@ -1,0 +1,535 @@
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+    <moduleName>Fashion Police - Animation Integration</moduleName>
+
+    <installSteps order="Explicit">
+
+        <installStep name="Modesty &amp; Exposure Animations">
+            <optionalFileGroups order="Explicit">
+
+                <group name="Dynamic Feminine Female Modesty Animations (KP_nudePC / KP_nudeNPC)" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="None (Not Installed / Skip)">
+                            <description>Skip patching Dynamic Feminine Female Modesty Animations.</description>
+                            <files />
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Recommended" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="Or">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\KP_nudePC\config.json" state="Active" />
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\KP_nudeNPC\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Optional" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Standard (Recommended — Exposed/Sheer Intimates &amp; Visible Underwear)">
+                            <description>Replaces A.N.D., Modesty_Keyword.esp, and raw slot checks across all PC/NPC modular, simple, and GS Hover submods. Triggers top/bottom/both cover-ups on bare nipples/genitals, &gt;=45% bare breasts/buttocks, &gt;=30% sheer nipples/genitals, or visible bra/panties. Preserves all upstream presets, weapon/shield/sneak rules, and animation variants.</description>
+                            <files>
+                                <folder source="01_DFFMA_Standard" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="Or">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\KP_nudePC\config.json" state="Active" />
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\KP_nudeNPC\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Strict (Also Triggers on Revealing Cutouts &amp; Light Sheer Cloth)">
+                            <description>More conservative modesty threshold: triggers top/bottom/both cover-ups at &gt;=25% bare breasts/buttocks, &gt;=15% sheer nipples/genitals, &gt;=25% sheer breasts/buttocks, or visible underwear.</description>
+                            <files>
+                                <folder source="01_DFFMA_Strict" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Explicit Only (Naked, Bare Nipples, or Bare Genitals)">
+                            <description>Only triggers modesty cover-up animations when completely unclothed (FP_ModestyFaction == 0), nipples are physically bare, or genitals are physically bare. Skimpy bikinis and sheer clothing do not trigger cover-ups.</description>
+                            <files>
+                                <folder source="01_DFFMA_Explicit" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+                <group name="EVG Conditional Idles — Modesty" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="None (Not Installed / Skip)">
+                            <description>Skip patching EVG Conditional Idles modesty submods.</description>
+                            <files />
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Recommended" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="EVGConditionalIdles.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Optional" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Standard (Naked &amp; Explicit Exposure — FP_ModestyFaction &lt;= 1)">
+                            <description>Replaces EVG Conditional Idles' ArmorCuirass/ClothingBody check on Player &amp; NPC Male/Female Modesty submods with Fashion Police (Naked or Slutty/explicitly uncovered), preserving all EVG MCM toggles and home-cell exemptions.</description>
+                            <files>
+                                <folder source="02_EVGCI_Modesty_Standard" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="EVGConditionalIdles.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Strict (Also Triggers on Skimpy / Sheer / Visible Underwear — FP_ModestyFaction &lt;= 2)">
+                            <description>Triggers EVG Conditional Idles modesty animations for Naked, Slutty, and Skimpy outfits (including visible underwear and sheer intimates).</description>
+                            <files>
+                                <folder source="02_EVGCI_Modesty_Strict" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+                <group name="EVG Conditionals Extended — Modesty (24 Submods)" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="None (Not Installed / Skip)">
+                            <description>Skip patching EVG Conditionals Extended modesty submods.</description>
+                            <files />
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Recommended" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\EVGConditionalsExtended\NPC - Female Modesty and stamina\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Optional" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Standard (Naked &amp; Explicit Exposure — FP_ModestyFaction &lt;= 1)">
+                            <description>Patches all 24 Male/Female Player/NPC modesty submods in EVG Conditionals Extended to use Fashion Police instead of ArmorCuirass/ClothingBody.</description>
+                            <files>
+                                <folder source="03_EVGExt_Modesty_Standard" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\EVGConditionalsExtended\NPC - Female Modesty and stamina\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Strict (Also Triggers on Skimpy — FP_ModestyFaction &lt;= 2)">
+                            <description>Patches all 24 EVG Conditionals Extended modesty submods to trigger on Naked, Slutty, and Skimpy outfits.</description>
+                            <files>
+                                <folder source="03_EVGExt_Modesty_Strict" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+            </optionalFileGroups>
+        </installStep>
+
+        <installStep name="Armor, Dresses, Heels, Sitting &amp; Weather (OAR)">
+            <optionalFileGroups order="Explicit">
+
+                <group name="OAR Animation Patches (Auto-Detected)" type="SelectAny">
+                    <plugins order="Explicit">
+                        <plugin name="Conditional Armor Type Animations (CATA)">
+                            <description>Replaces CATA's Slot-32 ArmorHeavy/ArmorLight/ClothingBody keyword checks with true 3D silhouette and material analysis (FP_OutfitFitFaction, FP_OutfitMaterialFaction, FP_SkirtFaction). Skimpy 'Heavy Armor' bikinis no longer trigger bulky plate strides, while bulky fur coats do.</description>
+                            <files>
+                                <folder source="04_CATA" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\CATA\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Modern Female Sitting Overhaul (SDB MFSAO — All 32 Submods)">
+                            <description>Replaces KID 'HighHeel' / HighHeelsCondition.esp and ArmorHeavy/ArmorLight checks across all 32 chair, bench, barstool, throne, and stool sitting submods with Fashion Police 3D High Heels (FP_FootwearFaction == 2) and 3D outfit bulk/fit.</description>
+                            <files>
+                                <folder source="05_SDB_MFSAO" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\SDB MFSAO\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Walk With Elegance (OAR)">
+                            <description>Replaces ArmorFrameWork.esm keyword checks on Heels, LDress (F/M), HeavyArmor (F/M), and LightArmor (F/M) with Fashion Police's FP_FootwearFaction, FP_SkirtFaction, and FP_OutfitFitFaction. Fantasy race folders (Claws, Cyborg, Fins, Fly, Hooves) are left untouched.</description>
+                            <files>
+                                <folder source="06_WalkWithElegance" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\WalkWithElegance\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Regnante Animations — Dress Variants (SDB Regnante Dress)">
+                            <description>Adds FP_SkirtFaction (0x00085C) to '1 Dress Movement All' so dress locomotion automatically triggers on every skirt, dress, gown, and robe in Skyrim—not just the 37 hardcoded dress keywords.</description>
+                            <files>
+                                <folder source="07_SDB_Regnante_Dress" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\SDB Regnante Dress\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="EVG Conditional Idles — Cold Shivering Warmth Gate">
+                            <description>Optional animation-only warmth gate for EVGCI Player/NPC Cold submods: prevents characters wearing well-insulated winter outfits (FP_WarmthFaction &gt;= 55) from shivering in snow.</description>
+                            <files>
+                                <folder source="02b_EVGCI_Cold" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="EVGConditionalIdles.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Dynamic Female Weather Idles (SDB DFWI)">
+                            <description>Gates Snow Idles on FP_WarmthFaction &lt; 55 (warm winter coats stop shivering) and skips Rain/Ash face-shielding when wearing enclosed cranial headwear (FP_Part_Head).</description>
+                            <files>
+                                <folder source="08_SDB_DFWI" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\SDB DFWI\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Take a Seat — Skirt &amp; Bulky Armor Clipping Guard">
+                            <description>Prevents cross-legged ground/ledge sitting animations (Sitting Animation 1-7) from firing while wearing enclosing skirts/dresses (FP_SkirtFaction) or bulky plate armor (FP_OutfitFitFaction == 3). Greybeard meditation (8) is left untouched.</description>
+                            <files>
+                                <folder source="09_TakeASeat" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\OpenAnimationReplacer\Take a Seat\config.json" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+            </optionalFileGroups>
+        </installStep>
+
+        <installStep name="Legacy DAR High-Heel Packs &amp; Facial Expressions">
+            <optionalFileGroups order="Explicit">
+
+                <group name="Conditional HH Walk (DAR — Replaces CondHHW.esp &amp; KID)" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="None (Not Installed / Skip)">
+                            <description>Skip patching Conditional HH Walk.</description>
+                            <files />
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Recommended" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68599\_conditions.txt" state="Active" />
+                                            </dependencies>
+                                            <type name="Optional" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Standard (Ver A / Ver B)">
+                            <description>Replaces CondHHW.esp|0x800 in DAR folder 68599 with Fashion Police's automatic 3D FP_Part_Heels keyword (TT_FashionPolice.esp|0x828). You can safely disable CondHHW.esp and ConditionalHHWalk_KID.ini.</description>
+                            <files>
+                                <folder source="10_CondHH_Walk_Standard" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68599\_conditions.txt" state="Active" />
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68598\_conditions.txt" state="Missing" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Mixed (Ver Mixed — Folders 68598 &amp; 68599)">
+                            <description>Replaces CondHHW.esp|0x800 in DAR folders 68598 and 68599 with FP_Part_Heels (TT_FashionPolice.esp|0x828).</description>
+                            <files>
+                                <folder source="10b_CondHH_Walk_Mixed" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68598\_conditions.txt" state="Active" />
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68599\_conditions.txt" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+                <group name="Conditional HH Sitting (DAR — Replaces CondHHW.esp &amp; KID)" type="SelectAny">
+                    <plugins order="Explicit">
+                        <plugin name="Conditional HH Sitting (Folders 16191635-16191637)">
+                            <description>Replaces CondHHW.esp|0x800 with FP_Part_Heels (TT_FashionPolice.esp|0x828). You can safely disable CondHHW.esp and ConditionalHHWalk_KID.ini.</description>
+                            <files>
+                                <folder source="11_CondHH_Sitting" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\16191635\_conditions.txt" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+                <group name="Conditional HH Idles (DAR — Replaces CondHHW.esp &amp; KID)" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="None (Not Installed / Skip)">
+                            <description>Skip patching Conditional HH Idles.</description>
+                            <files />
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Recommended" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="Or">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68600\_conditions.txt" state="Active" />
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68601\_conditions.txt" state="Active" />
+                                            </dependencies>
+                                            <type name="Optional" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Ver 1 (Folder 68600)">
+                            <description>Replaces CondHHW.esp|0x800 in DAR folder 68600 with FP_Part_Heels (TT_FashionPolice.esp|0x828).</description>
+                            <files>
+                                <folder source="12_CondHH_Idles_Ver1" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68600\_conditions.txt" state="Active" />
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68601\_conditions.txt" state="Missing" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Ver 2 (Folders 68601-68606)">
+                            <description>Replaces CondHHW.esp|0x800 in DAR folders 68601-68606 with FP_Part_Heels (TT_FashionPolice.esp|0x828).</description>
+                            <files>
+                                <folder source="12b_CondHH_Idles_Ver2" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68600\_conditions.txt" state="Missing" />
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68601\_conditions.txt" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Ver 3 (Folders 68600-68606)">
+                            <description>Replaces CondHHW.esp|0x800 in DAR folders 68600-68606 with FP_Part_Heels (TT_FashionPolice.esp|0x828).</description>
+                            <files>
+                                <folder source="12c_CondHH_Idles_Ver3" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68600\_conditions.txt" state="Active" />
+                                                <fileDependency file="meshes\actors\character\animations\DynamicAnimationReplacer\_CustomConditions\68601\_conditions.txt" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+                <group name="Facial Expressions (Optional ESL Patch)" type="SelectAny">
+                    <plugins order="Explicit">
+                        <plugin name="Conditional Expressions (TT_FashionPolice_CondiExp_Patch.esp)">
+                            <description>Lightweight ESL-flagged single-record patch for Conditional Expressions.esp: replaces the ArmorCuirass/ClothingBody check on the 'No Clothes' blushing expression with FP_ModestyFaction &lt;= 1, and gates the Cold facial expression on FP_WarmthFaction &lt; 55. Zero script conflicts.</description>
+                            <files>
+                                <folder source="13_CondiExp" destination="" priority="1" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="Conditional Expressions.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+
+            </optionalFileGroups>
+        </installStep>
+
+    </installSteps>
+</config>

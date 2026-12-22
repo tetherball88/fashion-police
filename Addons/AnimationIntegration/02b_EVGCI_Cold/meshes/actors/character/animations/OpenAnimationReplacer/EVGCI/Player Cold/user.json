@@ -1,0 +1,288 @@
+{
+    "priority": 6002125,
+    "interruptible": true,
+    "hasCustomBlendTimeOnInterrupt": true,
+    "blendTimeOnInterrupt": 0.5,
+    "hasCustomBlendTimeOnLoop": true,
+    "blendTimeOnLoop": 0.5,
+    "conditions": [
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "AND",
+                    "requiredVersion": "1.0.0.0",
+                    "Conditions": [
+                        {
+                            "condition": "CurrentWeatherHasFlag",
+                            "requiredVersion": "1.2.0.0",
+                            "Flag": {
+                                "value": 3.0
+                            }
+                        },
+                        {
+                            "condition": "CompareValues",
+                            "requiredVersion": "1.0.0.0",
+                            "Value A": {
+                                "form": {
+                                    "pluginName": "EVGConditionalIdles.esp",
+                                    "formID": "D7F"
+                                }
+                            },
+                            "Comparison": "==",
+                            "Value B": {
+                                "value": 0.0
+                            }
+                        }
+                    ]
+                },
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "form": {
+                            "pluginName": "Frostfall.esp",
+                            "formID": "665F9"
+                        }
+                    },
+                    "Comparison": "<=",
+                    "Value B": {
+                        "value": -1.0
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "TheFrozenNorth.esp",
+                        "formID": "826"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "TheFrozenNorth.esp",
+                        "formID": "802"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "TheFrozenNorth.esp",
+                        "formID": "803"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "ccqdrsse001-survivalmode.esl",
+                        "formID": "86D"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "ccqdrsse001-survivalmode.esl",
+                        "formID": "870"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "ccqdrsse001-survivalmode.esl",
+                        "formID": "871"
+                    }
+                },
+                {
+                    "condition": "HasMagicEffect",
+                    "requiredVersion": "1.0.0.0",
+                    "Magic effect": {
+                        "pluginName": "SunHelmSurvival.esp",
+                        "formID": "6ED2F6"
+                    },
+                    "Active effects only": false
+                },
+                {
+                    "condition": "HasMagicEffect",
+                    "requiredVersion": "1.0.0.0",
+                    "Magic effect": {
+                        "pluginName": "SunHelmSurvival.esp",
+                        "formID": "6ED2F7"
+                    },
+                    "Active effects only": false
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "SunHelmSurvival.esp",
+                        "formID": "6E81E2"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "SunHelmSurvival.esp",
+                        "formID": "6E81E4"
+                    }
+                },
+                {
+                    "condition": "HasMagicEffect",
+                    "requiredVersion": "1.0.0.0",
+                    "Magic effect": {
+                        "pluginName": "Frostbite.esp",
+                        "formID": "29025"
+                    },
+                    "Active effects only": false
+                },
+                {
+                    "condition": "HasMagicEffect",
+                    "requiredVersion": "1.0.0.0",
+                    "Magic effect": {
+                        "pluginName": "Frostbite.esp",
+                        "formID": "29026"
+                    },
+                    "Active effects only": false
+                },
+                {
+                    "condition": "HasMagicEffect",
+                    "requiredVersion": "1.0.0.0",
+                    "Magic effect": {
+                        "pluginName": "Frostbite.esp",
+                        "formID": "29027"
+                    },
+                    "Active effects only": false
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "Frostbite.esp",
+                        "formID": "29028"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "Frostbite.esp",
+                        "formID": "29029"
+                    }
+                },
+                {
+                    "condition": "HasSpell",
+                    "requiredVersion": "1.0.0.0",
+                    "Spell": {
+                        "pluginName": "Frostbite.esp",
+                        "formID": "2902C"
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "OR",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Conditions": [
+                {
+                    "condition": "IsInInterior",
+                    "requiredVersion": "1.0.0.0"
+                },
+                {
+                    "condition": "HasKeyword",
+                    "requiredVersion": "1.0.0.0",
+                    "Keyword": {
+                        "form": {
+                            "pluginName": "Skyrim.esm",
+                            "formID": "13796"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "negated": true,
+            "Conditions": [
+                {
+                    "condition": "IsEquippedType",
+                    "requiredVersion": "1.0.0.0",
+                    "Type": {
+                        "value": 11.0
+                    },
+                    "Left hand": true
+                },
+                {
+                    "condition": "CompareValues",
+                    "requiredVersion": "1.0.0.0",
+                    "Value A": {
+                        "value": 0.0
+                    },
+                    "Comparison": "==",
+                    "Value B": {
+                        "form": {
+                            "pluginName": "EVGConditionalIdles.esp",
+                            "formID": "808"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "condition": "IsActorBase",
+            "requiredVersion": "1.0.0.0",
+            "Actor base": {
+                "pluginName": "Skyrim.esm",
+                "formID": "7"
+            }
+        },
+        {
+            "condition": "CompareValues",
+            "requiredVersion": "1.0.0.0",
+            "Value A": {
+                "form": {
+                    "pluginName": "EVGConditionalIdles.esp",
+                    "formID": "D63"
+                }
+            },
+            "Comparison": "==",
+            "Value B": {
+                "value": 1.0
+            }
+        },
+        {
+            "condition": "AND",
+            "requiredVersion": "1.0.0.0",
+            "Conditions": [
+                {
+                    "condition": "IsInFaction",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "800"
+                    }
+                },
+                {
+                    "condition": "FactionRank",
+                    "requiredVersion": "1.0.0.0",
+                    "Faction": {
+                        "pluginName": "TT_FashionPolice.esp",
+                        "formID": "85B"
+                    },
+                    "Comparison": "<",
+                    "Numeric value": {
+                        "value": 55.0
+                    }
+                }
+            ]
+        }
+    ]
+}
