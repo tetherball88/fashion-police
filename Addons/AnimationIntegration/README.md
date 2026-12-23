@@ -91,7 +91,7 @@ Because Fashion Police detects nudity, dresses/skirts, armor bulk, warmth, headw
 
 ### 3. Cold & Weather Idles (Auto-Adapts to Survival Integration)
 
-Both mods below automatically detect whether you have **Fashion Police — Survival Integration** (`FashionPoliceSurvivalBridge.dll`) installed so your animations never contradict your survival mod:
+Both mods below automatically detect whether you have **Fashion Police — Survival Integration** installed (across SE/AE Core SKSE Bridge, Frostfall, Hypothermia Plus, Frostbite, and Skyrim VR SunHelm; if using an older pre-marker standalone install without `FashionPoliceSurvivalBridge.dll`, simply select *Survival Integration Mode* in the FOMOD) so your animations never contradict your survival mod:
 
 - **Without Survival Integration (`Fashion Police Warmth`):** Uses Fashion Police clothing warmth directly in snow and ignores unpatched survival-mod warmth tags so broken vanilla keywords can't contradict Fashion Police.
 - **With Survival Integration (`Survival Integration Mode`):** Defers shivering to your survival mod (which already gets its clothing warmth from Fashion Police, plus campfires, hot soups, torches, and freezing water) and falls back to Fashion Police warmth in snow when no survival mod is active.

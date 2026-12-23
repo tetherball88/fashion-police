@@ -499,6 +499,7 @@ namespace FashionPolice {
 
     void CoverageRuntimeService::MarkActorDirty(std::uint32_t actorFormID) noexcept {
         m_state->coordinator.InvalidateActor(actorFormID);
+        OnSkyrimNetActorInvalidated(actorFormID);
     }
 
     void CoverageRuntimeService::EraseActorState(std::uint32_t actorFormID) noexcept {

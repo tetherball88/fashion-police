@@ -128,6 +128,7 @@ namespace FashionPolice {
 
         std::mutex g_ostimThreadMutex;
         std::unordered_set<int> g_activeOStimThreads;
+        std::chrono::steady_clock::time_point g_lastOStimStartAt{};
 
         SweepThreadLifetime g_sweepLifetime;
 
@@ -182,12 +183,14 @@ namespace FashionPolice {
                     return RE::BSEventNotifyControl::kContinue;
                 }
 
+                const auto now = std::chrono::steady_clock::now();
                 const int threadId = static_cast<int>(std::lround(event->numArg));
                 bool globalActive = false;
                 {
                     std::scoped_lock lock(g_ostimThreadMutex);
                     if (isStart) {
                         g_activeOStimThreads.insert(threadId);
+                        g_lastOStimStartAt = now;
                     } else {
                         g_activeOStimThreads.erase(threadId);
                     }
@@ -204,7 +207,7 @@ namespace FashionPolice {
                     state = g_sweepLifetime.state;
                 }
                 if (state) {
-                    state->scheduler.SetGlobalSceneActive(globalActive, std::chrono::steady_clock::now());
+                    state->scheduler.SetGlobalSceneActive(globalActive, now);
                     NotifySweepState(state);
                 }
                 return RE::BSEventNotifyControl::kContinue;
@@ -886,6 +889,46 @@ namespace FashionPolice {
                     state->scheduler.UpdateActorSceneState(formID, stillInScene, now);
                 }
 
+                // 1b. Self-heal global OStim scene state if ostim_thread_end was missed (e.g. aborted
+                //     scene). Wait 3s after ostim_thread_start before polling player suppression
+                //     factions so thread startup never races faction assignment.
+                if (state->scheduler.IsGlobalSceneActive()) {
+                    if (g_resolvedOStimFaction) {
+                        constexpr auto kOStimStartupFactionGrace = std::chrono::seconds(3);
+                        bool pastStartupGrace = false;
+                        {
+                            std::scoped_lock lock(g_ostimThreadMutex);
+                            pastStartupGrace =
+                                (g_lastOStimStartAt == std::chrono::steady_clock::time_point{}) ||
+                                (now - g_lastOStimStartAt >= kOStimStartupFactionGrace);
+                        }
+                        if (pastStartupGrace) {
+                            auto* player = RE::PlayerCharacter::GetSingleton();
+                            const bool playerStillInScene =
+                                player && !player->IsDeleted() && !player->IsDead() && IsActorInSuppressedScene(player);
+                            if (!playerStillInScene) {
+                                bool globalActive = false;
+                                {
+                                    std::scoped_lock lock(g_ostimThreadMutex);
+                                    if (g_lastOStimStartAt == std::chrono::steady_clock::time_point{} ||
+                                        now - g_lastOStimStartAt >= kOStimStartupFactionGrace) {
+                                        g_activeOStimThreads.erase(0);
+                                    }
+                                    globalActive = g_activeOStimThreads.contains(0);
+                                }
+                                if (!globalActive) {
+                                    state->scheduler.SetGlobalSceneActive(false, now);
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    std::scoped_lock lock(g_ostimThreadMutex);
+                    if (!g_activeOStimThreads.empty()) {
+                        g_activeOStimThreads.clear();
+                    }
+                }
+
                 // 2. Advance unpaused settle timers and collect ready transitions.
                 const bool isPaused = IsGamePausedOrEquipmentMenuOpen();
                 const auto readyTransitions = state->scheduler.CollectReadyTransitions(now, isPaused);
@@ -1303,6 +1346,7 @@ namespace FashionPolice {
             {
                 std::scoped_lock lock(g_ostimThreadMutex);
                 g_activeOStimThreads.clear();
+                g_lastOStimStartAt = {};
             }
             std::shared_ptr<EventSweepState> state;
             {
@@ -1313,6 +1357,17 @@ namespace FashionPolice {
                 state->scheduler.OnGameTransition(std::chrono::steady_clock::now());
                 NotifySweepState(state);
             }
+        } catch (...) {
+        }
+    }
+
+    void OnSkyrimNetActorInvalidated(std::uint32_t actorFormID) noexcept {
+        if (actorFormID == 0u || !g_active.load(std::memory_order_acquire)) {
+            return;
+        }
+        try {
+            std::scoped_lock lock(g_jsonCacheMutex);
+            g_cachedOutfitJson.erase(actorFormID);
         } catch (...) {
         }
     }
@@ -1344,13 +1399,19 @@ namespace FashionPolice {
             return;
         }
         try {
+            {
+                std::scoped_lock lock(g_jsonCacheMutex);
+                g_cachedOutfitJson.erase(actorFormID);
+            }
+            if (!g_eventsEnabled.load(std::memory_order_acquire)) {
+                return;
+            }
             std::shared_ptr<EventSweepState> state;
             {
                 std::scoped_lock lock(g_sweepLifetime.initMutex);
                 state = g_sweepLifetime.state;
             }
-            if (state) {
-                state->scheduler.ResetActorBaseline(actorFormID);
+            if (state && state->scheduler.ResetActorBaseline(actorFormID)) {
                 NotifySweepState(state);
             }
         } catch (...) {

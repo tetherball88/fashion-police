@@ -281,7 +281,8 @@ namespace FashionPolice {
             return RE::BSEventNotifyControl::kContinue;
         }
         if (!event->loaded) {
-            if (event->formID != 0x14u) {
+            if (event->formID != 0x14u &&
+                RE::TESForm::LookupByID<RE::Actor>(event->formID) != nullptr) {
                 OnSkyrimNetActorUnloaded(event->formID);
             }
             return RE::BSEventNotifyControl::kContinue;

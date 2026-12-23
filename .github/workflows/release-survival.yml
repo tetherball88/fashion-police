@@ -33,12 +33,14 @@ jobs:
       - name: Resolve version and release metadata
         id: meta
         shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -like 'survival-v*') {
             $version = $env:GITHUB_REF_NAME.Substring('survival-v'.Length)
             $isTag = 'true'
           } else {
-            $version = '${{ inputs.version }}'.Trim()
+            $version = "$env:INPUT_VERSION".Trim()
             if ([string]::IsNullOrWhiteSpace($version)) { $version = '1.0.0' }
             $isTag = 'false'
           }
@@ -81,8 +83,10 @@ jobs:
 
       - name: Stamp FOMOD info.xml version
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $version = '${{ steps.meta.outputs.version }}'
+          $version = $env:RELEASE_VERSION
           $infoPath = 'Addons/SurvivalIntegration/fomod/info.xml'
           [xml]$xml = Get-Content -LiteralPath $infoPath -Raw
           $xml.fomod.Version = $version
@@ -96,17 +100,21 @@ jobs:
 
       - name: Package Survival Integration FOMOD
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File "Addons/SurvivalIntegration/scripts/package_fomod.ps1" -Version "${{ steps.meta.outputs.version }}"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "Addons/SurvivalIntegration/scripts/package_fomod.ps1" -Version "$env:RELEASE_VERSION"
 
       - name: Verify DLL, PEX overrides, FOMOD XML, and ZIP integrity
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           python -c @"
           import os, struct, xml.etree.ElementTree as ET, zipfile
 
           root = r'Addons/SurvivalIntegration'
-          version = '${{ steps.meta.outputs.version }}'
+          version = os.environ['RELEASE_VERSION']
 
           for xml_rel in ['fomod/info.xml', 'fomod/ModuleConfig.xml']:
               tree = ET.parse(os.path.join(root, xml_rel))
@@ -153,8 +161,10 @@ jobs:
 
       - name: Generate SHA-256 checksum
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $version = '${{ steps.meta.outputs.version }}'
+          $version = $env:RELEASE_VERSION
           $zipPath = "Addons/SurvivalIntegration/Build/FashionPolice-SurvivalIntegration-$version.zip"
           $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  FashionPolice-SurvivalIntegration-$version.zip" | Out-File -FilePath "$zipPath.sha256" -Encoding ascii

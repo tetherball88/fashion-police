@@ -16,6 +16,7 @@ if (Test-Path -LiteralPath $zipPath) {
 
 $entries = @(
     'fomod',
+    '00_Marker',
     '00_Core_SKSE_Bridge',
     '01_Frostfall',
     '02_HypothermiaPlus',

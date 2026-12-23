@@ -654,6 +654,7 @@ namespace FashionPolice::Core {
         void Configure(const OutfitChangeSchedulerConfig& config);
         void OnGameTransition(TimePoint now);
         void SetGlobalSceneActive(bool active, TimePoint now);
+        [[nodiscard]] bool IsGlobalSceneActive() const noexcept;
         void ObserveActor(
             std::uint32_t actorFormID,
             const OutfitChangeSnapshot& current,
@@ -665,7 +666,7 @@ namespace FashionPolice::Core {
             std::uint32_t actorFormID,
             bool inSuppressedScene,
             TimePoint now);
-        void ResetActorBaseline(std::uint32_t actorFormID) noexcept;
+        bool ResetActorBaseline(std::uint32_t actorFormID) noexcept;
         void EraseActor(std::uint32_t actorFormID) noexcept;
 
         [[nodiscard]] std::vector<std::uint32_t> CollectActiveSuppressedActors(TimePoint now);

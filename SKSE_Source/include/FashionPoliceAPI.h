@@ -335,6 +335,12 @@ namespace FashionPolice {
 
     namespace Detail {
 
+        // Infers whether an ActorCoverageReport produced by Fashion Police came from a male 14-zone
+        // body grid (where Zone::Breasts and Zone::Cleavage have zero anchors: ModestyApexState::NotApplicable
+        // and 0.0f geometricCoverage/skinVisibility) versus a female 16-zone body grid (where bare or covered
+        // Breasts/Cleavage always populate modestyApex and/or coverage/visibility).
+        // NOTE: Callers constructing partial synthetic ActorCoverageReport fixtures by hand (leaving Breasts
+        // and Cleavage zero-initialized) should use the explicit (report, isFemale) overloads below.
         constexpr bool IsMaleCoverageReport(const ActorCoverageReport& report) noexcept {
             const ZoneMetrics& br = report.zones[static_cast<std::size_t>(Zone::Breasts)];
             const ZoneMetrics& cl = report.zones[static_cast<std::size_t>(Zone::Cleavage)];
@@ -685,16 +691,20 @@ namespace FashionPolice {
 
     }  // namespace Detail
 
-    constexpr ClothingFit ClassifyOverallOutfitFit(const ActorCoverageReport& report) noexcept {
+    constexpr ClothingFit ClassifyOverallOutfitFit(const ActorCoverageReport& report, bool isFemale) noexcept {
         if ((report.summaryFlags & kFlagNaked) != 0u) {
             return ClothingFit::None;
         }
-        return Detail::IsMaleCoverageReport(report)
-            ? Detail::ClassifyMaleOverallOutfitFit(report)
-            : Detail::ClassifyFemaleOverallOutfitFit(report);
+        return isFemale
+            ? Detail::ClassifyFemaleOverallOutfitFit(report)
+            : Detail::ClassifyMaleOverallOutfitFit(report);
     }
 
-    constexpr OutfitMaterial ClassifyOverallOutfitMaterial(const ActorCoverageReport& report) noexcept {
+    constexpr ClothingFit ClassifyOverallOutfitFit(const ActorCoverageReport& report) noexcept {
+        return ClassifyOverallOutfitFit(report, !Detail::IsMaleCoverageReport(report));
+    }
+
+    constexpr OutfitMaterial ClassifyOverallOutfitMaterial(const ActorCoverageReport& report, bool isFemale) noexcept {
         if ((report.summaryFlags & kFlagNaked) != 0u) {
             return OutfitMaterial::None;
         }
@@ -716,7 +726,7 @@ namespace FashionPolice {
             0.60f,  // Calves
             0.15f,  // Feet
         };
-        const bool isMale = Detail::IsMaleCoverageReport(report);
+        const bool isMale = !isFemale;
         float covW = 0.0f;
         float softW = 0.0f;
         float hardW = 0.0f;
@@ -762,6 +772,10 @@ namespace FashionPolice {
             return OutfitMaterial::Hard;
         }
         return OutfitMaterial::Soft;
+    }
+
+    constexpr OutfitMaterial ClassifyOverallOutfitMaterial(const ActorCoverageReport& report) noexcept {
+        return ClassifyOverallOutfitMaterial(report, !Detail::IsMaleCoverageReport(report));
     }
 
     constexpr FootwearStyle ClassifyFootwearStyle(const ActorCoverageReport& report) noexcept {
@@ -1076,11 +1090,11 @@ namespace FashionPolice {
 
     }  // namespace Detail
 
-    constexpr float ComputeOutfitWarmth(const ActorCoverageReport& report) noexcept {
+    constexpr float ComputeOutfitWarmth(const ActorCoverageReport& report, bool isFemale) noexcept {
         if ((report.summaryFlags & kFlagNaked) != 0u) {
             return 0.0f;
         }
-        const bool isMale = Detail::IsMaleCoverageReport(report);
+        const bool isMale = !isFemale;
         const Detail::PreparedThermalZones prep = Detail::PrepareThermalZones(report);
 
         // Parallel heat-loss conductance across active body zones + cranial Head.
@@ -1114,13 +1128,17 @@ namespace FashionPolice {
         return score < 0.0f ? 0.0f : (score > 100.0f ? 100.0f : score);
     }
 
+    constexpr float ComputeOutfitWarmth(const ActorCoverageReport& report) noexcept {
+        return ComputeOutfitWarmth(report, !Detail::IsMaleCoverageReport(report));
+    }
+
     // Computes standalone ISO 9920 area-weighted thermal quality [0.0 .. 100.0] for a single piece
     // evaluated alone (pieceReport), without penalizing the piece for bare zones outside its own
     // coverage. Uses the exact same Lund-Browder weights, air film, and arctic target as
     // ComputeOutfitWarmth so a full non-overlapping arctic set naturally sums near 100.
-    constexpr float ComputeStandalonePieceWarmth(const ActorCoverageReport& pieceReport) noexcept {
+    constexpr float ComputeStandalonePieceWarmth(const ActorCoverageReport& pieceReport, bool isFemale) noexcept {
         constexpr float kArcticU = Detail::kAirFilmClo / (Detail::kAirFilmClo + Detail::kArcticTargetClo);
-        const bool isMale = Detail::IsMaleCoverageReport(pieceReport);
+        const bool isMale = !isFemale;
         const Detail::PreparedThermalZones prep = Detail::PrepareThermalZones(pieceReport);
 
         float totalWeight = Detail::kHeadThermalWeight;
@@ -1157,6 +1175,10 @@ namespace FashionPolice {
 
         const float score = 100.0f * (savedWeight / totalWeight);
         return score < 0.0f ? 0.0f : (score > 100.0f ? 100.0f : score);
+    }
+
+    constexpr float ComputeStandalonePieceWarmth(const ActorCoverageReport& pieceReport) noexcept {
+        return ComputeStandalonePieceWarmth(pieceReport, !Detail::IsMaleCoverageReport(pieceReport));
     }
 
     constexpr bool HasSkirtEnclosure(const ActorCoverageReport& report) noexcept {

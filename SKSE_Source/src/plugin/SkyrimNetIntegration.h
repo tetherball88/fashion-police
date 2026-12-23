@@ -14,6 +14,10 @@ namespace FashionPolice {
     // so initial post-load actor evaluations establish baselines without emitting spurious events.
     void OnSkyrimNetGameTransition() noexcept;
 
+    // Invalidates cached SkyrimNet decorator JSON when an actor's coverage report is marked dirty
+    // so subsequent queries do not serve stale pre-invalidation state.
+    void OnSkyrimNetActorInvalidated(std::uint32_t actorFormID) noexcept;
+
     // Clears cached SkyrimNet state when an actor becomes ineligible (e.g. beast form),
     // excluded, or deleted.
     void OnSkyrimNetActorErased(std::uint32_t actorFormID) noexcept;

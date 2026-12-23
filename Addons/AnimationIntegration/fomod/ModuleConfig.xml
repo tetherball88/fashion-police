@@ -319,6 +319,7 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                                             <dependencies operator="And">
                                                 <fileDependency file="EVGConditionalIdles.esp" state="Active" />
                                                 <fileDependency file="SKSE/Plugins/FashionPoliceSurvivalBridge.dll" state="Missing" />
+                                                <fileDependency file="SKSE/Plugins/FashionPolice/SurvivalIntegration.txt" state="Missing" />
                                             </dependencies>
                                             <type name="Recommended" />
                                         </pattern>
@@ -339,7 +340,10 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                                         <pattern>
                                             <dependencies operator="And">
                                                 <fileDependency file="EVGConditionalIdles.esp" state="Active" />
-                                                <fileDependency file="SKSE/Plugins/FashionPoliceSurvivalBridge.dll" state="Active" />
+                                                <dependencies operator="Or">
+                                                    <fileDependency file="SKSE/Plugins/FashionPoliceSurvivalBridge.dll" state="Active" />
+                                                    <fileDependency file="SKSE/Plugins/FashionPolice/SurvivalIntegration.txt" state="Active" />
+                                                </dependencies>
                                             </dependencies>
                                             <type name="Recommended" />
                                         </pattern>
@@ -383,6 +387,7 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                                             <dependencies operator="And">
                                                 <fileDependency file="meshes/actors/character/animations/OpenAnimationReplacer/SDB DFWI/config.json" state="Active" />
                                                 <fileDependency file="SKSE/Plugins/FashionPoliceSurvivalBridge.dll" state="Missing" />
+                                                <fileDependency file="SKSE/Plugins/FashionPolice/SurvivalIntegration.txt" state="Missing" />
                                             </dependencies>
                                             <type name="Recommended" />
                                         </pattern>
@@ -403,7 +408,10 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                                         <pattern>
                                             <dependencies operator="And">
                                                 <fileDependency file="meshes/actors/character/animations/OpenAnimationReplacer/SDB DFWI/config.json" state="Active" />
-                                                <fileDependency file="SKSE/Plugins/FashionPoliceSurvivalBridge.dll" state="Active" />
+                                                <dependencies operator="Or">
+                                                    <fileDependency file="SKSE/Plugins/FashionPoliceSurvivalBridge.dll" state="Active" />
+                                                    <fileDependency file="SKSE/Plugins/FashionPolice/SurvivalIntegration.txt" state="Active" />
+                                                </dependencies>
                                             </dependencies>
                                             <type name="Recommended" />
                                         </pattern>

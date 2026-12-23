@@ -172,7 +172,9 @@ def fp_is_mage_cloth_or_skirt() -> dict[str, Any]:
             cond_faction_rank("OutfitFit", "==", 2.0),
             cond_in_faction("Skirt"),
         ]),
+        cond_faction_rank("OutfitFit", "==", 3.0, negated=True),
         cond_faction_rank("OutfitMaterial", "==", 1.0, negated=True),
+        cond_faction_rank("OutfitMaterial", "==", 2.0, negated=True),
     ])
 
 

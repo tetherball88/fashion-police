@@ -1,0 +1,1 @@
+Fashion Police - Survival Integration active marker (used by Fashion Police - Animation Integration FOMOD auto-detection across SE, AE, and VR).
