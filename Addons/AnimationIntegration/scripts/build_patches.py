@@ -409,12 +409,49 @@ def build_evg_modesty(inspect_root: Path, addon_root: Path) -> int:
             write_json(ext_out / sub / "user.json", make_user_json_from_config(cfg, new_conds))
             count += 1
 
-    cold_out = addon_root / "02b_EVGCI_Cold" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "EVGCI"
+    cold_fp_out = addon_root / "02b_EVGCI_Cold_FPOnly" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "EVGCI"
+    cold_surv_out = addon_root / "02b_EVGCI_Cold_Survival" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "EVGCI"
     for sub in ("NPC Cold", "Player Cold"):
         cfg = json.loads((evg_root / sub / "config.json").read_text(encoding="utf-8-sig"))
-        new_conds = copy.deepcopy(cfg.get("conditions", []))
-        new_conds.append(fp_is_cold_outfit(55.0))
-        write_json(cold_out / sub / "user.json", make_user_json_from_config(cfg, new_conds))
+
+        # Mode A: Pure Fashion Police Warmth (no FP Survival Integration)
+        fp_conds: list[dict[str, Any]] = []
+        replaced_fp = False
+        for c in cfg.get("conditions", []):
+            if not replaced_fp and c.get("condition") == "OR" and c.get("Conditions"):
+                first = c["Conditions"][0]
+                if first.get("condition") == "AND" and any(
+                    ch.get("condition") == "CurrentWeatherHasFlag" for ch in first.get("Conditions", [])
+                ):
+                    snow_flag = next(
+                        copy.deepcopy(ch)
+                        for ch in first["Conditions"]
+                        if ch.get("condition") == "CurrentWeatherHasFlag"
+                    )
+                    fp_conds.append(cond_and([snow_flag, fp_is_cold_outfit(55.0)]))
+                    replaced_fp = True
+                    continue
+            fp_conds.append(copy.deepcopy(c))
+        if not replaced_fp:
+            raise RuntimeError(f"Expected weather/survival OR block not found in EVGCI/{sub}")
+        write_json(cold_fp_out / sub / "user.json", make_user_json_from_config(cfg, fp_conds))
+        count += 1
+
+        # Mode B: Defer to FP-powered Survival mod (gate only the Snow-weather branch on FP Warmth)
+        surv_conds = copy.deepcopy(cfg.get("conditions", []))
+        patched_surv = False
+        for c in surv_conds:
+            if not patched_surv and c.get("condition") == "OR" and c.get("Conditions"):
+                first = c["Conditions"][0]
+                if first.get("condition") == "AND" and any(
+                    ch.get("condition") == "CurrentWeatherHasFlag" for ch in first.get("Conditions", [])
+                ):
+                    first["Conditions"].append(fp_is_cold_outfit(55.0))
+                    patched_surv = True
+                    break
+        if not patched_surv:
+            raise RuntimeError(f"Expected weather/survival OR block not found in EVGCI/{sub}")
+        write_json(cold_surv_out / sub / "user.json", make_user_json_from_config(cfg, surv_conds))
         count += 1
 
     return count
@@ -527,14 +564,15 @@ def build_regnante_dress(inspect_root: Path, addon_root: Path) -> int:
 
     sub = "1 Dress Movement All"
     cfg = json.loads((src_root / sub / "config.json").read_text(encoding="utf-8-sig"))
-    new_conds = copy.deepcopy(cfg.get("conditions", []))
-    injected = False
-    for c in new_conds:
-        if c.get("condition") == "OR" and "Conditions" in c:
-            c["Conditions"].insert(0, fp_is_wearing_skirt())
-            injected = True
-            break
-    if not injected:
+    new_conds: list[dict[str, Any]] = []
+    replaced = False
+    for c in cfg.get("conditions", []):
+        if c.get("condition") == "OR" and "Conditions" in c and not replaced:
+            new_conds.append(fp_is_wearing_skirt())
+            replaced = True
+            continue
+        new_conds.append(copy.deepcopy(c))
+    if not replaced:
         raise RuntimeError("Expected main OR block in SDB Regnante Dress/1 Dress Movement All")
     write_json(out_root / sub / "user.json", make_user_json_from_config(cfg, new_conds))
     return 1
@@ -542,19 +580,77 @@ def build_regnante_dress(inspect_root: Path, addon_root: Path) -> int:
 
 def build_dfwi(inspect_root: Path, addon_root: Path) -> int:
     src_root = inspect_root / "Dynamic Female Weather Idles - OAR-98493-1-6-1750379519" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "SDB DFWI"
-    out_root = addon_root / "08_SDB_DFWI" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "SDB DFWI"
+    fp_out = addon_root / "08_SDB_DFWI_FPOnly" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "SDB DFWI"
+    surv_out = addon_root / "08_SDB_DFWI_Survival" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "SDB DFWI"
     count = 0
 
     for cfg_path in sorted(src_root.glob("*/config.json")):
         sub = cfg_path.parent.name
         cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
-        new_conds = copy.deepcopy(cfg.get("conditions", []))
+
         if sub.lower().startswith("snow"):
-            new_conds.append(fp_is_cold_outfit(55.0))
+            # Mode A: Pure FP Warmth (strips SunHelm Warm/Cold so unpatched SunHelm never contradicts FP)
+            fp_conds: list[dict[str, Any]] = []
+            replaced_fp = False
+            for c in cfg.get("conditions", []):
+                if not replaced_fp and c.get("condition") == "AND":
+                    children = c.get("Conditions", [])
+                    has_sunhelm_or_snow = any(
+                        ch.get("condition") == "OR"
+                        and any(g.get("condition") == "CurrentWeatherHasFlag" for g in ch.get("Conditions", []))
+                        for ch in children
+                    )
+                    if has_sunhelm_or_snow:
+                        snow_flag = next(
+                            copy.deepcopy(g)
+                            for ch in children
+                            if ch.get("condition") == "OR"
+                            for g in ch.get("Conditions", [])
+                            if g.get("condition") == "CurrentWeatherHasFlag"
+                        )
+                        fp_conds.append(cond_and([snow_flag, fp_is_cold_outfit(55.0)]))
+                        replaced_fp = True
+                        continue
+                fp_conds.append(copy.deepcopy(c))
+            if not replaced_fp:
+                raise RuntimeError(f"Expected Snow/SunHelm block not found in SDB DFWI/{sub}")
+            write_json(fp_out / sub / "user.json", make_user_json_from_config(cfg, fp_conds))
+            count += 1
+
+            # Mode B: Survival Integration mode (keeps SunHelm Warm/Cold; gates Snow-weather branch on FP Warmth)
+            surv_conds = copy.deepcopy(cfg.get("conditions", []))
+            patched_surv = False
+            for c in surv_conds:
+                if not patched_surv and c.get("condition") == "AND":
+                    for ch in c.get("Conditions", []):
+                        if ch.get("condition") == "OR":
+                            or_list = ch.get("Conditions", [])
+                            for idx, g in enumerate(or_list):
+                                if g.get("condition") == "CurrentWeatherHasFlag":
+                                    or_list[idx] = cond_and([copy.deepcopy(g), fp_is_cold_outfit(55.0)])
+                                    patched_surv = True
+                                    break
+                        if patched_surv:
+                            break
+            if not patched_surv:
+                raise RuntimeError(f"Expected Snow/SunHelm block not found in SDB DFWI/{sub}")
+            write_json(surv_out / sub / "user.json", make_user_json_from_config(cfg, surv_conds))
+            count += 1
         else:
-            new_conds.append(cond_worn_fp_keyword("Part_Head", negated=True))
-        write_json(out_root / sub / "user.json", make_user_json_from_config(cfg, new_conds))
-        count += 1
+            # Rain / Ash: identical headwear gate in both variants
+            base_conds: list[dict[str, Any]] = []
+            for c in cfg.get("conditions", []):
+                if (
+                    c.get("condition") == "IsWornInSlotHasKeyword"
+                    and float(c.get("Slot", {}).get("value", -1.0)) == 0.0
+                    and str(c.get("Keyword", {}).get("editorID", "")).lower() in ("armorheavy", "armorlight")
+                ):
+                    continue
+                base_conds.append(copy.deepcopy(c))
+            base_conds.append(cond_worn_fp_keyword("Part_Head", negated=True))
+            write_json(fp_out / sub / "user.json", make_user_json_from_config(cfg, base_conds))
+            write_json(surv_out / sub / "user.json", make_user_json_from_config(cfg, base_conds))
+            count += 2
     return count
 
 
@@ -745,8 +841,8 @@ def main() -> int:
             print("ERROR: --sources <dir> is required unless --validate-only is set.", file=sys.stderr)
             return 2
         inspect_root = Path(args.sources)
-        for child in addon_root.glob("[0-1][0-2]*"):
-            if child.is_dir():
+        for child in addon_root.iterdir():
+            if child.is_dir() and re.match(r"^(0[1-9]|1[0-2])", child.name):
                 shutil.rmtree(child)
 
         counts = {
