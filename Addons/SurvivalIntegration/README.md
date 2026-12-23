@@ -50,6 +50,11 @@ Install only the override matching your survival mod, and load this mod **after*
 
 ---
 
+## Note for Survival Mod Authors
+These integration scripts and bridges are MIT-licensed and exist purely to make setup effortless for end users. If you are the author of any survival mod covered here and would like to integrate Fashion Police directly (via our MIT-licensed `FashionPoliceAPI.h`, `FashionPolice.psc`, or `FP_WarmthFaction`), **feel free to take these files as-is or adapt them however you prefer** (or reach out if you'd like help). Once you add native support, let me know and I will gladly remove your mod from this addon so you have 100% control and ownership over your integration.
+
+---
+
 ## Building & Releasing
 - **Build SKSE Bridge DLL:** `powershell -NoProfile -ExecutionPolicy Bypass -File Addons/SurvivalIntegration/scripts/build.ps1 -Preset release -Configure`
 - **Compile Papyrus Overrides:** `powershell -NoProfile -ExecutionPolicy Bypass -File Addons/SurvivalIntegration/scripts/compile_papyrus.ps1`

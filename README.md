@@ -21,5 +21,8 @@
 - `GUIDE.md` — User & modder handbook covering faction navigation, number scales (`0..4` tiers vs. `0..100` percentages), visual stat ranges, tool-by-tool integration, and modding ideas across survival, OAR animations, BodyLanguage/LLMs, arousal/social reactions, and combat.
 - `KEYWORDS.md` — Complete FormID, EditorID, rank, keyword, and API reference (`TT_FashionPolice.esp`).
 
+## Note for Mod Authors (Animation, Survival & Ecosystem Integrations)
+Our official MIT-licensed integration addons (`Addons/AnimationIntegration` and `Addons/SurvivalIntegration`) exist purely to give end users plug-and-play installation. If you are the author of any animation, expression, or survival mod covered by our patches and want to integrate Fashion Police's factions, keywords, Papyrus API (`FashionPolice.psc`), or C++ API (`FashionPoliceAPI.h`) directly into your own mod, **feel free to take our configs/scripts as-is or adapt them however you like** — or reach out if you'd like help integrating. Once your mod integrates Fashion Police natively, let me know and I will gladly remove it from our patch packs so you retain 100% control and ownership of your configs.
+
 ## Licensing
 Fashion Police is distributed under the **Fashion Police — Source-Available Modding License** (see [LICENSE](LICENSE)). `SKSE_Source/include/FashionPoliceAPI.h` and `Scripts/Source/FashionPolice.psc` are explicitly carved out under the **MIT License** so third-party SKSE plugins and Papyrus mods can compile against and integrate with Fashion Police freely.

@@ -2,5 +2,5 @@
     <Name>Fashion Police - Survival Integration</Name>
     <Author>tetherball88</Author>
     <Version>1.0.0</Version>
-    <Description>Makes Skyrim survival mods use Fashion Police's real-time clothing warmth and coverage. Works automatically on every vanilla and modded outfit with no armor patches needed.</Description>
+    <Description>Makes Skyrim survival mods use Fashion Police's real-time clothing warmth and coverage. Works automatically on every vanilla and modded outfit with no armor patches needed. Survival mod authors: you are welcome to adopt this MIT integration natively — reach out and I will gladly remove your mod from this pack so you own 100% of your integration.</Description>
 </fomod>
