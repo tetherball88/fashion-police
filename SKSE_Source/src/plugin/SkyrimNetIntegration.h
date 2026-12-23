@@ -18,6 +18,10 @@ namespace FashionPolice {
     // excluded, or deleted.
     void OnSkyrimNetActorErased(std::uint32_t actorFormID) noexcept;
 
+    // Resets an actor's outfit-change transition baseline when their 3D unloads so offscreen
+    // outfit changes establish a fresh baseline on reload rather than firing false live events.
+    void OnSkyrimNetActorUnloaded(std::uint32_t actorFormID) noexcept;
+
     // Returns true if SkyrimNet.dll was detected and at least one integration feature is active.
     [[nodiscard]] bool IsSkyrimNetIntegrationActive() noexcept;
 

@@ -13,6 +13,7 @@
 
 #include "plugin/ActorEquipmentExtractor.h"
 #include "plugin/CoverageRuntimeService.h"
+#include "plugin/SkyrimNetIntegration.h"
 
 namespace FashionPolice {
 
@@ -276,7 +277,13 @@ namespace FashionPolice {
     RE::BSEventNotifyControl EquipDebounceSink::ProcessEvent(
         const RE::TESObjectLoadedEvent* event,
         RE::BSTEventSource<RE::TESObjectLoadedEvent>*) {
-        if (!event || !event->loaded || event->formID == 0u) {
+        if (!event || event->formID == 0u) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+        if (!event->loaded) {
+            if (event->formID != 0x14u) {
+                OnSkyrimNetActorUnloaded(event->formID);
+            }
             return RE::BSEventNotifyControl::kContinue;
         }
         if (const auto* actor = RE::TESForm::LookupByID<RE::Actor>(event->formID)) {

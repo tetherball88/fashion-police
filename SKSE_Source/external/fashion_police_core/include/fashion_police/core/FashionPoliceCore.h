@@ -122,7 +122,27 @@ namespace FashionPolice::Core {
         std::uint32_t workerThreads = 2;
         std::uint32_t equipDebounceMs = 250;
         std::vector<std::string> excludedNpcs;
+
+        // [SkyrimNet]
+        bool skyrimNetEnableOutfitChangeEvents = true;
+        bool skyrimNetAllowEventReaction = true;
+        std::uint32_t skyrimNetEventSettleMs = 3000;
+        std::uint32_t skyrimNetEventCooldownSeconds = 8;
+        bool skyrimNetSuppressEventsInAdultScenes = true;
+        std::uint32_t skyrimNetPostSceneGraceSeconds = 8;
+        std::vector<std::string> skyrimNetSuppressEventFactions;
     };
+
+    struct PluginFormSpec {
+        std::string pluginName;
+        std::uint32_t localFormID = 0;
+        bool isLightForm = false;
+        std::string editorID;
+
+        bool operator==(const PluginFormSpec&) const noexcept = default;
+    };
+
+    [[nodiscard]] std::vector<PluginFormSpec> ParseFormSpecList(std::span<const std::string> rawEntries);
 
     struct NpcIdentityView {
         bool isPlayer = false;
@@ -585,6 +605,81 @@ namespace FashionPolice::Core {
         void RecordEvent(std::uint32_t actorFormID, TimePoint now, std::chrono::milliseconds window);
         [[nodiscard]] std::vector<std::uint32_t> CollectSettledActors(TimePoint now);
         [[nodiscard]] std::optional<TimePoint> NextDeadline() const;
+        [[nodiscard]] std::size_t PendingCount() const noexcept;
+        void Clear() noexcept;
+
+    private:
+        struct Impl;
+        std::unique_ptr<Impl> m_impl;
+    };
+
+    struct OutfitChangeSnapshot {
+        ModestyTier modesty = ModestyTier::Covered;
+        VisibleUnderwear visibleUnderwear = VisibleUnderwear::None;
+        bool hasExposedNipples = false;
+        bool hasExposedGenitals = false;
+        bool hasExposedBreasts = false;
+        bool hasExposedButtocks = false;
+        bool hasIntimateTransparency = false;
+        bool hasAnyAccessory = false;
+
+        constexpr bool operator==(const OutfitChangeSnapshot&) const noexcept = default;
+    };
+
+    struct OutfitChangeSchedulerConfig {
+        std::chrono::milliseconds settleWindow{3000};
+        std::chrono::milliseconds cooldown{8000};
+        std::chrono::milliseconds loadGrace{5000};
+        std::chrono::milliseconds postSceneGrace{8000};
+        std::chrono::milliseconds scenePollInterval{1000};
+    };
+
+    struct SettledOutfitTransition {
+        std::uint32_t actorFormID = 0;
+        OutfitChangeSnapshot previous{};
+        OutfitChangeSnapshot current{};
+    };
+
+    class OutfitChangeScheduler {
+    public:
+        using TimePoint = SteadyTimePoint;
+
+        OutfitChangeScheduler();
+        ~OutfitChangeScheduler();
+        OutfitChangeScheduler(OutfitChangeScheduler&&) noexcept;
+        OutfitChangeScheduler& operator=(OutfitChangeScheduler&&) noexcept;
+        OutfitChangeScheduler(const OutfitChangeScheduler&) = delete;
+        OutfitChangeScheduler& operator=(const OutfitChangeScheduler&) = delete;
+
+        void Configure(const OutfitChangeSchedulerConfig& config);
+        void OnGameTransition(TimePoint now);
+        void SetGlobalSceneActive(bool active, TimePoint now);
+        void ObserveActor(
+            std::uint32_t actorFormID,
+            const OutfitChangeSnapshot& current,
+            TimePoint now,
+            bool inSuppressedScene,
+            bool isNearPlayer,
+            bool isGamePaused);
+        void UpdateActorSceneState(
+            std::uint32_t actorFormID,
+            bool inSuppressedScene,
+            TimePoint now);
+        void ResetActorBaseline(std::uint32_t actorFormID) noexcept;
+        void EraseActor(std::uint32_t actorFormID) noexcept;
+
+        [[nodiscard]] std::vector<std::uint32_t> CollectActiveSuppressedActors(TimePoint now);
+        [[nodiscard]] std::vector<SettledOutfitTransition> CollectReadyTransitions(
+            TimePoint now,
+            bool isGamePaused);
+        void CommitTransitionOutcome(
+            std::uint32_t actorFormID,
+            const OutfitChangeSnapshot& settledSnapshot,
+            TimePoint now,
+            bool didEmitEvent,
+            bool enteredSuppressedScene);
+
+        [[nodiscard]] std::optional<TimePoint> NextWakeDeadline(TimePoint now) const;
         [[nodiscard]] std::size_t PendingCount() const noexcept;
         void Clear() noexcept;
 

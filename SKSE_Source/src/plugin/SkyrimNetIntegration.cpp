@@ -4,17 +4,23 @@
 
 #include <Windows.h>
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <excpt.h>
 #include <exception>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -60,7 +66,7 @@ namespace FashionPolice {
         // Suppress outfit-change events right after save load / new game while initial
         // distribution mods and loaded-actor scans settle into baselines.
         constexpr auto kLoadGraceWindow = std::chrono::seconds(5);
-        constexpr auto kPerActorEventCooldown = std::chrono::seconds(8);
+        constexpr auto kScenePollInterval = std::chrono::milliseconds(1000);
         constexpr float kMaxNpcEventDistanceUnits = 2500.0f;  // ~35 meters
 
         struct SkyrimNetExports {
@@ -72,31 +78,274 @@ namespace FashionPolice {
             bool customSchemaRegistered = false;
         };
 
-        struct ActorOutfitSnapshot {
-            ModestyTier modesty = ModestyTier::Covered;
-            VisibleUnderwear visibleUnderwear = VisibleUnderwear::None;
-            bool hasExposedNipples = false;
-            bool hasExposedGenitals = false;
-            bool hasExposedBreasts = false;
-            bool hasExposedButtocks = false;
-            bool hasIntimateTransparency = false;
-            bool hasAnyAccessory = false;
+        struct EventSweepState {
+            Core::OutfitChangeScheduler scheduler;
+            std::mutex cvMutex;
+            std::condition_variable cv;
+            std::uint64_t generation = 0;
+            bool mainThreadTaskInFlight = false;
+            bool shuttingDown = false;
         };
 
-        struct TrackedActorTransition {
-            ActorOutfitSnapshot lastSnapshot{};
-            std::string cachedJson;
-            std::chrono::steady_clock::time_point lastEventAt{};
-            bool hasEmittedEvent = false;
+        struct SweepThreadLifetime {
+            std::mutex initMutex;
+            std::shared_ptr<EventSweepState> state;
+            std::thread thread;
+
+            ~SweepThreadLifetime() {
+                std::shared_ptr<EventSweepState> s;
+                std::thread t;
+                {
+                    std::scoped_lock lock(initMutex);
+                    s = state;
+                    t = std::move(thread);
+                }
+                if (s) {
+                    {
+                        std::scoped_lock cvLock(s->cvMutex);
+                        s->shuttingDown = true;
+                    }
+                    s->cv.notify_all();
+                }
+                // Detach instead of join() so DLL_PROCESS_DETACH never deadlocks on loader lock.
+                if (t.joinable()) {
+                    t.detach();
+                }
+            }
         };
 
         SkyrimNetExports g_exports{};
         std::atomic<bool> g_initialized{false};
         std::atomic<bool> g_active{false};
+        std::atomic<bool> g_eventsEnabled{true};
 
-        std::mutex g_transitionMutex;
-        std::unordered_map<std::uint32_t, TrackedActorTransition> g_actorSnapshots;
-        std::chrono::steady_clock::time_point g_loadGraceUntil{};
+        std::mutex g_jsonCacheMutex;
+        std::unordered_map<std::uint32_t, std::string> g_cachedOutfitJson;
+
+        std::vector<RE::TESFaction*> g_suppressionFactions;
+        bool g_resolvedOStimFaction = false;
+        bool g_suppressAdultScenes = true;
+
+        std::mutex g_ostimThreadMutex;
+        std::unordered_set<int> g_activeOStimThreads;
+
+        SweepThreadLifetime g_sweepLifetime;
+
+        [[nodiscard]] bool EqualsIgnoreCaseAscii(std::string_view a, std::string_view b) noexcept {
+            if (a.size() != b.size()) {
+                return false;
+            }
+            for (std::size_t i = 0u; i < a.size(); ++i) {
+                const auto ca = static_cast<unsigned char>(a[i]);
+                const auto cb = static_cast<unsigned char>(b[i]);
+                if (std::tolower(ca) != std::tolower(cb)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        void NotifySweepState(const std::shared_ptr<EventSweepState>& state) noexcept {
+            if (!state) {
+                return;
+            }
+            {
+                std::scoped_lock cvLock(state->cvMutex);
+                ++state->generation;
+            }
+            state->cv.notify_one();
+        }
+
+        class OStimModCallbackSink final : public RE::BSTEventSink<SKSE::ModCallbackEvent> {
+        public:
+            static OStimModCallbackSink& GetInstance() noexcept {
+                static OStimModCallbackSink instance;
+                return instance;
+            }
+
+            RE::BSEventNotifyControl ProcessEvent(
+                const SKSE::ModCallbackEvent* event,
+                RE::BSTEventSource<SKSE::ModCallbackEvent>*) override {
+                if (!event || !g_suppressAdultScenes || !g_eventsEnabled.load(std::memory_order_acquire)) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                const std::string_view name = event->eventName.c_str()
+                    ? std::string_view(event->eventName.c_str())
+                    : std::string_view{};
+                if (name.empty()) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+
+                const bool isStart = EqualsIgnoreCaseAscii(name, "ostim_thread_start");
+                const bool isEnd = !isStart && EqualsIgnoreCaseAscii(name, "ostim_thread_end");
+                if (!isStart && !isEnd) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+
+                const int threadId = static_cast<int>(std::lround(event->numArg));
+                bool globalActive = false;
+                {
+                    std::scoped_lock lock(g_ostimThreadMutex);
+                    if (isStart) {
+                        g_activeOStimThreads.insert(threadId);
+                    } else {
+                        g_activeOStimThreads.erase(threadId);
+                    }
+                    // Always suppress during player thread (threadID == 0); if no OStim faction
+                    // resolved, also fall back to suppressing while any OStim thread is running.
+                    globalActive = g_resolvedOStimFaction
+                        ? g_activeOStimThreads.contains(0)
+                        : !g_activeOStimThreads.empty();
+                }
+
+                std::shared_ptr<EventSweepState> state;
+                {
+                    std::scoped_lock lock(g_sweepLifetime.initMutex);
+                    state = g_sweepLifetime.state;
+                }
+                if (state) {
+                    state->scheduler.SetGlobalSceneActive(globalActive, std::chrono::steady_clock::now());
+                    NotifySweepState(state);
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        };
+
+        [[nodiscard]] bool IsGamePausedOrEquipmentMenuOpen() noexcept {
+            auto* ui = RE::UI::GetSingleton();
+            if (!ui) {
+                return false;
+            }
+            if (ui->GameIsPaused()) {
+                return true;
+            }
+            return ui->IsMenuOpen(RE::InventoryMenu::MENU_NAME) ||
+                   ui->IsMenuOpen(RE::ContainerMenu::MENU_NAME) ||
+                   ui->IsMenuOpen(RE::BarterMenu::MENU_NAME) ||
+                   ui->IsMenuOpen(RE::FavoritesMenu::MENU_NAME) ||
+                   ui->IsMenuOpen(RE::RaceSexMenu::MENU_NAME) ||
+                   ui->IsMenuOpen(RE::GiftMenu::MENU_NAME);
+        }
+
+        [[nodiscard]] bool IsActorInSuppressedScene(RE::Actor* actor) noexcept {
+            if (!actor || g_suppressionFactions.empty()) {
+                return false;
+            }
+            const bool isPlayer = actor->IsPlayerRef();
+            for (RE::TESFaction* faction : g_suppressionFactions) {
+                if (faction && actor->GetFactionRank(faction, isPlayer) >= 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        void ResolveSuppressionFactions(const Core::PluginConfig& cfg) {
+            g_suppressionFactions.clear();
+            g_resolvedOStimFaction = false;
+            g_suppressAdultScenes = cfg.skyrimNetSuppressEventsInAdultScenes;
+
+            auto* dataHandler = RE::TESDataHandler::GetSingleton();
+            if (!dataHandler) {
+                return;
+            }
+
+            auto addUniqueFaction = [&](RE::TESFaction* faction, bool isOStim) {
+                if (!faction) {
+                    return;
+                }
+                if (isOStim) {
+                    g_resolvedOStimFaction = true;
+                }
+                if (std::find(g_suppressionFactions.begin(), g_suppressionFactions.end(), faction) ==
+                    g_suppressionFactions.end()) {
+                    g_suppressionFactions.push_back(faction);
+                }
+            };
+
+            auto lookupFactionByEditorID = [&](std::string_view targetEdid) -> RE::TESFaction* {
+                if (targetEdid.empty()) {
+                    return nullptr;
+                }
+                for (RE::TESFaction* candidate : dataHandler->GetFormArray<RE::TESFaction>()) {
+                    if (!candidate) {
+                        continue;
+                    }
+                    const char* edid = candidate->GetFormEditorID();
+                    if (edid && edid[0] != '\0' && EqualsIgnoreCaseAscii(edid, targetEdid)) {
+                        return candidate;
+                    }
+                }
+                return nullptr;
+            };
+
+            auto lookupPluginFaction = [&](std::string_view pluginName,
+                                           std::uint32_t localFormID,
+                                           std::string_view expectedEdid) -> RE::TESFaction* {
+                RE::TESFaction* faction = dataHandler->LookupForm<RE::TESFaction>(
+                    static_cast<RE::FormID>(localFormID),
+                    pluginName);
+                if (faction && !expectedEdid.empty()) {
+                    const char* actualEdid = faction->GetFormEditorID();
+                    if (actualEdid && actualEdid[0] != '\0' && !EqualsIgnoreCaseAscii(actualEdid, expectedEdid)) {
+                        faction = nullptr;
+                    }
+                }
+                return faction;
+            };
+
+            if (cfg.skyrimNetSuppressEventsInAdultScenes) {
+                // SexLab Framework (1.6x & SexLab P+)
+                addUniqueFaction(
+                    lookupPluginFaction("SexLab.esm", 0x0000E50Fu, "SexLabAnimatingFaction"),
+                    /*isOStim=*/false);
+                addUniqueFaction(lookupFactionByEditorID("SexLabAnimatingFaction"), /*isOStim=*/false);
+
+                // OStim Standalone / OStim NG
+                addUniqueFaction(lookupPluginFaction("OStim.esp", 0x00000D93u, {}), /*isOStim=*/true);
+                constexpr std::array<std::string_view, 4> kOStimFactionEdids{{
+                    "OStimExcitementFaction",
+                    "OStimActorCountFaction",
+                    "OStimActorFaction",
+                    "OStimActivelyInSceneFaction",
+                }};
+                for (const std::string_view edid : kOStimFactionEdids) {
+                    addUniqueFaction(lookupFactionByEditorID(edid), /*isOStim=*/true);
+                }
+            }
+
+            // User-configured extra suppression factions (Plugin.esp:FormID or EditorID)
+            const auto extraSpecs = Core::ParseFormSpecList(cfg.skyrimNetSuppressEventFactions);
+            for (const auto& spec : extraSpecs) {
+                RE::TESFaction* resolved = nullptr;
+                if (!spec.pluginName.empty()) {
+                    resolved = dataHandler->LookupForm<RE::TESFaction>(
+                        static_cast<RE::FormID>(spec.localFormID),
+                        spec.pluginName);
+                    if (!resolved) {
+                        spdlog::warn(
+                            "[SkyrimNet] SuppressEventFactions entry '{}:{:X}' did not resolve to a TESFaction.",
+                            spec.pluginName,
+                            spec.localFormID);
+                    }
+                } else if (!spec.editorID.empty()) {
+                    resolved = lookupFactionByEditorID(spec.editorID);
+                    if (!resolved) {
+                        spdlog::warn(
+                            "[SkyrimNet] SuppressEventFactions EditorID '{}' did not resolve "
+                            "(use 'Plugin.esp:FormID' or enable po3_Tweaks Load EditorIDs).",
+                            spec.editorID);
+                    }
+                }
+                addUniqueFaction(resolved, /*isOStim=*/false);
+            }
+
+            if (!g_suppressionFactions.empty()) {
+                spdlog::info(
+                    "[SkyrimNet] Resolved {} outfit-change event suppression faction(s).",
+                    g_suppressionFactions.size());
+            }
+        }
 
         bool ExecuteSehProtected(
             void (*fn)(void*) noexcept,
@@ -193,8 +442,8 @@ namespace FashionPolice {
             return (report.garmentMask & (1ull << static_cast<std::size_t>(cat))) != 0ull;
         }
 
-        [[nodiscard]] ActorOutfitSnapshot BuildOutfitSnapshot(const ActorCoverageReport& report) noexcept {
-            ActorOutfitSnapshot snap{};
+        [[nodiscard]] Core::OutfitChangeSnapshot BuildOutfitSnapshot(const ActorCoverageReport& report) noexcept {
+            Core::OutfitChangeSnapshot snap{};
             snap.modesty = Core::GetModestyTierFromFlags(report.summaryFlags);
             snap.visibleUnderwear = ClassifyVisibleUnderwear(report);
 
@@ -499,8 +748,8 @@ namespace FashionPolice {
 
         [[nodiscard]] std::string BuildOutfitChangeEventDescription(
             RE::Actor* actor,
-            const ActorOutfitSnapshot& prev,
-            const ActorOutfitSnapshot& curr) {
+            const Core::OutfitChangeSnapshot& prev,
+            const Core::OutfitChangeSnapshot& curr) {
             const int oldRank = static_cast<int>(prev.modesty);
             const int newRank = static_cast<int>(curr.modesty);
 
@@ -597,6 +846,209 @@ namespace FashionPolice {
             return {};
         }
 
+        void ProcessScheduledEventsOnMainThread(
+            const std::shared_ptr<EventSweepState>& state,
+            std::uint64_t expectedLoadEpoch) noexcept {
+            struct InFlightGuard {
+                std::shared_ptr<EventSweepState> s;
+                ~InFlightGuard() {
+                    if (s) {
+                        {
+                            std::scoped_lock cvLock(s->cvMutex);
+                            s->mainThreadTaskInFlight = false;
+                            ++s->generation;
+                        }
+                        s->cv.notify_one();
+                    }
+                }
+            } guard{state};
+
+            try {
+                auto& runtime = CoverageRuntimeService::GetInstance();
+                if (!state ||
+                    runtime.IsShuttingDown() ||
+                    runtime.GetLoadEpoch() != expectedLoadEpoch ||
+                    !g_active.load(std::memory_order_acquire) ||
+                    !g_eventsEnabled.load(std::memory_order_acquire) ||
+                    !g_exports.registerEvent) {
+                    return;
+                }
+
+                const auto now = std::chrono::steady_clock::now();
+
+                // 1. Poll actors currently tracked inside a suppressed scene so post-scene grace
+                //    starts as soon as the framework removes them from the animating faction.
+                const auto suppressedActors = state->scheduler.CollectActiveSuppressedActors(now);
+                for (const std::uint32_t formID : suppressedActors) {
+                    auto* actor = RE::TESForm::LookupByID<RE::Actor>(formID);
+                    const bool stillInScene =
+                        actor && !actor->IsDeleted() && !actor->IsDead() && IsActorInSuppressedScene(actor);
+                    state->scheduler.UpdateActorSceneState(formID, stillInScene, now);
+                }
+
+                // 2. Advance unpaused settle timers and collect ready transitions.
+                const bool isPaused = IsGamePausedOrEquipmentMenuOpen();
+                const auto readyTransitions = state->scheduler.CollectReadyTransitions(now, isPaused);
+                if (readyTransitions.empty()) {
+                    return;
+                }
+
+                const bool memoryReady = !g_exports.isMemorySystemReady || g_exports.isMemorySystemReady();
+                const char* eventType =
+                    g_exports.customSchemaRegistered ? kOutfitChangeEventType : "persistent_generic";
+
+                for (const auto& transition : readyTransitions) {
+                    if (runtime.IsShuttingDown() || runtime.GetLoadEpoch() != expectedLoadEpoch) {
+                        return;
+                    }
+                    if (!memoryReady) {
+                        state->scheduler.CommitTransitionOutcome(
+                            transition.actorFormID,
+                            transition.current,
+                            now,
+                            /*didEmitEvent=*/false,
+                            /*enteredSuppressedScene=*/false);
+                        continue;
+                    }
+
+                    auto* actor = RE::TESForm::LookupByID<RE::Actor>(transition.actorFormID);
+                    if (!actor || actor->IsDeleted() || actor->IsDead() || !IsActorNearPlayer(actor)) {
+                        state->scheduler.CommitTransitionOutcome(
+                            transition.actorFormID,
+                            transition.current,
+                            now,
+                            /*didEmitEvent=*/false,
+                            /*enteredSuppressedScene=*/false);
+                        continue;
+                    }
+
+                    if (IsActorInSuppressedScene(actor)) {
+                        state->scheduler.CommitTransitionOutcome(
+                            transition.actorFormID,
+                            transition.current,
+                            now,
+                            /*didEmitEvent=*/false,
+                            /*enteredSuppressedScene=*/true);
+                        continue;
+                    }
+
+                    const std::string eventText =
+                        BuildOutfitChangeEventDescription(actor, transition.previous, transition.current);
+                    if (eventText.empty()) {
+                        state->scheduler.CommitTransitionOutcome(
+                            transition.actorFormID,
+                            transition.current,
+                            now,
+                            /*didEmitEvent=*/false,
+                            /*enteredSuppressedScene=*/false);
+                        continue;
+                    }
+
+                    state->scheduler.CommitTransitionOutcome(
+                        transition.actorFormID,
+                        transition.current,
+                        now,
+                        /*didEmitEvent=*/true,
+                        /*enteredSuppressedScene=*/false);
+
+                    const int eventId = g_exports.registerEvent(
+                        eventType,
+                        eventText.c_str(),
+                        transition.actorFormID,
+                        0u,
+                        nullptr,
+                        0u);
+                    spdlog::debug(
+                        "[SkyrimNet] Emitted settled outfit-change event '{}' (id={}) for {:08X}: {}",
+                        eventType,
+                        eventId,
+                        transition.actorFormID,
+                        eventText);
+                }
+            } catch (const std::exception& e) {
+                spdlog::error("[SkyrimNet] Exception in ProcessScheduledEventsOnMainThread: {}", e.what());
+            } catch (...) {
+                spdlog::error("[SkyrimNet] Unknown exception in ProcessScheduledEventsOnMainThread.");
+            }
+        }
+
+        std::shared_ptr<EventSweepState> EnsureSweepThreadStarted(const Core::OutfitChangeSchedulerConfig& cfg) {
+            std::scoped_lock lock(g_sweepLifetime.initMutex);
+            if (!g_sweepLifetime.state) {
+                g_sweepLifetime.state = std::make_shared<EventSweepState>();
+            }
+            g_sweepLifetime.state->scheduler.Configure(cfg);
+            if (g_sweepLifetime.thread.joinable()) {
+                return g_sweepLifetime.state;
+            }
+
+            auto state = g_sweepLifetime.state;
+            g_sweepLifetime.thread = std::thread([state]() {
+                while (true) {
+                    std::uint64_t seenGen = 0;
+                    {
+                        std::unique_lock cvLock(state->cvMutex);
+                        state->cv.wait(cvLock, [&] {
+                            return state->shuttingDown || !state->mainThreadTaskInFlight;
+                        });
+                        if (state->shuttingDown) {
+                            return;
+                        }
+                        seenGen = state->generation;
+                    }
+
+                    const auto now = std::chrono::steady_clock::now();
+                    const auto nextDeadline = state->scheduler.NextWakeDeadline(now);
+                    if (!nextDeadline.has_value()) {
+                        std::unique_lock cvLock(state->cvMutex);
+                        state->cv.wait(cvLock, [&] {
+                            return state->shuttingDown || state->generation != seenGen;
+                        });
+                        if (state->shuttingDown) {
+                            return;
+                        }
+                        continue;
+                    }
+
+                    if (now < *nextDeadline) {
+                        std::unique_lock cvLock(state->cvMutex);
+                        state->cv.wait_until(cvLock, *nextDeadline, [&] {
+                            return state->shuttingDown || state->generation != seenGen;
+                        });
+                        if (state->shuttingDown) {
+                            return;
+                        }
+                        continue;
+                    }
+
+                    auto& runtime = CoverageRuntimeService::GetInstance();
+                    if (runtime.IsShuttingDown()) {
+                        return;
+                    }
+                    const std::uint64_t loadEpoch = runtime.GetLoadEpoch();
+
+                    if (const auto* tasks = SKSE::GetTaskInterface()) {
+                        {
+                            std::scoped_lock cvLock(state->cvMutex);
+                            if (state->shuttingDown) {
+                                return;
+                            }
+                            state->mainThreadTaskInFlight = true;
+                        }
+                        tasks->AddTask([state, loadEpoch]() {
+                            ProcessScheduledEventsOnMainThread(state, loadEpoch);
+                        });
+                    } else {
+                        std::unique_lock cvLock(state->cvMutex);
+                        state->cv.wait_for(cvLock, std::chrono::milliseconds(250), [&] {
+                            return state->shuttingDown || state->generation != seenGen;
+                        });
+                    }
+                }
+            });
+            return g_sweepLifetime.state;
+        }
+
         void OnActorCoverageChanged(
             std::uint32_t actorFormID,
             const ActorCoverageReport* report,
@@ -606,79 +1058,45 @@ namespace FashionPolice {
             }
 
             try {
-                const auto now = std::chrono::steady_clock::now();
-                const ActorOutfitSnapshot current = BuildOutfitSnapshot(*report);
                 std::string serializedJson = SerializeOutfitStateJson(*report);
-
-                std::optional<ActorOutfitSnapshot> previous;
-                bool shouldConsiderEvent = false;
                 {
-                    std::scoped_lock lock(g_transitionMutex);
-                    auto it = g_actorSnapshots.find(actorFormID);
-                    if (it == g_actorSnapshots.end()) {
-                        g_actorSnapshots.emplace(
-                            actorFormID,
-                            TrackedActorTransition{
-                                .lastSnapshot = current,
-                                .cachedJson = std::move(serializedJson),
-                                .lastEventAt = now,
-                                .hasEmittedEvent = false,
-                            });
-                        return;
-                    }
-
-                    previous = it->second.lastSnapshot;
-                    it->second.lastSnapshot = current;
-                    it->second.cachedJson = std::move(serializedJson);
-
-                    if (now < g_loadGraceUntil) {
-                        return;
-                    }
-                    if (!it->second.hasEmittedEvent || (now - it->second.lastEventAt) >= kPerActorEventCooldown) {
-                        shouldConsiderEvent = true;
-                    }
+                    std::scoped_lock lock(g_jsonCacheMutex);
+                    g_cachedOutfitJson[actorFormID] = std::move(serializedJson);
                 }
 
-                if (!g_exports.registerEvent || !shouldConsiderEvent || !previous.has_value()) {
+                if (!g_eventsEnabled.load(std::memory_order_acquire) || !g_exports.registerEvent) {
                     return;
                 }
-                if (g_exports.isMemorySystemReady && !g_exports.isMemorySystemReady()) {
+
+                std::shared_ptr<EventSweepState> state;
+                {
+                    std::scoped_lock lock(g_sweepLifetime.initMutex);
+                    state = g_sweepLifetime.state;
+                }
+                if (!state) {
                     return;
                 }
 
                 auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorFormID);
-                if (!actor || actor->IsDeleted() || actor->IsDead() || !IsActorNearPlayer(actor)) {
+                if (!actor || actor->IsDeleted() || actor->IsDead()) {
+                    state->scheduler.EraseActor(actorFormID);
                     return;
                 }
 
-                const std::string eventText = BuildOutfitChangeEventDescription(actor, *previous, current);
-                if (eventText.empty()) {
-                    return;
-                }
+                const auto now = std::chrono::steady_clock::now();
+                const Core::OutfitChangeSnapshot current = BuildOutfitSnapshot(*report);
+                const bool inSuppressedScene = IsActorInSuppressedScene(actor);
+                const bool nearPlayer = IsActorNearPlayer(actor);
+                const bool isPaused = IsGamePausedOrEquipmentMenuOpen();
 
-                {
-                    std::scoped_lock lock(g_transitionMutex);
-                    if (auto it = g_actorSnapshots.find(actorFormID); it != g_actorSnapshots.end()) {
-                        it->second.lastEventAt = now;
-                        it->second.hasEmittedEvent = true;
-                    }
-                }
-
-                const char* eventType =
-                    g_exports.customSchemaRegistered ? kOutfitChangeEventType : "persistent_generic";
-                const int eventId = g_exports.registerEvent(
-                    eventType,
-                    eventText.c_str(),
+                state->scheduler.ObserveActor(
                     actorFormID,
-                    0u,
-                    nullptr,
-                    0u);
-                spdlog::debug(
-                    "[SkyrimNet] Emitted outfit-change event '{}' (id={}) for {:08X}: {}",
-                    eventType,
-                    eventId,
-                    actorFormID,
-                    eventText);
+                    current,
+                    now,
+                    inSuppressedScene,
+                    nearPlayer,
+                    isPaused);
+                NotifySweepState(state);
             } catch (const std::exception& e) {
                 spdlog::error(
                     "[SkyrimNet] Exception in OnActorCoverageChanged({:08X}): {}",
@@ -705,10 +1123,10 @@ namespace FashionPolice {
             // 1. Thread-safe fast path: serve pre-serialized JSON from the last committed
             //    CoverageChangedCallback without touching Skyrim 3D/inventory structures off-thread.
             {
-                std::scoped_lock lock(g_transitionMutex);
-                if (const auto it = g_actorSnapshots.find(actorFormID);
-                    it != g_actorSnapshots.end() && !it->second.cachedJson.empty()) {
-                    return it->second.cachedJson;
+                std::scoped_lock lock(g_jsonCacheMutex);
+                if (const auto it = g_cachedOutfitJson.find(actorFormID);
+                    it != g_cachedOutfitJson.end() && !it->second.empty()) {
+                    return it->second;
                 }
             }
 
@@ -761,6 +1179,9 @@ namespace FashionPolice {
             g_exports.registerEventSchema = reinterpret_cast<PublicRegisterEventSchemaFn>(
                 ::GetProcAddress(skyrimNetModule, "PublicRegisterEventSchema"));
 
+            const Core::PluginConfig cfg = CoverageRuntimeService::GetInstance().GetConfigSnapshot();
+            g_eventsEnabled.store(cfg.skyrimNetEnableOutfitChangeEvents, std::memory_order_release);
+
             const int apiVersion = g_exports.getVersion ? g_exports.getVersion() : 0;
             bool registeredAny = false;
 
@@ -788,34 +1209,73 @@ namespace FashionPolice {
                 spdlog::warn("[SkyrimNet] PublicRegisterDecorator unavailable (SkyrimNet API v5+ required).");
             }
 
-            if (g_exports.registerEventSchema) {
-                constexpr const char* kFieldsJson =
-                    R"json([{"name":"data","type":0,"required":true,"description":"Summary of the actor's clothing change"}])json";
-                constexpr const char* kFormatsJson =
-                    R"json({"recent_events":"{{data}} ({{time_desc}})","raw":"{{data}}","compact":"{{data}}","verbose":"{{data}}"})json";
-                constexpr const char* kFlagsJson =
-                    R"json({"ephemeral":false,"shortLived":false,"interrupt":false,"allowReaction":true})json";
+            if (cfg.skyrimNetEnableOutfitChangeEvents) {
+                ResolveSuppressionFactions(cfg);
 
-                g_exports.customSchemaRegistered = g_exports.registerEventSchema(
-                    kOutfitChangeEventType,
-                    "Outfit Change (Fashion Police)",
-                    "Emitted after equip debounce when a nearby actor notably undresses, covers up, "
-                    "or switches into revealing or sheer attire.",
-                    kFieldsJson,
-                    kFormatsJson,
-                    kFlagsJson);
-                if (g_exports.customSchemaRegistered) {
-                    spdlog::info("[SkyrimNet] Registered custom event schema '{}'.", kOutfitChangeEventType);
-                } else {
-                    spdlog::warn(
-                        "[SkyrimNet] Failed to register custom event schema '{}'; falling back to persistent_generic.",
-                        kOutfitChangeEventType);
+                const Core::OutfitChangeSchedulerConfig schedulerCfg{
+                    .settleWindow = std::chrono::milliseconds(cfg.skyrimNetEventSettleMs),
+                    .cooldown = std::chrono::seconds(cfg.skyrimNetEventCooldownSeconds),
+                    .loadGrace = kLoadGraceWindow,
+                    .postSceneGrace = std::chrono::seconds(cfg.skyrimNetPostSceneGraceSeconds),
+                    .scenePollInterval = kScenePollInterval,
+                };
+                (void)EnsureSweepThreadStarted(schedulerCfg);
+
+                if (cfg.skyrimNetSuppressEventsInAdultScenes) {
+                    auto* dataHandler = RE::TESDataHandler::GetSingleton();
+                    const bool hasOStim =
+                        (dataHandler && dataHandler->LookupModByName("OStim.esp") != nullptr) ||
+                        (::GetModuleHandleW(L"OStim.dll") != nullptr);
+                    if (hasOStim) {
+                        if (auto* modCallbacks = SKSE::GetModCallbackEventSource()) {
+                            modCallbacks->AddEventSink(&OStimModCallbackSink::GetInstance());
+                            spdlog::info(
+                                "[SkyrimNet] Registered OStim thread lifecycle suppression sink (factionResolved={}).",
+                                g_resolvedOStimFaction);
+                        }
+                    }
                 }
+
+                if (g_exports.registerEventSchema) {
+                    constexpr const char* kFieldsJson =
+                        R"json([{"name":"data","type":0,"required":true,"description":"Summary of the actor's clothing change"}])json";
+                    constexpr const char* kFormatsJson =
+                        R"json({"recent_events":"{{data}} ({{time_desc}})","raw":"{{data}}","compact":"{{data}}","verbose":"{{data}}"})json";
+                    const std::string flagsJson = fmt::format(
+                        R"json({{"ephemeral":false,"shortLived":false,"interrupt":false,"allowReaction":{}}})json",
+                        cfg.skyrimNetAllowEventReaction ? "true" : "false");
+
+                    g_exports.customSchemaRegistered = g_exports.registerEventSchema(
+                        kOutfitChangeEventType,
+                        "Outfit Change (Fashion Police)",
+                        "Emitted after equip settling when a nearby actor notably undresses, covers up, "
+                        "or switches into revealing or sheer attire.",
+                        kFieldsJson,
+                        kFormatsJson,
+                        flagsJson.c_str());
+                    if (g_exports.customSchemaRegistered) {
+                        spdlog::info(
+                            "[SkyrimNet] Registered custom event schema '{}' (settle={}ms, cooldown={}s, "
+                            "allowReaction={}, suppressAdultScenes={}, postSceneGrace={}s).",
+                            kOutfitChangeEventType,
+                            cfg.skyrimNetEventSettleMs,
+                            cfg.skyrimNetEventCooldownSeconds,
+                            cfg.skyrimNetAllowEventReaction,
+                            cfg.skyrimNetSuppressEventsInAdultScenes,
+                            cfg.skyrimNetPostSceneGraceSeconds);
+                    } else {
+                        spdlog::warn(
+                            "[SkyrimNet] Failed to register custom event schema '{}'; falling back to persistent_generic.",
+                            kOutfitChangeEventType);
+                    }
+                }
+            } else {
+                spdlog::info("[SkyrimNet] Outfit-change events disabled via FashionPolice.ini.");
             }
 
-            if (g_exports.registerEvent || g_exports.registerDecorator) {
+            if (g_exports.registerDecorator || (cfg.skyrimNetEnableOutfitChangeEvents && g_exports.registerEvent)) {
                 CoverageRuntimeService::GetInstance().RegisterCallback(&OnActorCoverageChanged, nullptr);
-                if (g_exports.registerEvent) {
+                if (cfg.skyrimNetEnableOutfitChangeEvents && g_exports.registerEvent) {
                     registeredAny = true;
                 }
                 spdlog::info("[SkyrimNet] Subscribed SkyrimNet bridge to CoverageChangedCallback.");
@@ -836,9 +1296,23 @@ namespace FashionPolice {
             return;
         }
         try {
-            std::scoped_lock lock(g_transitionMutex);
-            g_actorSnapshots.clear();
-            g_loadGraceUntil = std::chrono::steady_clock::now() + kLoadGraceWindow;
+            {
+                std::scoped_lock lock(g_jsonCacheMutex);
+                g_cachedOutfitJson.clear();
+            }
+            {
+                std::scoped_lock lock(g_ostimThreadMutex);
+                g_activeOStimThreads.clear();
+            }
+            std::shared_ptr<EventSweepState> state;
+            {
+                std::scoped_lock lock(g_sweepLifetime.initMutex);
+                state = g_sweepLifetime.state;
+            }
+            if (state) {
+                state->scheduler.OnGameTransition(std::chrono::steady_clock::now());
+                NotifySweepState(state);
+            }
         } catch (...) {
         }
     }
@@ -848,8 +1322,37 @@ namespace FashionPolice {
             return;
         }
         try {
-            std::scoped_lock lock(g_transitionMutex);
-            g_actorSnapshots.erase(actorFormID);
+            {
+                std::scoped_lock lock(g_jsonCacheMutex);
+                g_cachedOutfitJson.erase(actorFormID);
+            }
+            std::shared_ptr<EventSweepState> state;
+            {
+                std::scoped_lock lock(g_sweepLifetime.initMutex);
+                state = g_sweepLifetime.state;
+            }
+            if (state) {
+                state->scheduler.EraseActor(actorFormID);
+                NotifySweepState(state);
+            }
+        } catch (...) {
+        }
+    }
+
+    void OnSkyrimNetActorUnloaded(std::uint32_t actorFormID) noexcept {
+        if (actorFormID == 0u || !g_active.load(std::memory_order_acquire)) {
+            return;
+        }
+        try {
+            std::shared_ptr<EventSweepState> state;
+            {
+                std::scoped_lock lock(g_sweepLifetime.initMutex);
+                state = g_sweepLifetime.state;
+            }
+            if (state) {
+                state->scheduler.ResetActorBaseline(actorFormID);
+                NotifySweepState(state);
+            }
         } catch (...) {
         }
     }
