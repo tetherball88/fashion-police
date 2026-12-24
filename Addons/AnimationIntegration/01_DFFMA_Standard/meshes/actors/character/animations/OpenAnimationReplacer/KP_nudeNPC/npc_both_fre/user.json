@@ -383,18 +383,6 @@
                                     "requiredVersion": "1.0.0.0",
                                     "Faction": {
                                         "pluginName": "TT_FashionPolice.esp",
-                                        "formID": "806"
-                                    },
-                                    "Comparison": ">=",
-                                    "Numeric value": {
-                                        "value": 45.0
-                                    }
-                                },
-                                {
-                                    "condition": "FactionRank",
-                                    "requiredVersion": "1.0.0.0",
-                                    "Faction": {
-                                        "pluginName": "TT_FashionPolice.esp",
                                         "formID": "80A"
                                     },
                                     "Comparison": ">=",

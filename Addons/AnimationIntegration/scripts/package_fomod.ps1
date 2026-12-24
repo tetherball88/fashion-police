@@ -16,7 +16,7 @@ if (Test-Path -LiteralPath $zipPath) {
 
 [xml]$modCfg = Get-Content -LiteralPath (Join-Path $repoRoot 'fomod\ModuleConfig.xml') -Encoding UTF8
 $fomodFolders = @($modCfg.SelectNodes('//folder') | ForEach-Object { $_.source } | Sort-Object -Unique)
-$entries = @('fomod') + $fomodFolders + @('README.md', 'LICENSE')
+$entries = @('fomod') + $fomodFolders + @('README.md', 'INTEGRATED_MODS.md', 'LICENSE')
 
 foreach ($e in $entries) {
     $full = Join-Path $repoRoot $e

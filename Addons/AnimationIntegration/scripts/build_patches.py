@@ -233,15 +233,12 @@ def fp_bottom_exposed(preset: str) -> dict[str, Any]:
     if preset == "strict":
         return cond_or([
             cond_in_faction("ExposedGenitals"),
-            cond_faction_rank("ExposedButtocks", ">=", 25.0),
             cond_faction_rank("TransparentGenitals", ">=", 15.0),
-            cond_faction_rank("TransparentButtocks", ">=", 25.0),
             cond_faction_rank("VisibleUnderwear", "==", 2.0),
             cond_faction_rank("VisibleUnderwear", "==", 3.0),
         ])
     return cond_or([
         cond_in_faction("ExposedGenitals"),
-        cond_faction_rank("ExposedButtocks", ">=", 45.0),
         cond_faction_rank("TransparentGenitals", ">=", 30.0),
         cond_faction_rank("VisibleUnderwear", "==", 2.0),
         cond_faction_rank("VisibleUnderwear", "==", 3.0),
