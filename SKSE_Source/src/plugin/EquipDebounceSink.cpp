@@ -305,4 +305,18 @@ namespace FashionPolice {
         return RE::BSEventNotifyControl::kContinue;
     }
 
+    bool EquipDebounceSink::IsRegistered() const noexcept {
+        std::scoped_lock lock(m_initMutex);
+        return m_registered;
+    }
+
+    std::size_t EquipDebounceSink::GetPendingActorCount() const noexcept {
+        std::shared_ptr<SweepState> state;
+        {
+            std::scoped_lock lock(m_initMutex);
+            state = m_sweepState;
+        }
+        return state ? state->debounceQueue.PendingCount() : 0u;
+    }
+
 }  // namespace FashionPolice

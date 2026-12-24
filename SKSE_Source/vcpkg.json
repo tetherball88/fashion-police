@@ -11,6 +11,7 @@
     {
       "name": "spdlog",
       "features": ["wchar"]
-    }
+    },
+    "zlib"
   ]
 }

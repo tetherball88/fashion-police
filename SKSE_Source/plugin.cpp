@@ -15,6 +15,8 @@
 
 #include "FashionPoliceAPI.h"
 #include "plugin/CoverageRuntimeService.h"
+#include "plugin/DebugBundleWriter.h"
+#include "plugin/DebugConsoleCommand.h"
 #include "plugin/EquipDebounceSink.h"
 #include "plugin/FormSyncService.h"
 #include "plugin/PapyrusBindings.h"
@@ -173,6 +175,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
         SKSE::log::info("  Skyrim v{}", REL::Module::get().version().string());
 
         SKSE::Init(skse, false);
+        FashionPolice::CaptureSkseLoadInfo(skse);
 
         if (const auto* papyrus = SKSE::GetPapyrusInterface()) {
             papyrus->Register(FashionPolice::RegisterPapyrusFunctions);
@@ -203,6 +206,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                                 FashionPolice::EquipDebounceSink::GetInstance().Register();
                                 FashionPolice::ResolvePluginForms();
                                 FashionPolice::InitializeSkyrimNetIntegration();
+                                (void)FashionPolice::RegisterDebugConsoleCommand();
                                 break;
                             }
 

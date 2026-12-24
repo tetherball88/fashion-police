@@ -24,6 +24,7 @@ add_subdirectory("${CommonLibPath}" ${CMAKE_CURRENT_BINARY_DIR}/_deps/clib-build
 get_target_property(COMMONLIB_SRC_DIR CommonLibSSE SOURCE_DIR)
 include("${COMMONLIB_SRC_DIR}/cmake/CommonLibSSE.cmake")
 find_package(spdlog CONFIG REQUIRED)
+find_package(ZLIB REQUIRED)
 
 # ============================================================================
 # Dual-Mode FashionPolice-Core Integration
@@ -85,6 +86,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     fashion_police_core
     CommonLibSSE::CommonLibSSE
     spdlog::spdlog
+    ZLIB::ZLIB
+    Version
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE _SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING)

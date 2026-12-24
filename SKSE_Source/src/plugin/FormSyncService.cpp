@@ -512,4 +512,80 @@ namespace FashionPolice {
         }
     }
 
+    FormSyncDiagnosticsSnapshot GetFormSyncDiagnostics() noexcept {
+        return FormSyncDiagnosticsSnapshot{
+            .formsReady = g_formsReady.load(std::memory_order_acquire),
+            .resolvedFactionCount = g_resolvedFactionCount,
+            .totalFactionCount = Core::kActorFactionCount,
+            .resolvedArmorKeywordCount = g_resolvedArmorKeywordCount,
+            .totalArmorKeywordCount = kArmorKeywordCount,
+            .syncedArmorCount = g_syncedArmorKeywords.size(),
+        };
+    }
+
+    std::vector<std::pair<std::string_view, std::int32_t>> InspectActorActiveFactions(RE::Actor* actor) {
+        std::vector<std::pair<std::string_view, std::int32_t>> active;
+        if (!actor || !g_formsReady.load(std::memory_order_acquire)) {
+            return active;
+        }
+        const bool isPlayer = actor->IsPlayerRef();
+        for (std::size_t i = 0; i < Core::kActorFactionCount; ++i) {
+            RE::TESFaction* faction = g_factions[i];
+            if (!faction) {
+                continue;
+            }
+            const std::int32_t rank = actor->GetFactionRank(faction, isPlayer);
+            if (rank >= 0) {
+                active.emplace_back(
+                    Core::FactionIdToEditorID(static_cast<Core::ActorFactionId>(i)),
+                    rank);
+            }
+        }
+        return active;
+    }
+
+    std::vector<std::string_view> InspectArmorActiveKeywords(const RE::TESObjectARMO* armor) {
+        std::vector<std::string_view> active;
+        if (!armor || !g_formsReady.load(std::memory_order_acquire)) {
+            return active;
+        }
+        const std::span<RE::BGSKeyword* const> existing = armor->GetKeywords();
+        for (std::size_t i = 0; i < g_resolvedArmorKeywordCount; ++i) {
+            const ArmorKeywordEntry& entry = g_armorKeywords[i];
+            if (!entry.ptr) {
+                continue;
+            }
+            if (std::find(existing.begin(), existing.end(), entry.ptr) == existing.end()) {
+                continue;
+            }
+            std::string_view name;
+            switch (entry.kind) {
+                case ArmorKeywordKind::Garment:
+                    name = Core::ItemCategoryToKeywordEditorID(static_cast<ItemCategory>(entry.subIndex));
+                    break;
+                case ArmorKeywordKind::Material:
+                    name = Core::MaterialKindToKeywordEditorID(static_cast<MaterialKind>(entry.subIndex));
+                    break;
+                case ArmorKeywordKind::Fit:
+                    name = Core::ClothingFitToKeywordEditorID(static_cast<ClothingFit>(entry.subIndex));
+                    break;
+                case ArmorKeywordKind::Heels:
+                    name = "FP_Part_Heels";
+                    break;
+                case ArmorKeywordKind::FurFeather:
+                    name = "FP_Trim_FurFeather";
+                    break;
+                case ArmorKeywordKind::Skirt:
+                    name = "FP_Cut_Skirt";
+                    break;
+                default:
+                    break;
+            }
+            if (!name.empty()) {
+                active.push_back(name);
+            }
+        }
+        return active;
+    }
+
 }  // namespace FashionPolice

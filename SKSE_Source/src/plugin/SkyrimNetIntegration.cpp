@@ -1422,4 +1422,55 @@ namespace FashionPolice {
         return g_active.load(std::memory_order_acquire);
     }
 
+    SkyrimNetDiagnosticsSnapshot GetSkyrimNetDiagnostics() noexcept {
+        SkyrimNetDiagnosticsSnapshot snap{};
+        snap.initialized = g_initialized.load(std::memory_order_acquire);
+        snap.active = g_active.load(std::memory_order_acquire);
+        snap.eventsEnabled = g_eventsEnabled.load(std::memory_order_acquire);
+        snap.customSchemaRegistered = g_exports.customSchemaRegistered;
+        if (g_exports.getVersion) {
+            try {
+                snap.apiVersion = g_exports.getVersion();
+            } catch (...) {
+            }
+        }
+        snap.suppressionFactionCount = g_suppressionFactions.size();
+        snap.resolvedOStimFaction = g_resolvedOStimFaction;
+        try {
+            {
+                std::scoped_lock lock(g_ostimThreadMutex);
+                snap.activeOStimThreadCount = g_activeOStimThreads.size();
+            }
+            {
+                std::scoped_lock lock(g_jsonCacheMutex);
+                snap.cachedOutfitJsonCount = g_cachedOutfitJson.size();
+            }
+            std::shared_ptr<EventSweepState> state;
+            {
+                std::scoped_lock lock(g_sweepLifetime.initMutex);
+                state = g_sweepLifetime.state;
+            }
+            if (state) {
+                snap.globalSceneActive = state->scheduler.IsGlobalSceneActive();
+                snap.pendingTransitionCount = state->scheduler.PendingCount();
+            }
+        } catch (...) {
+        }
+        return snap;
+    }
+
+    std::string GetCachedOutfitStateJson(std::uint32_t actorFormID) {
+        if (actorFormID == 0u) {
+            return {};
+        }
+        try {
+            std::scoped_lock lock(g_jsonCacheMutex);
+            if (const auto it = g_cachedOutfitJson.find(actorFormID); it != g_cachedOutfitJson.end()) {
+                return it->second;
+            }
+        } catch (...) {
+        }
+        return {};
+    }
+
 }  // namespace FashionPolice

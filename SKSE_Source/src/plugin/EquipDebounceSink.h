@@ -22,6 +22,9 @@ namespace FashionPolice {
         void ClearPending();
         void ScheduleLoadedHighActors();
 
+        [[nodiscard]] bool IsRegistered() const noexcept;
+        [[nodiscard]] std::size_t GetPendingActorCount() const noexcept;
+
         RE::BSEventNotifyControl ProcessEvent(
             const RE::TESEquipEvent* event,
             RE::BSTEventSource<RE::TESEquipEvent>* source) override;
@@ -48,7 +51,7 @@ namespace FashionPolice {
 
         std::shared_ptr<SweepState> EnsureSweepThreadStarted();
 
-        std::mutex m_initMutex;
+        mutable std::mutex m_initMutex;
         std::shared_ptr<SweepState> m_sweepState;
         std::thread m_sweepThread;
         bool m_registered = false;

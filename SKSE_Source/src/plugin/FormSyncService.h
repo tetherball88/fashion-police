@@ -1,11 +1,23 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "fashion_police/core/FashionPoliceCore.h"
 
 namespace FashionPolice {
+
+    struct FormSyncDiagnosticsSnapshot {
+        bool formsReady = false;
+        std::size_t resolvedFactionCount = 0;
+        std::size_t totalFactionCount = 0;
+        std::size_t resolvedArmorKeywordCount = 0;
+        std::size_t totalArmorKeywordCount = 0;
+        std::size_t syncedArmorCount = 0;
+    };
 
     // Records the Skyrim main thread ID for thread-affinity checks.
     void InitMainThreadId() noexcept;
@@ -14,6 +26,11 @@ namespace FashionPolice {
 
     // Resolves TT_FashionPolice.esp TESFaction and equipment BGSKeyword records at kDataLoaded.
     void ResolvePluginForms();
+
+    // Read-only main-thread diagnostics helpers for `fashionpolice debug` / `fashionpolice status`.
+    [[nodiscard]] FormSyncDiagnosticsSnapshot GetFormSyncDiagnostics() noexcept;
+    [[nodiscard]] std::vector<std::pair<std::string_view, std::int32_t>> InspectActorActiveFactions(RE::Actor* actor);
+    [[nodiscard]] std::vector<std::string_view> InspectArmorActiveKeywords(const RE::TESObjectARMO* armor);
 
     // Direct main-thread execution helpers (caller must already be on the Skyrim main thread).
     void ApplyActorFactionsDirectOnMainThread(

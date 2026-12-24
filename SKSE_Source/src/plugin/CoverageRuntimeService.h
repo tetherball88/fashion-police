@@ -66,8 +66,19 @@ namespace FashionPolice {
         [[nodiscard]] bool IsShuttingDown() const noexcept;
         [[nodiscard]] std::uint64_t GetLoadEpoch() const noexcept;
 
+        struct RuntimeDiagnosticsSnapshot {
+            std::filesystem::path dataRoot;
+            std::filesystem::path cacheFilePath;
+            std::size_t tier1PieceCount = 0;
+            std::size_t workerThreadCount = 0;
+            std::size_t pendingWorkerJobs = 0;
+            bool hasEditorIdExclusionRules = false;
+            std::uint64_t loadEpoch = 0;
+        };
+
         // Thread-safe config & ticket helpers
         [[nodiscard]] Core::PluginConfig GetConfigSnapshot() const;
+        [[nodiscard]] RuntimeDiagnosticsSnapshot GetDiagnosticsSnapshot() const;
         [[nodiscard]] bool IsActorFactionsEnabled() const noexcept;
         [[nodiscard]] bool IsArmorKeywordsEnabled() const noexcept;
         [[nodiscard]] std::uint32_t GetEquipDebounceMs() const noexcept;
@@ -99,6 +110,8 @@ namespace FashionPolice {
         struct RuntimeState {
             mutable std::shared_mutex configMutex;
             Core::PluginConfig config{};
+            std::filesystem::path dataRoot;
+            std::filesystem::path cacheFilePath;
             Core::ActorExclusionMatcher exclusionMatcher;
             std::atomic<bool> enableActorFactions{true};
             std::atomic<bool> enableArmorKeywords{true};
@@ -129,7 +142,7 @@ namespace FashionPolice {
             Core::EvaluationCommitResult& result);
 
         std::shared_ptr<RuntimeState> m_state;
-        std::mutex m_poolInitMutex;
+        mutable std::mutex m_poolInitMutex;
         std::shared_ptr<WorkerPoolState> m_poolState;
         std::vector<std::thread> m_workers;
     };

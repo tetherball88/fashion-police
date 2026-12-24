@@ -196,6 +196,30 @@ namespace FashionPolice {
         return m_state->config;
     }
 
+    CoverageRuntimeService::RuntimeDiagnosticsSnapshot CoverageRuntimeService::GetDiagnosticsSnapshot() const {
+        RuntimeDiagnosticsSnapshot snap{};
+        {
+            std::shared_lock lock(m_state->configMutex);
+            snap.dataRoot = m_state->dataRoot;
+            snap.cacheFilePath = m_state->cacheFilePath;
+            snap.hasEditorIdExclusionRules = m_state->exclusionMatcher.HasEditorIdRules();
+        }
+        snap.tier1PieceCount = m_state->coordinator.GetTier1PieceCount();
+        snap.loadEpoch = m_state->loadEpoch.load(std::memory_order_acquire);
+
+        std::shared_ptr<WorkerPoolState> poolState;
+        {
+            std::scoped_lock initLock(m_poolInitMutex);
+            snap.workerThreadCount = m_workers.size();
+            poolState = m_poolState;
+        }
+        if (poolState) {
+            std::scoped_lock qlock(poolState->mutex);
+            snap.pendingWorkerJobs = poolState->jobs.size();
+        }
+        return snap;
+    }
+
     bool CoverageRuntimeService::IsActorFactionsEnabled() const noexcept {
         return m_state->enableActorFactions.load(std::memory_order_acquire);
     }
@@ -400,6 +424,7 @@ namespace FashionPolice {
         Core::PluginConfig loaded = Core::LoadConfigFromFile(iniPath);
         {
             std::unique_lock lock(m_state->configMutex);
+            m_state->dataRoot = dataRoot;
             m_state->config = std::move(loaded);
             m_state->exclusionMatcher.Configure(m_state->config.excludedNpcs);
             m_state->enableActorFactions.store(m_state->config.enableActorFactions, std::memory_order_release);
@@ -436,6 +461,11 @@ namespace FashionPolice {
         std::filesystem::remove(cacheDir / "armor_coverage_v2.bin", ec);
 
         const auto cachePath = cacheDir / "armor_coverage_v3.bin";
+        {
+            std::unique_lock lock(m_state->configMutex);
+            m_state->dataRoot = dataRoot;
+            m_state->cacheFilePath = cachePath;
+        }
         auto& coordinator = m_state->coordinator;
         coordinator.SetCacheFilePath(cachePath);
         if (m_state->enableDiskCache.load(std::memory_order_acquire)) {
