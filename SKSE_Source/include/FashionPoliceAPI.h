@@ -681,7 +681,7 @@ namespace FashionPolice {
             if ((hasSkirt && hardFrac < 0.25f && (caSt >= 2.05f || thSt >= 5.00f)) ||
                 (armMean >= 1.88f && uaSt >= 1.60f && uaSt >= 0.85f * faSt &&
                  overallGap >= 1.40f && hardFrac < 0.25f) ||
-                (hardFrac < 0.25f && overallGap >= 2.25f)) {
+                (hardFrac < 0.25f && meanSt >= 2.20f)) {
                 return ClothingFit::Loose;
             }
 
