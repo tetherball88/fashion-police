@@ -809,7 +809,8 @@ namespace FashionPolice {
     //   Bit 0      : 1 when populated by OutfitCompositor (0 on legacy/synthetic summaries)
     //   Bits 1..2  : Piece fur tier (0 = None, 1 = FurTrim, 2 = HeavyFurPelt)
     //   Bits 3..8  : 6-bit [0..63] Cloak 3D wrap width factor (for ItemCategory::Cloak),
-    //                or unblocked outer-surface area share across covered zones (for non-Cloak)
+    //                unblocked outer-surface area share (for primaryMaterial == Transparent),
+    //                or fur-covered body area share [0..1] (for non-Cloak, non-Transparent garments)
     //   Bits 9..15 : 7-bit [0..127] Cloak normalized 3D bottom hem height in [ankleZ..shoulderZ]
     //                (for ItemCategory::Cloak), or Soft-material hit share (for non-Cloak)
     constexpr std::uint16_t PackGarmentThermalMeta(
@@ -924,7 +925,7 @@ namespace FashionPolice {
         }
 
         struct PreparedThermalZones {
-            std::uint8_t zoneFurTier[kThermalZoneCount]{};
+            float zoneFurClo[kThermalZoneCount]{};
             float zoneSoftBacking[kThermalZoneCount]{};
             float zoneTransOuterShare[kThermalZoneCount]{};
             float zoneTransOpacity[kThermalZoneCount]{};
@@ -988,26 +989,28 @@ namespace FashionPolice {
                         : (prep.headClo + 0.25f * itemHeadClo);
                 }
 
-                const float defaultOuter = (g.primaryMaterial == MaterialKind::Transparent) ? 0.50f : 0.0f;
+                const float defaultOuter = (g.primaryMaterial == MaterialKind::Transparent) ? 0.50f : 1.0f;
                 const float defaultSoft =
                     (g.primaryMaterial == MaterialKind::Soft)   ? 0.50f :
                     (g.secondaryMaterial == MaterialKind::Soft) ? 0.35f :
                                                                   0.0f;
-                const float outerShare = UnpackGarmentPrimaryFrac(g.reserved, defaultOuter);
+                const float primaryFrac = UnpackGarmentPrimaryFrac(g.reserved, defaultOuter);
                 const float softShare = UnpackGarmentSecondaryFrac(g.reserved, defaultSoft);
+                const float gFurShare = (g.primaryMaterial != MaterialKind::Transparent) ? primaryFrac : 1.0f;
+                const float gFurClo = FurBonusClo(gFur, 0.45f, 0.85f) * gFurShare;
 
                 for (std::size_t z = 0u; z < kThermalZoneCount; ++z) {
                     if ((g.coveredZonesMask & static_cast<std::uint16_t>(1u << z)) == 0u) {
                         continue;
                     }
-                    if (gFur > prep.zoneFurTier[z]) {
-                        prep.zoneFurTier[z] = gFur;
+                    if (gFurClo > prep.zoneFurClo[z]) {
+                        prep.zoneFurClo[z] = gFurClo;
                     }
                     if (softShare > prep.zoneSoftBacking[z]) {
                         prep.zoneSoftBacking[z] = softShare;
                     }
-                    if (g.primaryMaterial == MaterialKind::Transparent && outerShare > prep.zoneTransOuterShare[z]) {
-                        prep.zoneTransOuterShare[z] = outerShare;
+                    if (g.primaryMaterial == MaterialKind::Transparent && primaryFrac > prep.zoneTransOuterShare[z]) {
+                        prep.zoneTransOuterShare[z] = primaryFrac;
                         prep.zoneTransOpacity[z] = gOp;
                     }
                 }
@@ -1036,9 +1039,10 @@ namespace FashionPolice {
                 }
             }
             if (!anyMetaValid && reportFurFallback > 0u) {
+                const float fallbackFurClo = FurBonusClo(reportFurFallback, 0.45f, 0.85f);
                 for (std::size_t z = 0u; z < kThermalZoneCount; ++z) {
                     if (report.zones[z].geometricCoverage >= 0.05f) {
-                        prep.zoneFurTier[z] = reportFurFallback;
+                        prep.zoneFurClo[z] = fallbackFurClo;
                     }
                 }
             }
@@ -1078,7 +1082,7 @@ namespace FashionPolice {
             const float solidBaseClo = (zm.dominantMaterial == MaterialKind::Hard)
                 ? (0.54f + 0.10f * enc * loftSat + 0.48f * prep.zoneSoftBacking[z] * enc)
                 : ((0.55f + 0.85f * enc * loftSat) * (0.35f + 0.65f * op * op));
-            const float solidClo = solidBaseClo + FurBonusClo(prep.zoneFurTier[z], 0.45f, 0.85f);
+            const float solidClo = solidBaseClo + prep.zoneFurClo[z];
             const float transClo = 0.04f * op;
             const float wrapClo = prep.zoneWrapClo[z];
             const float bareGroundMult = (static_cast<Zone>(z) == Zone::Feet) ? 1.60f : 1.00f;
