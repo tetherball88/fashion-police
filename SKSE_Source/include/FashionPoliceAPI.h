@@ -101,7 +101,7 @@ namespace FashionPolice {
 
     enum class ModestyTier : std::uint8_t {
         Naked = 0,
-        Slutty = 1,
+        Explicit = 1,
         Skimpy = 2,
         SemiCovered = 3,
         Covered = 4
@@ -142,7 +142,7 @@ namespace FashionPolice {
         kFlagCovered = 1u << 1,
         kFlagSemiCovered = 1u << 2,
         kFlagSkimpy = 1u << 3,
-        kFlagSlutty = 1u << 4,
+        kFlagExplicit = 1u << 4,
         kFlagExposedBreasts = 1u << 5,
         kFlagExposedNipples = 1u << 6,
         kFlagExposedGenitals = 1u << 7,
@@ -1291,8 +1291,8 @@ namespace FashionPolice {
         switch (tier) {
             case ModestyTier::Naked:
                 return "naked";
-            case ModestyTier::Slutty:
-                return "slutty";
+            case ModestyTier::Explicit:
+                return "explicit";
             case ModestyTier::Skimpy:
                 return "skimpy";
             case ModestyTier::SemiCovered:

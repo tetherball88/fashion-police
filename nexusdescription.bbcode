@@ -1,43 +1,46 @@
 [center][size=6][b][color=#f0c05a]FASHION POLICE[/color][/b][/size]
 [size=4][i]Stop Patching Outfits by Hand. Give Skyrim Real Eyes.[/i][/size]
 
-[size=3][color=#7ec8e3][b]Automatic 3D clothing, coverage, transparency, fit, skirt, high-heel & warmth detection — for EVERY outfit mod, with ZERO patches.[/b][/color][/size][/center]
+[size=3][color=#7ec8e3][b]Automatic 3D clothing, coverage, transparency, fit, skirt, high-heel & warmth detection - for EVERY outfit mod, with ZERO patches.[/b][/color][/size][/center]
 
 [line]
 
 [size=3]Every Skyrim player knows how absurd the game's outfit logic is:
-A [b]metal chainmail bikini[/b] tagged as "Heavy Armor" keeps you warm in a blizzard and gives you a clunky plate-armor walk. A brand-new [b]fur winter coat[/b] freezes you to death because nobody wrote a Survival patch for it yet. A [b]sheer lace nightgown[/b] counts as fully modest clothing. A [b]pair of heels[/b] plays flat-foot animations because it lacks High Heels metadata. And taking off all your clothes still counts as "dressed" because you kept a wig or a ring on.
+A [b]metal chainmail bikini[/b] tagged as "Heavy Armor" keeps you warm in a blizzard and gives you a clunky plate-armor walk. A brand-new [b]fur winter coat[/b] freezes you to death because nobody wrote a Survival patch for it yet. Swap in a [b]vanilla armor replacer[/b] with more bare skin or heavier fur, and every old warmth or modesty keyword patch instantly becomes wrong. A [b]sheer lace nightgown[/b] counts as fully modest clothing. A [b]pair of heels[/b] plays flat-foot animations because it lacks High Heels metadata. And a [b]modular outfit[/b] on custom slots makes NPCs think you're naked while fully clothed - while a [b]body-slot harness or overlay[/b] makes a naked character count as "dressed".
 
-[b]Why? Because Skyrim is blind.[/b] Mods can only read whatever text tags an author typed into an ESP — or force someone to manually build endless KID, SPID, and xEdit keyword lists for thousands of armors.
+[b]Why? Because Skyrim is blind.[/b] Mods can only read whatever text tags an author typed into an ESP - or force someone to manually build endless KID, SPID, and xEdit keyword lists for thousands of armors.
 
 [color=#7cd992][b]Fashion Police changes the rules.[/b][/color]
-Instead of trusting armor keywords, biped slots, or item names, Fashion Police looks straight at the [b]actual 3D meshes and textures[/b] worn on every adult character's real body — and automatically figures out what the outfit actually looks like across [b]16 body zones[/b].[/size]
+Instead of trusting armor keywords, biped slots, or item names, Fashion Police looks straight at the [b]actual 3D meshes and textures[/b] worn on every adult character's real body - and automatically figures out what the outfit actually looks like across [b]16 body zones[/b].[/size]
 
-[quote][b][color=#f0c05a]Heads Up — Framework Mod:[/color][/b]
-Fashion Police is a [b]framework[/b] for other mods to build on. On its own, it does [b]not[/b] add animation packs, survival mechanics, or new NPC dialogue — it gives modders the automatic outfit data to power all of those without a single compatibility patch.
-[i][color=#7ec8e3]SkyrimNet Bonus:[/color] If you use [b]SkyrimNet[/b], Fashion Police works out of the box right now — AI NPCs will immediately see what everyone is really wearing and react when someone undresses or changes clothes.[/i][/quote]
+[quote][b][color=#f0c05a]Framework + Official Plug-and-Play Integrations:[/color][/b]
+Fashion Police itself is the core [b]framework[/b] that analyzes outfits in 3D and publishes live stats for other mods to use. Want immediate gameplay benefits today?
+[list]
+[*][b][color=#7ec8e3]SkyrimNet (Built-In):[/color][/b] Works out of the box right away - AI NPCs immediately see what everyone is really wearing and react when someone undresses or changes clothes (with built-in OStim/SexLab scene suppression and configurable settle timers).
+[*][b][color=#7cd992]Official Optional Addons (Files Tab):[/color][/b] Plug-and-play FOMOD packs for [b]Survival Integration[/b] (CC Survival Mode, SMI-SKSE, Starfrost, SunHelm, The Frozen North, Frostfall, Hypothermia Plus, Frostbite + live Item Card warmth previews) and [b]Animation Integration[/b] (13 OAR/DAR animation & expression mods) - see the [b]Official Optional Addons[/b] section below.
+[/list][/quote]
 
 [line]
 
 [size=5][color=#f0c05a][b]Why It Beats Everything Out There[/b][/color][/size]
 
 [list]
-[*][size=3][b][color=#7ec8e3]Zero Manual Keyword Patches — Ever[/color][/b][/size]
-[color=#f08080][b]Other solutions:[/b][/color] Rely on huge hand-made KID / SPID / xEdit patch files that break every time a new armor drops on Nexus, Patreon, or LoversLab — and static armor keywords [i]still[/i] can't handle layered outfits.
-[color=#7cd992][b]Fashion Police:[/b][/color] Works automatically on [b]every[/b] outfit in your load order (loose files or BSAs) with zero patches, and understands [b]multi-layer outfits[/b] per NPC — it knows the difference between a bra worn out in the open and the exact same bra hidden under a jacket.
+[*][size=3][b][color=#7ec8e3]Zero Manual Keyword Patches - Ever[/color][/b][/size]
+[color=#f08080][b]Other solutions:[/b][/color] Rely on huge hand-made KID / SPID / xEdit patch lists that break every time you add a new armor mod - or even swap a [b]vanilla armor replacer[/b]. Install a more revealing replacer or a warmer fur-lined replacer, and all your old warmth/modesty keywords are instantly wrong, forcing you to hunt down a different keyword patch for every variant. And static armor keywords [i]still[/i] can't handle layered outfits.
+[color=#7cd992][b]Fashion Police:[/b][/color] Evaluates whatever 3D meshes and textures are actually loaded at runtime (loose files or BSAs) with zero patches. Swap between vanilla, skimpy, or winter armor replacers anytime and Fashion Police adapts automatically - and it understands [b]multi-layer outfits[/b] per NPC (knowing the difference between a bra worn out in the open and the exact same bra hidden under a jacket).
 
 [*][size=3][b][color=#7ec8e3]Far Deeper Than "Dressed vs. Naked"[/color][/b][/size]
 [color=#f08080][b]Other solutions:[/b][/color] Guess from Slot 32 or crude keyword buckets, lumping a burlap sack, a painted-on latex bodysuit, a sheer lace dress, and a tavern corset into the exact same category.
 [color=#7cd992][b]Fashion Police:[/b][/color]
 [list]
-[*][b]Bare skin vs. see-through fabric:[/b] Separates physically uncovered skin from see-through cloth (and measures how transparent it is) — and automatically knows when opaque underwear blocks the view underneath a sheer outfit.
+[*][b]Bare skin vs. see-through fabric:[/b] Separates physically uncovered skin from see-through cloth (and measures how transparent it is) - and automatically knows when opaque underwear blocks the view underneath a sheer outfit.
 [*][b]Curves vs. skin:[/b] Measures body-hugging tightness separately from bare skin, so mods can tell a skin-tight bodysuit (0% bare skin, 90+ silhouette) from loose mage robes or bulky steel plate.
 [*][b]Smart chest zones:[/b] Separates collarbone, cleavage, breasts, and nipples so a regular low-cut tavern dress isn't misread as topless.
 [*][b]Asymmetric outfits:[/b] A single-breast cutout or high one-leg slit registers properly instead of getting watered down by half.
 [/list]
 
 [*][size=3][b][color=#7ec8e3]Built for Next-Gen Animations (OAR) Without Patches[/color][/b][/size]
-[color=#f08080][b]Other solutions:[/b][/color] Trigger armor walks from Heavy/Light ESP tags, break on wigs/overlays, and miss skirts or high heels unless every mod is manually tagged.
+[color=#f08080][b]Other solutions:[/b][/color] Trigger armor walks from Heavy/Light ESP tags, break on custom-slot outfits or body-slot harnesses/overlays, and miss skirts or high heels unless every mod is manually tagged.
 [color=#7cd992][b]Fashion Police:[/b][/color] Feeds real 3D geometry straight into OAR's built-in faction conditions (no custom OAR plugin required): real [b]Tight / Fitted / Loose / Bulky[/b] fit (overall and per area), real [b]skirts & dresses[/b], real [b]high heels vs. flat shoes vs. barefoot[/b] (even under long gowns or without High Heels metadata), and exact [b]per-zone exposure[/b] for targeted modesty or cold animations.
 
 [*][size=3][b][color=#7ec8e3]Real Cold-Weather Warmth Without Survival Patches[/color][/b][/size]
@@ -51,7 +54,7 @@ Fashion Police is a [b]framework[/b] for other mods to build on. On its own, it 
 
 Across [b]16 body zones[/b] ([i]neck, upper chest, breasts, cleavage, midriff, upper/lower back, shoulders, upper arms, forearms, hands, groin, buttocks, thighs, calves, feet[/i]) for every adult humanoid NPC and the player:
 [list]
-[*][b]Modesty Tier:[/b] Naked, Slutty, Skimpy, Semi-Covered, or Covered — plus total visible skin % (0–100).
+[*][b]Modesty Tier:[/b] Naked, Explicit, Skimpy, Semi-Covered, or Covered - plus total visible skin % (0–100).
 [*][b]Bare vs. See-Through:[/b] Separate bare % and sheer/transparent % for every body zone, plus nipple and groin apex checks.
 [*][b]Clothing Fit & Curves:[/b] Tight, Fitted, Loose, or Bulky (overall and on breasts, midriff, buttocks, and legs), plus a 0–100 silhouette score.
 [*][b]Skirts, Footwear & Underwear:[/b] Skirts/dresses/robes, Barefoot / Flat / High Heels, and whether a bra and/or panties are visible on the outside.
@@ -66,20 +69,20 @@ Across [b]16 body zones[/b] ([i]neck, upper chest, breasts, cleavage, midriff, u
 [b][color=#7ec8e3]Required[/color][/b]
 [list]
 [*][b]Skyrim SE (1.5.97), AE (1.6.x), or Skyrim VR[/b]
-[*][b]SKSE64[/b] matching your game version
+[*][b]SKSE64 / SKSEVR[/b] matching your game version
 [*][b]Address Library for SKSE Plugins[/b] (SE/AE) or [b]VR Address Library[/b] (VR)
 [/list]
 
 [b][color=#7ec8e3]Optional[/color][/b]
 [list]
-[*][b]More Informative Console[/b] — lets you click any NPC or armor in-game to view live Fashion Police stats.
-[*][b]powerofthree's Tweaks[/b] — only needed if you want to exclude NPCs by EditorID in the INI.
-[*][b]SkyrimNet (v0.25.0+)[/b] — optional; automatically detected if installed.
+[*][b]More Informative Console[/b] - lets you click any NPC or armor in-game to view live Fashion Police stats.
+[*][b]powerofthree's Tweaks[/b] - only needed if you want to reference NPCs or suppressed SkyrimNet factions by EditorID in the INI.
+[*][b]SkyrimNet (v0.25.0+)[/b] - optional; automatically detected if installed.
 [/list]
 
 [b][color=#7ec8e3]Compatibility[/color][/b]
 [list]
-[*][b]All body mods:[/b] CBBE 3BA, BHUNP, UBE, HIMBO, Vanilla, and custom BodySlide builds — it measures against each character's actual body mesh.
+[*][b]All body mods:[/b] CBBE 3BA, BHUNP, UBE, HIMBO, Vanilla, and custom BodySlide builds - it measures against each character's actual body mesh.
 [*][b]All armor, clothing, SPID & SkyPatcher mods:[/b] Loose files and BSAs both work out of the box.
 [*][b]Mid-save safe:[/b] Safe to install or uninstall anytime.
 [/list]
@@ -91,35 +94,63 @@ Across [b]16 body zones[/b] ([i]neck, upper chest, breasts, cleavage, midriff, u
 [list=1]
 [*]Install with [b]Mod Organizer 2[/b] or [b]Vortex[/b].
 [*]Enable [b]TT_FashionPolice.esp[/b] in your load order (ESL-flagged).
-[*]Play — no patches, no MCM setup, nothing to run.
+[*]Play - no patches, no MCM setup, nothing to run. Safe to update mid-save (the first time a never-seen modded armor is encountered, analysis runs briefly in the background and is cached to disk permanently afterward).
 [/list]
 
-[b][color=#7ec8e3]Useful Tips for Users[/color][/b]
+[b][color=#7ec8e3]Useful Tips for Users & Bug Reports[/color][/b]
 [list]
-[*][b]See it working live:[/b] Open the console with [b]More Informative Console[/b], click any adult NPC, and expand [b]Factions[/b] to see their active [b]FP_*[/b] factions (inactive zones are hidden automatically to keep the list clean). Click an armor piece and expand [b]Keywords[/b] to see its automatic [b]FP_*[/b] tags.
-[*][b]Who gets skipped:[/b] Children, creatures, mannequins, werewolves, and vampire lords are ignored automatically.
-[*][b]MO2 Overwrite cache:[/b] Fashion Police saves its armor cache to [i]Data/SKSE/Plugins/FashionPolice/cache/armor_coverage_v3.bin[/i]. Seeing it in MO2 Overwrite is normal — leave it there or drag it into the mod folder. Delete it anytime to force a fresh scan.
-[*][b]Configuration & exclusions:[/b] Open [i]Data/SKSE/Plugins/FashionPolice.ini[/i] to toggle factions/keywords, tweak background threads, or exclude specific NPCs (supports [b]player[/b], [b]Plugin.esp:FormID[/b], or [b]EditorID[/b]). Logs are saved to [i]Documents\My Games\Skyrim Special Edition\SKSE\FashionPolice.log[/i].
+[*][b]See it working live:[/b] Open the console with [b]More Informative Console[/b], click any adult NPC, and expand [b]Factions[/b] to see their active [b]FP_*[/b] factions (inactive zones are hidden automatically to keep the list clean). Click an armor piece and expand [b]Keywords[/b] to see its automatic [b]FP_*[/b] tags. You can also run [b]fashionpolice status[/b] in the console to print a quick summary for the selected NPC (or player).
+[*][b]One-command bug report ZIP:[/b] Run [b]fpdebug[/b] (or [b]fashionpolice debug[/b], with an optional note) in the console - tip: click an affected NPC first to include their full outfit/zone breakdown. It zips your Fashion Police, addon, and SKSE logs, safe non-secret configs (API keys / SkyrimNet auth files are [b]never[/b] included), load order, and live diagnostics into [i]Documents\My Games\Skyrim Special Edition\SKSE\FashionPolice_Debug\[/i] (or the VR folder) and copies the ZIP path straight to your clipboard.
+[*][b]Who gets skipped:[/b] Children, creatures, mannequins, werewolves, and vampire lords are ignored automatically. Male and female characters are evaluated with separate sex-appropriate anatomy and modesty rules (e.g., shirtless men in pants aren't treated as topless nudity).
+[*][b]MO2 Overwrite cache:[/b] Fashion Police saves its armor cache to [i]Data/SKSE/Plugins/FashionPolice/cache/armor_coverage_v3.bin[/i]. Seeing it in MO2 Overwrite is normal - leave it there or drag it into the mod folder. Delete it anytime to force a fresh scan.
+[*][b]Configuration, exclusions & SkyrimNet controls:[/b] Open [i]Data/SKSE/Plugins/FashionPolice.ini[/i] to toggle factions/keywords, tweak background threads, exclude specific NPCs ([b]player[/b], [b]Plugin.esp:FormID[/b], or [b]EditorID[/b]), or customize SkyrimNet outfit-change events, settle/cooldown timers, and automatic OStim/SexLab scene suppression. Logs are saved to [i]Documents\My Games\Skyrim Special Edition\SKSE\FashionPolice.log[/i] (or the VR equivalent).
 [/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]Official Optional Addons[/b][/color][/size]
+
+Both official MIT-licensed FOMOD addons are available in the [b]Files[/b] tab (under Optional Files), with full step-by-step FOMOD & load-order walkthroughs in the [b]Articles[/b] tab:
+
+[list]
+[*][size=3][b][color=#7cd992]Fashion Police - Survival Integration[/color][/b][/size] [i](Zero ESPs • Zero UI/.swf Overrides • SE / AE / VR)[/i]
+[list]
+[*][b]Core SKSE Bridge (SE / AE):[/b] Automatically bridges real 3D warmth into [b]Creation Club Survival Mode[/b], [b]Survival Mode Improved - SKSE[/b], [b]Starfrost[/b], [b]SunHelm Survival (SE/AE)[/b], and [b]The Frozen North[/b] while preserving 100% of non-armor bonuses (racials, torches, soups, spells, frost resist) - and adds live on-hover Inventory/Shop [b]Item Card Warmth[/b] & green/red [b](+/-)[/b] Bottom Bar previews with zero [i].swf[/i] conflicts.
+[*][b]Standalone Overrides:[/b] Auto-detected Papyrus overrides for [b]Frostfall[/b] (Warmth + Rain/Wind Coverage), [b]Hypothermia Plus SSE[/b] (Warmth + 3D cloak rain protection), [b]Frostbite[/b], and [b]SunHelm Survival (Skyrim VR Only)[/b].
+[/list]
+
+[*][size=3][b][color=#7cd992]Fashion Police - Animation Integration[/color][/b][/size] [i](Zero .hkx Files • No Nemesis/Pandora Re-Run • SE / AE / VR)[/i]
+[list]
+[*][b]13 Supported Mods (Auto-Detected):[/b] [b]Dynamic Feminine Female Modesty Animations[/b] (PC & NPC), [b]EVG Conditional Idles[/b] (Modesty & Cold), [b]EVG Conditionals Extended[/b] (Modesty), [b]CATA[/b], [b]Modern Female Sitting Overhaul (MFSAO)[/b], [b]Walk With Elegance[/b], [b]Regnante Animations - Dress Variants[/b], [b]Dynamic Female Weather Idles (DFWI)[/b], [b]Take a Seat[/b], [b]Conditional HH Walk / Sitting / Idles[/b], and [b]Conditional Expressions[/b] (optional ESL).
+[*]Includes Standard / Strict / Explicit-Only modesty presets and removes the need for old manual keyword/slot patches ([i]A.N.D.[/i], [i]HighHeelsCondition.esp[/i], [i]CondHHW.esp[/i], etc.).
+[/list]
+[/list]
+
+[quote][b][color=#f08080]Addon Install Order & Mid-Save Safety:[/color][/b]
+[list]
+[*][b]New Playthrough:[/b] Enable your base survival and animation mods [b]first[/b], then install [b]Fashion Police[/b] -> [b]Survival Integration[/b] -> [b]Animation Integration[/b] (so EVG Cold & DFWI auto-detect Survival Integration). You can [b]skip installing[/b] obsolete keyword-patch frameworks and KID armor-tag packs ([i]A.N.D.[/i], [i]ArmorFrameWork.esm[/i], [i]HighHeelsCondition.esp[/i], [i]CondHHW.esp[/i], [i]Modesty_Keyword.esp[/i], Survival/Frostfall/KID warmth & heel patches) unless another unpatched mod requires them.
+[*][b]Ongoing Playthrough (Mid-Save):[/b] Safe to install Fashion Police + both addons mid-save - [color=#f08080][b]do NOT disable or remove existing .esm/.esp plugins or scripted mods[/b][/color] (such as [i]A.N.D.[/i] or [i]ArmorFrameWork.esm[/i]) from an active save. Leave them enabled; Fashion Police cleanly overrides/supersedes them without conflicts. Only pure [i].ini[/i]-only KID files (no plugin, no scripts) are safe to disable mid-save, and even that is optional.
+[/list][/quote]
 
 [line]
 
 [size=5][color=#f0c05a][b]For Mod Authors[/b][/color][/size]
 
-Hook your OAR animation pack, survival mod, dialogue mod, or SKSE plugin into Fashion Police in minutes — [b]zero scripts required[/b] for OAR, Creation Kit, or xEdit:
+Hook your OAR animation pack, survival mod, dialogue mod, or SKSE plugin into Fashion Police in minutes - [b]zero scripts required[/b] for OAR, Creation Kit, or xEdit:
 
 [list]
 [*][b]49 Per-Actor Factions (TT_FashionPolice.esp):[/b] Reflect the combined, layered outfit currently visible on that specific NPC. Most mods only need 1–3 headline factions ([b]FP_ModestyFaction[/b], [b]FP_WarmthFaction[/b], [b]FP_OutfitFitFaction[/b], [b]FP_FootwearFaction[/b], [b]FP_SkirtFaction[/b], [b]FP_VisibleUnderwearFaction[/b], etc.).
 [*][b]18 Dynamic Armor Keywords:[/b] Synced automatically onto armor records in memory (body part, material, fit, heels, skirt, fur/feather) for inventory/worn keyword checks.
-[*][b]MIT-Licensed Papyrus & C++ APIs:[/b] [b]FashionPolice.psc[/b] and [b]FashionPoliceAPI.h[/b] are MIT-licensed so you can freely include and compile against them in your own mods.
-[*][b][color=#f08080]Quick Skyrim Tip:[/color][/b] Remember that [b]GetFactionRank[/b] returns [b]-1[/b] when an actor is not in a faction — always check [b]GetInFaction(FP_ModestyFaction) == 1[/b] first before using [b]<[/b] or [b]<=[/b] comparisons so creatures and children don't match!
+[*][b]MIT-Licensed Papyrus & C++ APIs:[/b] [b]FashionPolice.psc[/b] and [b]FashionPoliceAPI.h[/b] (API v3 & v4 with stateless armor warmth previews) are MIT-licensed so you can freely include and compile against them in your own mods.
+[*][b]Note for Patched Mod Authors:[/b] Our official Survival and Animation Integration addons are MIT-licensed and exist purely for user convenience. If you author any mod covered by those packs and want to integrate Fashion Police natively, feel free to take or adapt our configs/scripts as-is (or reach out for help) - once integrated, let me know and I'll gladly remove your mod from our pack so you retain 100% ownership.
+[*][b][color=#f08080]Quick Skyrim Tip:[/color][/b] Remember that [b]GetFactionRank[/b] returns [b]-1[/b] when an actor is not in a faction - always check [b]GetInFaction(FP_ModestyFaction) == 1[/b] first before using [b]<[/b] or [b]<=[/b] comparisons so creatures and children don't match!
 [/list]
 
 [b][color=#7ec8e3]Full Modder Documentation on GitHub[/color][/b] (also included inside the mod archive):
 [list]
-[*][url=https://github.com/tetherball88/FashionPolice/blob/main/GUIDE.md][b]User & Modder Handbook (GUIDE.md)[/b][/url] — visual score ranges, OAR / CK / xEdit recipes, layering rules, and mod ideas
-[*][url=https://github.com/tetherball88/FashionPolice/blob/main/KEYWORDS.md][b]Complete Faction, Keyword & API Reference (KEYWORDS.md)[/b][/url] — every FormID, EditorID, and rank scale
-[*][url=https://github.com/tetherball88/FashionPolice/blob/main/Scripts/Source/FashionPolice.psc][b]Papyrus API (FashionPolice.psc — MIT)[/b][/url] & [url=https://github.com/tetherball88/FashionPolice/blob/main/SKSE_Source/include/FashionPoliceAPI.h][b]C++ SKSE API (FashionPoliceAPI.h — MIT)[/b][/url]
+[*][url=https://github.com/tetherball88/FashionPolice/blob/main/GUIDE.md][b]User & Modder Handbook (GUIDE.md)[/b][/url] - visual score ranges, OAR / CK / xEdit recipes, layering rules, and mod ideas
+[*][url=https://github.com/tetherball88/FashionPolice/blob/main/KEYWORDS.md][b]Complete Faction, Keyword & API Reference (KEYWORDS.md)[/b][/url] - every FormID, EditorID, and rank scale
+[*][url=https://github.com/tetherball88/FashionPolice/blob/main/Scripts/Source/FashionPolice.psc][b]Papyrus API (FashionPolice.psc - MIT)[/b][/url] & [url=https://github.com/tetherball88/FashionPolice/blob/main/SKSE_Source/include/FashionPoliceAPI.h][b]C++ SKSE API (FashionPoliceAPI.h - MIT)[/b][/url]
 [/list]
 
 [line]
@@ -129,5 +160,5 @@ Hook your OAR animation pack, survival mod, dialogue mod, or SKSE plugin into Fa
 [list]
 [*][b]Permissions:[/b] You are welcome to build and publish patches, OAR packs, survival integrations, dialogue mods, or SKSE/Papyrus mods requiring Fashion Police as a dependency. Do not re-upload, redistribute, mirror, or paywall [b]FashionPolice.dll[/b], [b]TT_FashionPolice.esp[/b], or core binaries (see included LICENSE).
 [*][b]MIT API Exception:[/b] [b]FashionPoliceAPI.h[/b] and [b]FashionPolice.psc[/b] are MIT-licensed for unrestricted third-party integration.
-[*][b]Credits:[/b] Built with CommonLibVR / CommonLibSSE-NG (FatelessAI/CommonLibVR), spdlog, {fmt}, DirectXTK & DirectXMath, rapidcsv, tinybvh, bcdec, and xxHash.
+[*][b]Credits:[/b] Built with CommonLibVR / CommonLibSSE-NG (FatelessAI/CommonLibVR), spdlog, {fmt}, DirectXTK & DirectXMath, rapidcsv, tinybvh, bcdec, xxHash, and zlib.
 [/list]

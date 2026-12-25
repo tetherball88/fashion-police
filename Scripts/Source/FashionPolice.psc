@@ -48,7 +48,7 @@ bool Function IsWearingGarment(Actor akActor, string asGarment) global native
 ; Returns true if the actor is currently wearing any visible garment of material asMaterial (e.g. "transparent" or "FP_Mat_Transparent").
 bool Function IsWearingMaterial(Actor akActor, string asMaterial) global native
 
-; Returns the actor's ModestyTier integer (0=Naked, 1=Slutty, 2=Skimpy, 3=SemiCovered, 4=Covered).
+; Returns the actor's ModestyTier integer (0=Naked, 1=Explicit, 2=Skimpy, 3=SemiCovered, 4=Covered).
 int Function GetModestyTier(Actor akActor) global native
 
 ; Returns true if the actor is completely unclothed across torso and pelvic zones.
@@ -234,7 +234,7 @@ int Function MODESTY_NAKED() global
     return 0
 EndFunction
 
-int Function MODESTY_SLUTTY() global
+int Function MODESTY_EXPLICIT() global
     return 1
 EndFunction
 

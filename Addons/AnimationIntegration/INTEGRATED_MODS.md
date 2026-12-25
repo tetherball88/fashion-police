@@ -2,13 +2,15 @@
 
 Exact list of every patched animation/submod across all 13 integrated mods, **when it plays in plain language**, the **exact Fashion Police (`TT_FashionPolice.esp`) conditions and numeric values**, and **what old check/mod it replaces**.
 
+> **New Playthrough vs. Ongoing Save Note:** **"Replaces"** below means you can skip installing those old dependencies/patches on a **new playthrough** (unless another unrelated mod requires them). On an **ongoing playthrough**, **do NOT disable or remove existing `.esm`/`.esp` plugins or scripted mods** (such as `A.N.D.`, `ArmorFrameWork.esm`, `Modesty_Keyword.esp`, `HighHeelsCondition.esp`, or `CondHHW.esp`) — leave them enabled, as our OAR `user.json` and DAR `_conditions.txt` overrides cleanly bypass them. Only pure `.ini`-only KID files (zero `.esp`, zero scripts) are safe to disable mid-save.
+
 ---
 
 ## Fashion Police Value Legend (`TT_FashionPolice.esp`)
 
 | Record | Local FormID | Values / Meaning |
 | :--- | :---: | :--- |
-| `FP_ModestyFaction` | `0x800` | `0` = Naked, `1` = Slutty, `2` = Skimpy, `3` = Semi-Covered, `4` = Covered *(also acts as adult-humanoid eligibility guard)* |
+| `FP_ModestyFaction` | `0x800` | `0` = Naked, `1` = Explicit, `2` = Skimpy, `3` = Semi-Covered, `4` = Covered *(also acts as adult-humanoid eligibility guard)* |
 | `FP_ExposedBreastsFaction` | `0x803` | `5..100` = bare breasts % |
 | `FP_ExposedNipplesFaction` | `0x804` | `1` (present) = bare nipple apex |
 | `FP_ExposedGenitalsFaction` | `0x805` | `1..100` (present) = bare genital apex |
@@ -55,8 +57,8 @@ Exact list of every patched animation/submod across all 13 integrated mods, **wh
 
 | Animation / Submod | FOMOD Preset | When It Plays | Exact Fashion Police Condition |
 | :--- | :--- | :--- | :--- |
-| **Modesty idle (Player & NPC, Male & Female)**<br>`Player Modesty F`, `Player Modesty M`, `NPC Modesty F`, `NPC Modesty M` | **Standard** | Modesty is **Naked** or **Slutty** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 1` |
-| **Modesty idle (Player & NPC, Male & Female)**<br>`Player Modesty F`, `Player Modesty M`, `NPC Modesty F`, `NPC Modesty M` | **Strict** | Modesty is **Naked**, **Slutty**, or **Skimpy** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 2` |
+| **Modesty idle (Player & NPC, Male & Female)**<br>`Player Modesty F`, `Player Modesty M`, `NPC Modesty F`, `NPC Modesty M` | **Standard** | Modesty is **Naked** or **Explicit** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 1` |
+| **Modesty idle (Player & NPC, Male & Female)**<br>`Player Modesty F`, `Player Modesty M`, `NPC Modesty F`, `NPC Modesty M` | **Strict** | Modesty is **Naked**, **Explicit**, or **Skimpy** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 2` |
 
 ---
 
@@ -66,8 +68,8 @@ Exact list of every patched animation/submod across all 13 integrated mods, **wh
 
 | Animation / Submod | FOMOD Preset | When It Plays | Exact Fashion Police Condition |
 | :--- | :--- | :--- | :--- |
-| **All 24 Modesty combo submods** (Player & NPC, Male & Female) | **Standard** | Modesty is **Naked** or **Slutty** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 1` |
-| **All 24 Modesty combo submods** (Player & NPC, Male & Female) | **Strict** | Modesty is **Naked**, **Slutty**, or **Skimpy** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 2` |
+| **All 24 Modesty combo submods** (Player & NPC, Male & Female) | **Standard** | Modesty is **Naked** or **Explicit** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 1` |
+| **All 24 Modesty combo submods** (Player & NPC, Male & Female) | **Strict** | Modesty is **Naked**, **Explicit**, or **Skimpy** | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 2` |
 
 ---
 
@@ -89,7 +91,7 @@ Exact list of every patched animation/submod across all 13 integrated mods, **wh
 | Animation / Submod | Priority | When It Plays | Exact Fashion Police Condition *(+ CATA Gates)* |
 | :--- | :---: | :--- | :--- |
 | **Mage / robe stance & walk**<br>`CATA\No armor Mage` | `68506` | **High-level mage** wearing FP loose outfit or skirt/dress (soft/transparent only) | (`FP_OutfitFitFaction (0x850) == 2` **OR** `IsInFaction(FP_SkirtFaction, 0x85C)`) **AND** `NOT (FP_OutfitFitFaction (0x850) == 3)` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 1)` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 2)`<br>*(+ CATA's gate: any Magic skill `>= 65` OR Magicka `>= 300`)* |
-| **Unarmored stance & walk**<br>`CATA\No armor` | `68505` | **Non-mage** wearing FP loose outfit, or skirt/dress, or Naked/Slutty | `FP_OutfitFitFaction (0x850) == 2`<br>**OR** `IsInFaction(FP_SkirtFaction, 0x85C)`<br>**OR** (`IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 1`) |
+| **Unarmored stance & walk**<br>`CATA\No armor` | `68505` | **Non-mage** wearing FP loose outfit, or skirt/dress, or Naked/Explicit | `FP_OutfitFitFaction (0x850) == 2`<br>**OR** `IsInFaction(FP_SkirtFaction, 0x85C)`<br>**OR** (`IsInFaction(FP_ModestyFaction, 0x800)` **AND** `FP_ModestyFaction (0x800) <= 1`) |
 | **Heavy armor stance & walk**<br>`CATA\Heavy Armor` | `68501` | FP bulky outfit **or** hard non-skin-tight armor | `FP_OutfitFitFaction (0x850) == 3`<br>**OR** (`FP_OutfitMaterialFaction (0x857) == 1` **AND** `FP_OutfitFitFaction (0x850) >= 1`) |
 | **Light armor stance & walk**<br>`CATA\Light Armor` | `68500` | FP tight/fitted outfit that is **not** hard material | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `IsInFaction(FP_OutfitFitFaction, 0x850)` **AND** `FP_OutfitFitFaction (0x850) <= 1` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 1)` |
 
@@ -175,5 +177,5 @@ Exact list of every patched animation/submod across all 13 integrated mods, **wh
 
 | Facial Expression Effect | When It Plays | Exact Fashion Police Condition |
 | :--- | :--- | :--- |
-| **No Clothes (Blushing / Shy)** (`000809`) | Modesty is **Naked** or **Slutty** (outside player-owned home) | `GetInFaction(FP_ModestyFaction, 0x800) == 1` **AND** `GetFactionRank(FP_ModestyFaction, 0x800) <= 1` |
+| **No Clothes (Blushing / Shy)** (`000809`) | Modesty is **Naked** or **Explicit** (outside player-owned home) | `GetInFaction(FP_ModestyFaction, 0x800) == 1` **AND** `GetFactionRank(FP_ModestyFaction, 0x800) <= 1` |
 | **Cold Expression** (`00081A`) | Cold weather **and** FP outfit is cold | `GetInFaction(FP_ModestyFaction, 0x800) == 1` **AND** `GetFactionRank(FP_WarmthFaction, 0x85B) < 55` |

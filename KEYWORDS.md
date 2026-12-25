@@ -17,13 +17,13 @@
 
 ## 1. Per-Actor Native Factions (`49` `TESFaction` Records — *NPCs & Player*)
 
-All 49 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = physically bare % of the zone, `Transparent` = see-through % of the cloth covering the zone with nothing opaque underneath, `Fit` = outermost visible non-cloak cloth silhouette). Factions below threshold (or opaque-covered / uncovered for fit / no visible underwear / non-skirt) are **removed** from the actor (`GetInFaction == 0`) so More Informative Console only displays active state.
+All 49 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = physically bare % of the zone, `Transparent` = see-through % of the cloth covering the zone with nothing opaque underneath, `Fit` = outermost visible non-cloak cloth silhouette). Factions below threshold (or opaque-covered / uncovered for fit / no visible underwear / non-skirt) are **removed** from the actor (`GetInFaction == 0`) so More Informative Console only displays active state. Male actors evaluate on a **14-zone body grid** (entire front chest under `UpperChest`), so `Breasts`, `Cleavage`, and `Nipples` exposure/transparency/fit factions remain inactive/absent on male actors.
 
 ### Overall Summary (`8` Factions)
 
 | EditorID | Local FormID | Rank Semantics |
 | :--- | :---: | :--- |
-| `FP_ModestyFaction` | `0x000800` | `0` = **Naked**, `1` = **Slutty**, `2` = **Skimpy**, `3` = **SemiCovered**, `4` = **Covered** *(always present on evaluated adult humanoid actors; absent on ineligible/excluded actors)* |
+| `FP_ModestyFaction` | `0x000800` | `0` = **Naked**, `1` = **Explicit**, `2` = **Skimpy**, `3` = **SemiCovered**, `4` = **Covered** *(always present on evaluated adult humanoid actors; absent on ineligible/excluded actors)* |
 | `FP_SkinExposureFaction` | `0x000801` | `0..100` = rounded 3D body surface-area visible skin % below the head (bare + see-through combined) |
 | `FP_OutfitMaterialFaction` | `0x000857` | `0` = **Soft**, `1` = **Hard**, `2` = **Mixed**, `3` = **Transparent** *(absent when naked)* |
 | `FP_FootwearFaction` | `0x000858` | `0` = **Barefoot**, `1` = **Flat / Boots / Shoes**, `2` = **High Heels** |
@@ -141,5 +141,5 @@ Queried per-actor via `GetOutfitFit(akActor)`, `GetZoneFit(akActor, aiZone)`, or
   - **Per-Zone Queries (`aiZone = 0..15`):** `GetZoneState`, `GetZoneSkinVisibility`, `GetZoneBareExposure`, `GetZoneTransparency`, `GetZoneContourFidelity`, `GetZoneFit`, `GetZoneMaterial`, `GetZoneGarment`, `GetAllZoneSkinVisibilities`, `GetAllZoneContourFidelities`
 - **C++ SKSE Interface (`SKSE_Source/include/FashionPoliceAPI.h`, `kAPIVersion = 3` / `kAPIVersionV2 = 4` — MIT-licensed):**
   - Acquire `IFashionPoliceInterfaceV1` via `RequestPluginAPI(FashionPolice::kAPIVersion)` or `IFashionPoliceInterfaceV2` (adding stateless `PreviewArmorWarmth`) via `RequestPluginAPI(FashionPolice::kAPIVersionV2)` on `FashionPolice.dll`.
-  - Inline `constexpr` helpers on `ActorCoverageReport` / `WornGarmentSummary`: `GetZoneBareExposure`, `GetZoneTransparency`, `ClassifyOverallOutfitFit`, `ClassifyZoneFit`, `ClassifyLegsFit`, `ClassifyOverallOutfitMaterial`, `ClassifyFootwearStyle`, `ClassifyVisibleUnderwear`, `ComputeOutfitWarmth`, `ComputeStandalonePieceWarmth`, `HasSkirtEnclosure`, `IsArmorVisibleInReport`.
+  - Inline `constexpr` helpers on `ActorCoverageReport` / `WornGarmentSummary`: `GetZoneBareExposure`, `GetZoneTransparency`, `ClassifyOverallOutfitFit(report[, isFemale])`, `ClassifyZoneFit`, `ClassifyLegsFit`, `ClassifyOverallOutfitMaterial(report[, isFemale])`, `ClassifyFootwearStyle`, `ClassifyVisibleUnderwear`, `ComputeOutfitWarmth`, `ComputeStandalonePieceWarmth`, `HasSkirtEnclosure`, `IsArmorVisibleInReport`. *(Single-argument `ClassifyOverallOutfitFit` and `ClassifyOverallOutfitMaterial` auto-detect male 14-zone vs. female 16-zone reports via `Detail::IsMaleCoverageReport`; pass explicit `isFemale` when passing synthetic fixtures.)*
   - `RegisterCallback` invokes listeners **on the Skyrim main thread** strictly *after* all 49 `FP_*` actor factions and 18 `TESObjectARMO` keywords have been synchronized for that evaluation.

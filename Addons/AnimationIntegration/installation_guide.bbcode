@@ -1,0 +1,192 @@
+[center][size=6][b][color=#f0c05a]FASHION POLICE - ANIMATION INTEGRATION[/color][/b][/size]
+[size=4][i]Installation, Load Order & FOMOD Guide[/i][/size]
+
+[size=3][color=#7ec8e3][b]Plug-and-play OAR & DAR condition patches + optional Conditional Expressions ESL - works automatically on every outfit in your game.[/b][/color][/size][/center]
+
+[line]
+
+[quote][b][color=#f0c05a]Quick Summary:[/color][/b]
+[list]
+[*][b]No animation files (.hkx) included:[/b] You still need the original animation mods - this pack only updates their trigger conditions to use Fashion Police.
+[*][b]No Nemesis / Pandora re-run needed.[/b]
+[*][b]Zero extra SKSE DLLs[/b] - works on [b]Skyrim SE, AE, and VR[/b], and is safe to install, reconfigure, or remove mid-save.
+[*][b]Auto-detecting FOMOD:[/b] Install your animation mods (and [i]Fashion Police - Survival Integration[/i], if you use it) [b]first[/b], and the installer will pre-select everything for you.
+[/list][/quote]
+
+[line]
+
+[size=5][color=#f0c05a][b]1. Requirements[/b][/color][/size]
+
+[list]
+[*][b]Fashion Police[/b] - make sure both [b]FashionPolice.dll[/b] and [b]TT_FashionPolice.esp[/b] are installed and enabled.
+[*][b]Open Animation Replacer (OAR)[/b] - handles both OAR and legacy DAR packs automatically.
+[*][b]Whichever supported animation / expression mods you want to patch[/b] (see the FOMOD section below).
+[*][i]Note for Dynamic Feminine Female Modesty Animations (DFFMA):[/i] Keep [b]Open Animation Replacer - Detection Plugin[/b] installed (required by DFFMA itself).
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]2. Step-by-Step Installation[/b][/color][/size]
+
+[list=1]
+[*][b]Enable your base mods first:[/b] Make sure [b]Fashion Police[/b], all animation/expression mods you want patched, and [b]Fashion Police - Survival Integration[/b] (if you use it) are installed and [b]checked/enabled[/b] in your mod manager.
+[i][color=#7ec8e3]Why?[/color] The FOMOD scans your active mods to automatically select the right patches, pack versions, and cold-weather modes for you.[/i]
+[*][b]Install this mod[/b] with [b]Mod Organizer 2[/b] or [b]Vortex[/b]. The FOMOD installer will open.
+[*][b]Walk through the 3 FOMOD pages:[/b] Review the auto-selected options and choose your preferred modesty strictness (detailed breakdown below).
+[*][b]Set your Load Order[/b] using the rules in Section 3 below.
+[*][b]Old keyword patches & dependencies:[/b] Follow the [b]New Playthrough vs. Ongoing Playthrough[/b] rules in Section 5 (skip them on a new game, keep existing plugins/scripts enabled on an ongoing save).
+[*][b]Launch the game![/b] No Nemesis, Pandora, or FNIS re-run is required.
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]3. Load Order (Important!)[/b][/color][/size]
+
+[size=3][b][color=#7ec8e3]Mod / File Priority (Left Pane in MO2 / File Conflicts in Vortex)[/color][/b][/size]
+[list]
+[*][b]Mod Organizer 2:[/b] Drag [b]Fashion Police - Animation Integration[/b] [color=#7cd992][b]BELOW[/b][/color] (higher priority than) every animation mod it patches so its [i]user.json[/i] and [i]_conditions.txt[/i] files win.
+[*][b]Vortex:[/b] When Vortex shows file conflicts with the legacy DAR high-heel packs, set [b]Fashion Police - Animation Integration[/b] to load [color=#7cd992][b]AFTER[/b][/color] the original animation mods.
+[*][i]Note:[/i] For OAR mods, this pack adds non-destructive [i]user.json[/i] files alongside [i]config.json[/i] (so MO2/Vortex may show no overwrite flag - that's completely normal!). For legacy DAR packs, it directly replaces [i]_conditions.txt[/i].
+[/list]
+
+[size=3][b][color=#7ec8e3]Plugin Load Order (Right Pane - ESP / ESL)[/color][/b][/size]
+[list]
+[*][b]Only 1 optional plugin exists in this entire FOMOD:[/b] [b]TT_FashionPolice_CondiExp_Patch.esp[/b] (ESL-flagged, uses [b]0[/b] full plugin slots).
+[*]If you checked [b]Conditional Expressions[/b] on Page 3, make sure [b]TT_FashionPolice_CondiExp_Patch.esp[/b] is [b]enabled[/b] and loads [color=#7cd992][b]AFTER[/b][/color] both [b]Conditional Expressions.esp[/b] and [b]TT_FashionPolice.esp[/b] (LOOT sorts this automatically).
+[*]If you did [b]not[/b] select Conditional Expressions, this pack installs [b]zero ESP plugins[/b].
+[/list]
+
+[quote][b][color=#f08080]Using Fashion Police - Survival Integration too?[/color][/b]
+Always install [b]Survival Integration FIRST[/b], then install (or re-run the FOMOD for) [b]Animation Integration[/b]. That way EVG Cold Shivering and DFWI automatically switch to [b]Survival Integration Mode[/b] instead of conflicting with your survival mod's cold effects.[/quote]
+
+[line]
+
+[size=5][color=#f0c05a][b]4. FOMOD Options Explained[/b][/color][/size]
+
+Every installed mod is [color=#7cd992][b]auto-detected[/b][/color] by the installer. Uninstalled mods automatically default to [b]Skip[/b] (or unchecked).
+
+[size=4][b][color=#7ec8e3]Page 1 - Modesty Animations[/color][/b][/size]
+Choose how sensitive you want modesty cover-ups to be for each installed mod:
+
+[list]
+[*][b]Dynamic Feminine Female Modesty Animations[/b] [i](covers both PC & NPC, Modular, Simple, and Hovering Magic)[/i]
+[list]
+[*][color=#7cd992][b]Standard (Recommended):[/b][/color] Characters cover up when naked, wearing very revealing or see-through outfits, or showing visible underwear (bra/panties).
+[*][b]Strict:[/b] More modest - also covers up in skimpy outfits, revealing cutouts, and lightly sheer clothing.
+[*][b]Explicit Only:[/b] Only covers up when fully naked or when bare nipples or genitals are exposed (skimpy and sheer outfits will not trigger cover-ups).
+[*][b]Skip:[/b] Do not patch this mod.
+[/list]
+
+[*][b]EVG Conditional Idles - Modesty[/b] [i](keeps all EVG MCM toggles & player-home exemptions)[/i]
+[list]
+[*][color=#7cd992][b]Standard (Recommended):[/b][/color] Triggers shy/modesty idles when [b]Naked[/b] or [b]Explicit[/b].
+[*][b]Strict:[/b] Also triggers in [b]Skimpy[/b], see-through, or underwear-only outfits.
+[*][b]Skip:[/b] Do not patch EVG Modesty.
+[/list]
+
+[*][b]EVG Conditionals Extended - Modesty[/b] [i](all 24 male/female modesty combo submods)[/i]
+[list]
+[*][color=#7cd992][b]Standard (Recommended):[/b][/color] Triggers when [b]Naked[/b] or [b]Explicit[/b].
+[*][b]Strict:[/b] Also triggers in [b]Skimpy[/b] or underwear-only outfits.
+[*][b]Skip:[/b] Do not patch EVG Conditionals Extended.
+[/list]
+[/list]
+
+[size=4][b][color=#7ec8e3]Page 2 - Armor, Dresses, Heels, Sitting & Weather[/color][/b][/size]
+
+[b]OAR Animation Mods (Checkboxes - auto-checked if detected):[/b]
+[list]
+[*][b]Conditional Armor Type Animations (CATA):[/b] Matches Heavy, Light, Unarmored, and Mage walk/idle styles to how the outfit actually looks (no more plate-armor walks in a bikini!).
+[*][b]Modern Female Sitting Overhaul (MFSAO):[/b] Automatic high-heel and heavy/light outfit detection across all 32 sitting submods.
+[*][b]Walk With Elegance:[/b] Automatic high heels, long dresses/skirts, heavy armor, and light armor walks (fantasy race animations are untouched).
+[*][b]Regnante Animations - Dress Variants:[/b] Automatically plays dress movement on [i]every[/i] skirt, dress, gown, and robe in your game (including modded ones).
+[*][b]Take a Seat - Prevent Skirt & Heavy Armor Clipping:[/b] Blocks cross-legged sits (animations 1–7) when wearing a skirt, dress, or bulky armor to prevent leg clipping (meditation pose 8 is untouched).
+[/list]
+
+[b]Cold & Weather Animations (Auto-selects the right mode based on Survival Integration):[/b]
+[list]
+[*][b]EVG Conditional Idles - Cold Shivering[/b]
+[list]
+[*][b]Fashion Police Warmth (No Survival Integration):[/b] Auto-selected if you do [b]not[/b] use [i]Fashion Police - Survival Integration[/i]. Shivers in snow when wearing cold outfits; warm winter gear stops shivering.
+[*][b]Survival Integration Mode (Defer to SunHelm / Survival Mod):[/b] Auto-selected if [i]Fashion Police - Survival Integration[/i] [b]is[/b] installed. Lets your survival mod control shivering (accounting for campfires, soups, and freezing water) and falls back to Fashion Police warmth in snow if no survival mod is active.
+[*][b]Skip:[/b] Do not patch EVG Cold.
+[/list]
+
+[*][b]Dynamic Female Weather Idles (DFWI)[/b]
+[list]
+[*][b]Fashion Police Warmth + Headwear (No Survival Integration):[/b] Auto-selected if you do [b]not[/b] use [i]Fashion Police - Survival Integration[/i]. Uses Fashion Police warmth for snow shivering and stops face-shielding in rain/ash when wearing a hood or helmet.
+[*][b]Survival Integration Mode + Headwear (Defer to SunHelm):[/b] Auto-selected if [i]Fashion Police - Survival Integration[/i] [b]is[/b] installed. Lets SunHelm handle snow shivering (powered by Survival Integration) and uses Fashion Police hood/helmet detection for rain/ash.
+[*][b]Skip:[/b] Do not patch DFWI.
+[/list]
+[/list]
+
+[size=4][b][color=#7ec8e3]Page 3 - High-Heel Packs & Facial Expressions[/color][/b][/size]
+
+[list]
+[*][b]Conditional HH Walk[/b] [i](Legacy DAR - auto-detects your installed variant)[/i]
+[list]
+[*][b]Standard (Ver A / Ver B)[/b] - if you installed Version A or Version B.
+[*][b]Mixed (Ver Mixed)[/b] - if you installed the Mixed version.
+[*][b]Skip[/b] - if not installed.
+[/list]
+
+[*][b]Conditional HH Sitting[/b] [i](Legacy DAR checkbox)[/i]
+[list]
+[*]Automatically detects all high heels for sitting animations.
+[/list]
+
+[*][b]Conditional HH Idles[/b] [i](Legacy DAR - auto-detects your installed version)[/i]
+[list]
+[*][b]Ver 1[/b], [b]Ver 2[/b], [b]Ver 3[/b], or [b]Skip[/b] - matches the version of Conditional HH Idles you have installed.
+[/list]
+
+[*][b]Facial Expressions[/b]
+[list]
+[*][b]Conditional Expressions:[/b] Installs lightweight ESL [b]TT_FashionPolice_CondiExp_Patch.esp[/b]. Characters blush when naked or explicitly exposed and stop looking cold when wearing warm winter clothes.
+[/list]
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]5. New Playthrough vs. Ongoing Playthrough (Obsolete Patches & Dependencies)[/b][/color][/size]
+
+Fashion Police makes old manual keyword/slot frameworks and KID armor-tag packs obsolete for all 13 patched mods - [b]how you handle them depends on whether you are starting a new game or adding this mid-save:[/b]
+
+[size=3][b][color=#7cd992]Starting a New Playthrough (Cleanest Setup)[/color][/b][/size]
+[list=1]
+[*]Install your base animation/expression mods (and survival mod, if used) - you can [b]skip installing[/b] the obsolete dependencies and KID patches listed in the spoiler below [i](unless another unrelated mod in your load order requires them)[/i]. Our FOMOD detects each animation mod directly by its own files.
+[*]Install [b]Fashion Police[/b] (enable [b]TT_FashionPolice.esp[/b]).
+[*]Install [b]Fashion Police - Survival Integration[/b] [i](if used)[/i].
+[*]Install [b]Fashion Police - Animation Integration[/b] last so the FOMOD auto-detects everything, and place it below your animation mods in file priority.
+[/list]
+
+[size=3][b][color=#f08080]Adding to an Ongoing Playthrough (Mid-Save Safety)[/color][/b][/size]
+[list]
+[*]Installing [b]Fashion Police[/b] and [b]Animation Integration[/b] mid-save is [b]100% safe[/b].
+[*][color=#f08080][b]DO NOT disable or remove existing .esm / .esp plugins or scripted mods[/b][/color] (especially [b]Advanced Nudity Detection (A.N.D.)[/b], [b]ArmorFrameWork.esm[/b], [b]Modesty_Keyword.esp[/b], [b]HighHeelsCondition.esp[/b], or [b]CondHHW.esp[/b]) on an active save - removing plugins or scripted mods mid-save can orphan scripts or break save integrity. Leave them enabled: our OAR [i]user.json[/i] and DAR [i]_conditions.txt[/i] overrides cleanly bypass them with zero conflicts!
+[*][b]Pure .ini-only KID / SPID files[/b] (such as [i]ConditionalHHWalk_KID.ini[/i] or High Heel KID [i].ini[/i] packs with [b]zero .esp and zero scripts[/b]) are safe to disable mid-save if nothing else uses them - though leaving them enabled is also completely harmless.
+[/list]
+
+[b][color=#7ec8e3]Obsolete Dependencies & Keyword Packs Replaced by This Addon:[/color][/b]
+[spoiler][list]
+[*][b]DFFMA:[/b] [b]Advanced Nudity Detection (A.N.D.)[/b] [i](scripted mod + plugin - skip on new save, KEEP enabled on ongoing save)[/i] and [b]Modesty_Keyword.esp[/b] [i](plugin - skip on new save, KEEP on ongoing save)[/i].
+[*][b]MFSAO:[/b] [b]HighHeelsCondition.esp[/b] [i](plugin - skip on new save, KEEP on ongoing save)[/i] and High Heel KID [i].ini[/i] keyword patches [i](.ini-only - safe to skip or disable anytime)[/i].
+[*][b]Walk With Elegance:[/b] [b]ArmorFrameWork.esm[/b] [i](master plugin - skip on new save unless another mod requires it, KEEP enabled on ongoing save)[/i].
+[*][b]Conditional HH Walk / Sitting / Idles:[/b] [b]CondHHW.esp[/b] [i](plugin - skip on new save, KEEP on ongoing save)[/i] and [b]ConditionalHHWalk_KID.ini[/b] [i](.ini-only - safe to skip or disable anytime)[/i].
+[*][b]Regnante Dress Variants:[/b] Manual dress FormID / KID patches [i](not needed on new saves; harmless to leave on ongoing saves)[/i].
+[/list][/spoiler]
+
+[line]
+
+[size=5][color=#f0c05a][b]6. Quick Troubleshooting[/b][/color][/size]
+
+[list]
+[*][b]How do I verify the patches are working in-game?[/b]
+Press [b]Shift + O[/b] in-game to open the [b]Open Animation Replacer[/b] menu, expand one of the patched mods, and check its submods - you should see [b](User)[/b] conditions referencing [b]TT_FashionPolice.esp[/b].
+[*][b]An animation isn't updating after I installed Survival Integration later:[/b]
+Simply right-click [b]Fashion Police - Animation Integration[/b] in MO2/Vortex and [b]Reinstall[/b] it - the FOMOD will detect Survival Integration and update EVG Cold & DFWI automatically.
+[*][b]High heels aren't triggering on Conditional HH Walk / Sitting / Idles:[/b]
+Make sure [b]Fashion Police - Animation Integration[/b] loads [b]after[/b] the Conditional HH mod(s) so its [i]_conditions.txt[/i] files overwrite the originals, and verify [b]TT_FashionPolice.esp[/b] is enabled.
+[*][b]Want to see the exact numeric rules for every single animation?[/b]
+See [b]INTEGRATED_MODS.md[/b] included inside the mod archive.
+[/list]

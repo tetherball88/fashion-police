@@ -496,7 +496,7 @@ namespace FashionPolice::Core {
 
     [[nodiscard]] constexpr ModestyTier GetModestyTierFromFlags(std::uint32_t summaryFlags) noexcept {
         if ((summaryFlags & kFlagNaked) != 0u) return ModestyTier::Naked;
-        if ((summaryFlags & kFlagSlutty) != 0u) return ModestyTier::Slutty;
+        if ((summaryFlags & kFlagExplicit) != 0u) return ModestyTier::Explicit;
         if ((summaryFlags & kFlagSkimpy) != 0u) return ModestyTier::Skimpy;
         if ((summaryFlags & kFlagSemiCovered) != 0u) return ModestyTier::SemiCovered;
         return ModestyTier::Covered;

@@ -32,7 +32,7 @@
             {%- else -%}
                 {# Build overall attire lead-in strictly describing the garments #}
                 {%- set _fpLead = "" -%}
-                {%- if fp.modesty == "slutty" -%}
+                {%- if fp.modesty == "explicit" -%}
                     {%- set _fpLead = "wears explicitly revealing" -%}
                 {%- else if fp.modesty == "skimpy" -%}
                     {%- set _fpLead = "wears skimpy, revealing" -%}
@@ -169,7 +169,7 @@
             {# Anomaly-only inline tag for nearby bystanders (silent for normal covered attire) #}
             {%- if fp.isNaked -%}
 Completely unclothed.
-            {%- else if fp.modesty == "slutty" -%}
+            {%- else if fp.modesty == "explicit" -%}
 Wearing explicitly revealing attire (intimate areas exposed).
             {%- else if fp.modesty == "skimpy" and fp.hasIntimateTransparency -%}
 Wearing sheer, revealing attire.

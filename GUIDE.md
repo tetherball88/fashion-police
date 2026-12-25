@@ -16,7 +16,7 @@ Fashion Police raycasts the actual 3D `.nif` meshes and `.dds` textures worn by 
 | :--- | :--- | :--- | :--- |
 | **49 Native Actor Factions** (`FP_*Faction`) | Per-NPC instance (`ExtraFactionChanges`, `HiddenFromPC`) | **The combined, layered outfit currently visible on *this specific NPC*** (modesty, bare skin, see-through cloth, silhouette tightness, footwear, skirt/dress enclosure, warmth). | **Creation Kit / xEdit conditions** (Dialogue, Quests, Packages, Perks), **OAR** animation conditions, **SkyrimNet** prompts, **More Informative Console**. Zero script polling and `~10 ns` native engine evaluation. |
 | **18 Native Armor Keywords** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, `FP_Cut_*`) | Shared base `TESObjectARMO` record in memory | **What a single armor piece *is* by itself** (e.g., `FP_Part_Torso` + `FP_Mat_Hard` + `FP_Fit_Bulky`, or `FP_Part_FullBody` + `FP_Cut_Skirt`), independent of who wears it or what is layered over it. | Inventory filters, `Armor.HasKeyword()`, `Actor.WornHasKeyword()`, loot/crafting rules, inspecting individual items in More Informative Console. |
-| **Papyrus & C++ API** (`FashionPolice.psc`, `FashionPoliceAPI.h`) | SKSE native functions & `RequestPluginAPI(3)` | Exact floating-point zone metrics (`0.0..1.0`), 9-state `ZoneState`, occluded-item visibility (`IsArmorVisible`), and post-debounce main-thread C++ change callbacks. | Event-driven SKSE plugins (such as `BodyLanguage`), scripted quest logic, MCM displays, and checking whether a specific equipped `Armor` form is visible on the outside. |
+| **Papyrus & C++ API** (`FashionPolice.psc`, `FashionPoliceAPI.h`) | SKSE native functions & `RequestPluginAPI(3 / 4)` | Exact floating-point zone metrics (`0.0..1.0`), 9-state `ZoneState`, occluded-item visibility (`IsArmorVisible`), stateless armor warmth previews (`IFashionPoliceInterfaceV2::PreviewArmorWarmth`), and post-debounce main-thread C++ change callbacks. | Event-driven SKSE plugins (such as `BodyLanguage` and `Survival Integration`), scripted quest logic, MCM displays, and checking whether a specific equipped `Armor` form is visible on the outside. |
 
 ### Why Per-Actor Factions Instead of Spells, Keywords on Actors, or StorageUtil?
 1. **Base `TESObjectARMO` forms are global:** Every Whiterun guard shares the same `ArmorGuardCuirass` record, and an armor keyword cannot represent *"wearing nothing"* or *"bra is hidden under a robe on NPC A, but worn uncovered on NPC B"*.
@@ -31,10 +31,10 @@ You are **never** expected to check 49 factions at once. They are organized as a
 
 ```
 Level 1: 8 Headline Summary Factions  ──►  90% of mods only need 1–3 of these
-  │  (Modesty, SkinExposure, OutfitFit, ContourFidelity, OutfitMaterial, Footwear, VisibleUnderwear, Warmth, Skirt)
+  │  (Modesty, SkinExposure, ContourFidelity, OutfitMaterial, Footwear, VisibleUnderwear, Warmth, Skirt)
   ▼
-Level 2: Core Intimate & Regional Fit ──►  Zoom in when social context or upper/lower silhouette differs
-  │  (Cleavage, Breasts, Nipples, Genitals, Buttocks — Exposed & Transparent; 6 regional Fit factions)
+Level 2: Intimate Zones & Clothing Fit ──►  Zoom in when social context or overall/regional silhouette matters
+  │  (Cleavage, Breasts, Nipples, Genitals, Buttocks — Exposed & Transparent; OutfitFit + 6 regional Fit factions)
   ▼
 Level 3: Full 16-Zone Body Map        ──►  Surgical detail for weather, injuries, tattoos, dirt, or animations
      (Neck, UpperChest, Midriff, BackUpper, BackLower, Shoulders, UpperArms, Forearms, Hands, Thighs, Calves, Feet)
@@ -57,7 +57,7 @@ These represent distinct qualitative classifications (use `==`, `<=`, or `>=` ag
 
 | Faction | Active Ranks | When Absent (`GetInFaction == 0`) |
 | :--- | :--- | :--- |
-| **`FP_ModestyFaction`** | `0` = Naked<br>`1` = Slutty<br>`2` = Skimpy<br>`3` = SemiCovered<br>`4` = Covered | **Only** when the actor is ineligible or excluded (child, creature, mannequin, werewolf/vampire lord, or listed in `ExcludedNPCs`). Always present on evaluated adult humanoids. |
+| **`FP_ModestyFaction`** | `0` = Naked<br>`1` = Explicit<br>`2` = Skimpy<br>`3` = SemiCovered<br>`4` = Covered | **Only** when the actor is ineligible or excluded (child, creature, mannequin, werewolf/vampire lord, or listed in `ExcludedNPCs`). Always present on evaluated adult humanoids. |
 | **`FP_OutfitFitFaction`** & **`FP_Fit<Area>Faction`** | `0` = Tight<br>`1` = Fitted<br>`2` = Loose<br>`3` = Bulky | Actor is naked (`FP_OutfitFitFaction`), or that specific body area is `< 15%` covered (`FP_FitBreastsFaction`, `FP_FitLegsFaction`, etc.). |
 | **`FP_OutfitMaterialFaction`** | `0` = Soft *(cloth/leather/fur)*<br>`1` = Hard *(metal/bone/chitin/glass)*<br>`2` = Mixed *(`>= 25%` Hard & `>= 25%` Soft)*<br>`3` = Transparent *(`>= 35%` sheer)* | Actor is naked or has negligible body coverage. |
 | **`FP_FootwearFaction`** | `0` = Barefoot<br>`1` = Flat *(shoes/boots/sandals)*<br>`2` = High Heels *(`>= ~5 cm` heel pitch)* | Absent only on ineligible/excluded actors. |
@@ -113,13 +113,13 @@ This creates a classic Skyrim condition bug whenever you use `<` or `<=`:
 
 Because legs and arms carry half the body's surface area, **high `SkinExposure` does not automatically mean unmodest, and low `SkinExposure` does not automatically mean modest**:
 - A blacksmith or farmer wearing a sleeveless tunic, rolled breeches, and sandals has **`SkinExposure ≈ 25–35`**, yet **`Modesty = 4 (Covered)`** (zero intimate zones exposed).
-- An assassin wearing full sleeves, gauntlets, thigh-high boots, and a leather suit with an open-chest/pelvic cutout can have **`SkinExposure ≈ 15–25`**, yet **`Modesty = 1 (Slutty)`** or **`2 (Skimpy)`**.
+- An assassin wearing full sleeves, gauntlets, thigh-high boots, and a leather suit with an open-chest/pelvic cutout can have **`SkinExposure ≈ 15–25`**, yet **`Modesty = 1 (Explicit)`** or **`2 (Skimpy)`**.
 
 **Rule:** Never use `FP_SkinExposureFaction` alone as a "skimpy outfit detector" — use **`FP_ModestyFaction`** (or specific intimate zone factions) for social reactions, and use `FP_SkinExposureFaction` for total exposed skin area.
 
 ### 5.2 What Each `FP_ModestyFaction` Tier Means Visually
 - **`0` (`Naked`):** No clothing covering any torso or pelvic zone. *(An actor wearing only boots, gauntlets, a helmet, or a cape with a bare torso and bare pelvis is still `0 = Naked`.)*
-- **`1` (`Slutty`):** Clothed, **but** nipple apexes are bare (`FP_ExposedNipplesFaction = 1`), genital apexes are bare (`FP_ExposedGenitalsFaction` active), or both `Breasts >= 72%` and `Groin >= 65%` are visible (topless outfits, pasty-less harnesses, open-crotch outfits).
+- **`1` (`Explicit`):** Clothed, **but** nipple apexes are bare (`FP_ExposedNipplesFaction = 1`), genital apexes are bare (`FP_ExposedGenitalsFaction` active), or both `Breasts >= 72%` and `Groin >= 65%` are visible (topless outfits, pasty-less harnesses, open-crotch outfits).
 - **`2` (`Skimpy`):** Nipple and genital apexes are covered, **but**:
   - Underwear/bikini top or bottom is worn visibly as outerwear (`FP_VisibleUnderwearFaction >= 1`),
   - Nipples or genitals are visible through sheer fabric (`FP_TransparentNipplesFaction` / `FP_TransparentGenitalsFaction`),
@@ -127,6 +127,13 @@ Because legs and arms carry half the body's surface area, **high `SkinExposure` 
   - `Buttocks` visibility is `>= 35%` (thong, cheeky bikini, micro-skirt exposing glutes).
 - **`3` (`SemiCovered`):** Intimate core is covered, **but** the outfit shows substantial casual or flirty skin: crop tops / bare backs / short skirts / high leg slits (`Midriff`, `Back`, or `Thighs >= 35%`), moderate breast/glute cutouts (`20–44%`), or a deep sternum plunge (`Cleavage >= 85%`).
 - **`4` (`Covered`):** Standard everyday clothing and armor (`Breasts`, `Groin`, `Buttocks < 20%`; `Midriff`, `Back`, `Thighs < 35%`; `Cleavage < 85%`). Short sleeves, bare hands/forearms, bare calves, and ordinary V-necks or tavern bodices still qualify as `Covered`.
+
+> **Male vs. Female Actors:** Male characters are evaluated on a dedicated **14-zone body grid** where the entire front chest is measured under `UpperChest` (`Breasts`, `Cleavage`, and `Nipples` factions remain inactive/absent, and `FP_FitBreastsFaction` is not applied). Because a bare male chest is not treated as topless nudity:
+> - **`1` (`Explicit`)** triggers on bare genitals (`FP_ExposedGenitalsFaction`),
+> - **`2` (`Skimpy`)** triggers on visible underwear bottoms (`FP_VisibleUnderwearFaction == 2`), sheer/revealing groin (`>= 45%` or sheer genital apex), or exposed buttocks (`>= 35%`),
+> - **`3` (`SemiCovered`)** includes shirtless men wearing pants/kilts (`UpperChest`, `Midriff`, `Back`, or `Thighs >= 35%`), and
+> - **`4` (`Covered`)** covers standard clothing and armor.
+> Male overall fit and material classifiers also rebalance chest weights automatically.
 
 ### 5.3 Visual Calibration Guide for `0..100` Zone Factions
 
@@ -144,7 +151,7 @@ Fashion Police separates the chest into four zones so an open collar or tavern n
   - `5–20`: Upper breast swell above a low cup, or slight inner/outer curve.
   - `25–44`: Pronounced sideboob, underboob, or low demi-cup (`SemiCovered`).
   - `45–70`: Bikini triangles, half-cups, or narrow sling (`Skimpy`).
-  - `75–100`: Micro-pasties or topless (`Slutty` / `Naked`). *(Asymmetric single-breast outfits automatically report the more exposed side.)*
+  - `75–100`: Micro-pasties or topless (`Explicit` / `Naked`). *(Asymmetric single-breast outfits automatically report the more exposed side.)*
 - **`Nipples`:** `FP_ExposedNipplesFaction = 1` if bare; `FP_TransparentNipplesFaction = 5..100` if covered by sheer fabric (`10–25` faint outline through thin lining, `30–60` clearly visible through sheer silk/lace, `65–100` open mesh/fishnet).
 
 #### Midsection, Pelvis & Legs (`Midriff`, `Buttocks`, `Genitals`, `Thighs`, `Calves`)
@@ -181,7 +188,7 @@ Models **ISO 9920 parallel heat loss** across all 16 body zones + `Head` in Skyr
 ### 5.6 Asymmetric Outfits (One-Breast Cutouts, Single-Leg Slits, Single-Arm Sleeves)
 Fashion Police evaluates left and right halves independently on **`Breasts`**, **`Buttocks`**, and **`Thighs`**:
 - **Zone Factions & Modesty Take the More Exposed Side (Not Diluted by Half):** Whenever left and right coverage or opacity differ by `> 15%`, `geometricCoverage` and `materialOpacity` resolve to the **more exposed / more sheer side**, and nipple apexes trigger if *either* nipple is bare or sheer.
-  - *Example (1 breast 100% bare, 1 breast 100% covered):* `FP_ExposedBreastsFaction = 100` *(not `50`)*, `FP_ExposedNipplesFaction = 1`, and `FP_ModestyFaction = 1 (Slutty)`.
+  - *Example (1 breast 100% bare, 1 breast 100% covered):* `FP_ExposedBreastsFaction = 100` *(not `50`)*, `FP_ExposedNipplesFaction = 1`, and `FP_ModestyFaction = 1 (Explicit)`.
   - *Example (1 breast 75% sheer mesh, 1 breast opaque):* `FP_TransparentBreastsFaction = 75` and `FP_TransparentNipplesFaction = 75`.
   - *Example (asymmetrical gown with one bare thigh slit or one-cheek cutout):* `FP_ExposedThighsFaction` / `FP_ExposedButtocksFaction` reports the exposed side's percentage rather than averaging it down by 50%.
 - **Total Body Area & Non-Intimate Limbs Stay Physical:** `FP_SkinExposureFaction` (`overallSkinExposure`) and `FP_WarmthFaction` still count only the true physical surface area actually open to the air (1 bare breast adds half the chest area of 2 bare breasts), and non-modesty limb zones (`UpperArms`, `Forearms`, `Hands`, `Calves`, `Feet`, `Shoulders`) average across left + right combined (so one bare sleeve + one armored sleeve reports `~50`).
@@ -190,9 +197,13 @@ Fashion Police evaluates left and right halves independently on **`Breasts`**, *
 
 ## 6. How to Use Everything Across Modding Tools
 
-### 6.1 Inspecting Any NPC Live In-Game (For Users & Debugging)
-1. **More Informative Console (MIC):** Click any NPC in the console (`~`) and expand **Factions** to see all active `FP_*Faction` ranks on that actor, or click an equipped armor piece and expand **Keywords** to see its `FP_Part_*` / `FP_Mat_*` / `FP_Fit_*` / `FP_Trim_*` / `FP_Cut_*` tags. *(Inactive zone factions `< 5%` are removed automatically so MIC only shows what is actually exposed, transparent, or fitted.)*
-2. **Vanilla Console:** `help FP_ModestyFaction 4` to see the runtime FormID (`FE xxx800`), then click an NPC and run `GetInFaction <FormID>` / `GetFactionRank <FormID>`.
+### 6.1 Inspecting Any NPC Live In-Game & Exporting Diagnostics
+1. **Built-In Console Commands:**
+   - **`fashionpolice status`** — Prints live Fashion Police runtime status plus a one-line coverage summary (`modesty`, `skinExp`, `contour`, `warmth`, `fit`, `mat`, `footwear`) for the console-selected NPC (or crosshair target / player if none selected).
+   - **`fashionpolice debug [note]`** *(short alias: **`fpdebug [note]`**)* — Bundles logs, non-secret configs, active load order, effective INI settings, and a full per-zone diagnostic snapshot of the selected NPC (click an NPC first to target them) into `Documents\My Games\Skyrim Special Edition\SKSE\FashionPolice_Debug\FashionPolice_Debug_<timestamp>.zip` (or the VR equivalent) and copies the ZIP path straight to your clipboard for bug reports.
+   - **`fashionpolice help`** — Lists all available subcommands.
+2. **More Informative Console (MIC):** Click any NPC in the console (`~`) and expand **Factions** to see all active `FP_*Faction` ranks on that actor, or click an equipped armor piece and expand **Keywords** to see its `FP_Part_*` / `FP_Mat_*` / `FP_Fit_*` / `FP_Trim_*` / `FP_Cut_*` tags. *(Inactive zone factions `< 5%` are removed automatically so MIC only shows what is actually exposed, transparent, or fitted.)*
+3. **Vanilla Console:** `help FP_ModestyFaction 4` to see the runtime FormID (`FE xxx800`), then click an NPC and run `GetInFaction <FormID>` / `GetFactionRank <FormID>`.
 
 ### 6.2 Creation Kit / xEdit Conditions (Dialogue, Quests, Packages)
 Always place `GetInFaction(FP_ModestyFaction) == 1` first so creatures, children, mannequins, and beast forms are excluded before checking ranks:
@@ -234,7 +245,7 @@ Use the 18 `TESObjectARMO` keywords when asking **"what items does this actor ha
   - Calling `FashionPolice.GetModestyTier(akActor)` (or any `FashionPolice.*` Papyrus getter) computes/returns an up-to-date report immediately if none is cached, whereas reading `akActor.GetFactionRank(...)` immediately on the line after `akActor.EquipItem(...)` will observe the previous faction rank until the debounce window settles.
   - If an external script swaps body meshes or textures without firing an equip event, call `FashionPolice.InvalidateActor(akActor)` to schedule a fresh evaluation and faction sync.
 - **Unloaded NPCs:** Querying an NPC in another cell whose 3D is not loaded still works — Fashion Police evaluates their `InventoryChanges` and uninstantiated `defaultOutfit` / `sleepOutfit` armors, then automatically refreshes 3D partition culling when their 3D loads.
-- **C++ SKSE Integration (`FashionPoliceAPI.h`, `kAPIVersion = 3`):** Acquire `IFashionPoliceInterfaceV1*` via `RequestPluginAPI(3)` and register a `CoverageChangedCallback`. Callbacks always execute **on the Skyrim main thread** *after* all `FP_*` actor factions and `TESObjectARMO` keywords have been synchronized.
+- **C++ SKSE Integration (`FashionPoliceAPI.h`, `kAPIVersion = 3` / `kAPIVersionV2 = 4`):** Acquire `IFashionPoliceInterfaceV1*` via `RequestPluginAPI(3)` (or `IFashionPoliceInterfaceV2*` via `RequestPluginAPI(4)` to also access stateless on-hover `PreviewArmorWarmth`) and register a `CoverageChangedCallback`. Callbacks always execute **on the Skyrim main thread** *after* all `FP_*` actor factions and `TESObjectARMO` keywords have been synchronized.
 
 ---
 
@@ -267,7 +278,7 @@ LLMs and dialogue mods normally only know item names (*"Iron Cuirass"*, *"Fine C
 - **Anatomical Perception Gating (`BodyLanguage`):**
   - **Surface traits** (scars, tattoos, warpaint, freckles, veins, dirt) in a zone are visible only when **`FP_Exposed<Zone>Faction`** or **`FP_Transparent<Zone>Faction`** is active (`skinVisibility`).
   - **Macro body shape** (musculature, curves, body morphs) remains visible proportionally to **`FP_ContourFidelityFaction`** (`contourFidelity`) — so an NPC can still notice an actor's physique through a `Tight` (`0`) bodysuit (`SkinExposure = 0`, `ContourFidelity = 90`), while a `Bulky` (`3`) plate cuirass (`ContourFidelity = 12`) conceals it completely.
-- **Grounded AI NPC Eyesight:** Feed compact natural-language tags derived from `FP_ModestyFaction`, `FP_OutfitFitFaction`, `FP_OutfitMaterialFaction`, `FP_VisibleUnderwearFaction`, and top exposed/transparent zones into SkyrimNet prompts so NPCs never hallucinate bare skin through full armor or ignore sheer lingerie.
+- **Grounded AI NPC Eyesight (Built-In SkyrimNet Integration):** Fashion Police ships with an auto-detected SkyrimNet prompt submodule (`0415_fashion_police.prompt`) and trailing-edge `fashion_police_outfit_change` events so AI NPCs immediately perceive what everyone is wearing and react to meaningful outfit changes without hallucinating bare skin through full armor or ignoring sheer lingerie. Configure `[SkyrimNet]` in `Data/SKSE/Plugins/FashionPolice.ini` (`EnableOutfitChangeEvents`, `AllowEventReaction`, `EventSettleMs`, `EventCooldownSeconds`, `SuppressEventsInAdultScenes` for automatic OStim/SexLab suppression, `PostSceneGraceSeconds`, and `SuppressEventFactions`). Outfit-change settling pauses automatically while Inventory, Container, Barter, Favorites, RaceMenu, or Pause menus are open.
 
 ### 7.4 Arousal, Attraction, Romance & Social Etiquette
  Binary *"is slot 32 empty?"* checks treat a burlap sack, a tailored ballgown, a painted-on latex bodysuit, and sheer lace identically until the actor strips completely naked.
@@ -283,6 +294,6 @@ LLMs and dialogue mods normally only know item names (*"Iron Cuirass"*, *"Fine C
   - **`FP_FootwearFaction == 0` (`Barefoot`)** → silent footsteps bonus indoors, balanced against caltrop/stagger/frost hazards outdoors.
 
 ### 7.6 Bathing, Sleeping, Wardrobe & Smart Auto-Outfits
-- **Accurate Bathing & Hot-Spring Checks:** Check **`FP_ModestyFaction == 0`** (plus `FP_FootwearFaction == 0`) instead of checking whether all 32 biped slots are empty — wigs, rings, physics addons, nails, and body overlays won't falsely count as "still dressed in the bath".
+- **Accurate Bathing & Hot-Spring Checks:** Check **`FP_ModestyFaction == 0`** (plus `FP_FootwearFaction == 0`) instead of checking Slot 32 or scanning biped slots — body-slot overlays, harnesses, physics addons, jewelry, or capes won't falsely count as "still dressed in the bath", and custom-slot outfits won't falsely read as naked.
 - **Zero-Config Wardrobe Sorting:** Auto-outfit managers can inspect **`FP_Part_*`**, **`FP_Mat_*`**, **`FP_Fit_*`**, and **`FP_Trim_FurFeather`** keywords on any newly looted modded armor to categorize items into *Town Clothes*, *Cold-Weather Gear*, *Swimwear/Lingerie*, *Cloaks*, *Headwear*, and *High Heels* automatically.
 

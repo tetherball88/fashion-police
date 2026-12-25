@@ -772,8 +772,8 @@ namespace FashionPolice {
                 return fmt::format("{} undressed, leaving {} completely unclothed.", name, refl);
             }
 
-            // 2. Dropped into explicit exposure (Slutty) from a more covered tier
-            if (curr.modesty == ModestyTier::Slutty && oldRank > newRank) {
+            // 2. Dropped into explicit exposure (Explicit) from a more covered tier
+            if (curr.modesty == ModestyTier::Explicit && oldRank > newRank) {
                 if (curr.hasExposedNipples && curr.hasExposedGenitals) {
                     return fmt::format(
                         "{} changed into explicitly revealing attire, leaving {} chest and groin uncovered.",
@@ -812,7 +812,7 @@ namespace FashionPolice {
                 return fmt::format("{} changed into skimpy, revealing attire.", name);
             }
 
-            // 4. Covered up from Naked / Slutty / Skimpy into Covered / SemiCovered
+            // 4. Covered up from Naked / Explicit / Skimpy into Covered / SemiCovered
             if ((curr.modesty == ModestyTier::Covered || curr.modesty == ModestyTier::SemiCovered) &&
                 oldRank <= static_cast<int>(ModestyTier::Skimpy)) {
                 if (prev.modesty == ModestyTier::Naked) {
@@ -824,9 +824,9 @@ namespace FashionPolice {
                 return fmt::format("{} covered up in more modest attire.", name);
             }
 
-            // 5. Partially dressed from Naked into Skimpy / Slutty
+            // 5. Partially dressed from Naked into Skimpy / Explicit
             if (prev.modesty == ModestyTier::Naked &&
-                (curr.modesty == ModestyTier::Skimpy || curr.modesty == ModestyTier::Slutty)) {
+                (curr.modesty == ModestyTier::Skimpy || curr.modesty == ModestyTier::Explicit)) {
                 if (curr.visibleUnderwear != VisibleUnderwear::None) {
                     return fmt::format("{} put on underwear, though remaining mostly uncovered.", name);
                 }

@@ -1,0 +1,143 @@
+[center][size=6][b][color=#f0c05a]FASHION POLICE - SURVIVAL INTEGRATION[/color][/b][/size]
+[size=4][i]Installation, Load Order & FOMOD Guide[/i][/size]
+
+[size=3][color=#7ec8e3][b]Real-time 3D clothing warmth & coverage for Skyrim's major survival mods - zero armor patches, zero ESP plugins.[/b][/color][/size][/center]
+
+[line]
+
+[quote][b][color=#f0c05a]Quick Summary:[/color][/b]
+[list]
+[*][b]Zero ESP / ESL plugins[/b] (takes [b]0[/b] plugin slots).
+[*][b]Zero UI (.swf) overrides[/b] - compatible with Vanilla UI, SkyUI Survival Mode, SunHelm's UI, Dear Diary, Edge UI, and more.
+[*][b]Supports SE (1.5.97), AE (1.6.x), and Skyrim VR[/b] - safe to install or remove mid-save.
+[*][b]Auto-detecting FOMOD:[/b] Have your survival mod enabled before installing, and the installer will automatically pick the right option for your setup.
+[/list][/quote]
+
+[line]
+
+[size=5][color=#f0c05a][b]1. Requirements[/b][/color][/size]
+
+[list]
+[*][b]Fashion Police[/b] - latest version recommended ([b]FashionPolice.dll[/b] API v4+ enables live on-hover Inventory/Shop Item Card warmth previews; still works on API v3 for gameplay warmth). Make sure [b]TT_FashionPolice.esp[/b] is enabled.
+[*][b]SKSE64[/b] + [b]Address Library for SKSE Plugins[/b] (required for the Core Warmth Bridge on SE / AE).
+[*][b]One of the supported survival mods:[/b]
+[list]
+[*][color=#7cd992][b]Handled automatically by Core Warmth Bridge (SE / AE):[/b][/color] Creation Club Survival Mode, Survival Mode Improved - SKSE, Starfrost, SunHelm Survival (SE / AE), and The Frozen North.
+[*][color=#7ec8e3][b]Handled by Standalone Script Overrides:[/b][/color] Frostfall, Hypothermia Plus SSE, Frostbite, and SunHelm Survival [b](Skyrim VR Only)[/b].
+[/list]
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]2. Step-by-Step Installation[/b][/color][/size]
+
+[list=1]
+[*][b]Enable Fashion Police and your survival mod first[/b] in MO2 or Vortex so the FOMOD auto-detects them.
+[*][b]Install Fashion Police - Survival Integration[/b] with [b]Mod Organizer 2[/b] or [b]Vortex[/b].
+[*][b]Review the single FOMOD page:[/b] The installer automatically checks the right option for your game version and survival mod (see Section 4 to double-check).
+[*][b]Set your Load Order[/b] using Section 3 below (especially important for Frostfall, Hypothermia Plus, Frostbite, and SunHelm VR).
+[*][b]Using Fashion Police - Animation Integration too?[/b] Install or re-run the [b]Animation Integration[/b] FOMOD [b]after[/b] installing this mod so EVG Cold and DFWI automatically switch to Survival Integration Mode.
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]3. Load Order[/b][/color][/size]
+
+[size=3][b][color=#7ec8e3]Plugin Load Order (Right Pane - ESP / ESL)[/color][/b][/size]
+[list]
+[*][b]Nothing to sort![/b] This addon has [b]zero ESP/ESL plugins[/b]. Just make sure [b]TT_FashionPolice.esp[/b] from the main Fashion Police mod is enabled.
+[/list]
+
+[size=3][b][color=#7ec8e3]Mod / File Priority (Left Pane in MO2 / File Conflicts in Vortex)[/color][/b][/size]
+[list]
+[*][b]If you use CC Survival Mode, Survival Mode Improved, Starfrost, SunHelm (SE/AE), or The Frozen North:[/b]
+[list]
+[*]The Core Warmth Bridge is a pure SKSE plugin ([i]FashionPoliceSurvivalBridge.dll[/i]) with [b]zero script overrides and zero .swf edits[/b]. It has no file conflicts - place it anywhere below [b]Fashion Police[/b].
+[*][color=#7cd992][b]Old warmth patches are harmless on ongoing saves:[/b][/color] Existing armor warmth keyword patches ([i]Survival_ArmorWarm[/i], [i]Starfrost_KID.ini[/i], Xtudo's patches, etc.) do [b]not[/b] conflict - the bridge cleanly supersedes worn-armor warmth in memory (see Section 5 for New vs. Ongoing Playthrough rules).
+[/list]
+
+[*][b]If you use Frostfall, Hypothermia Plus SSE, Frostbite, or SunHelm (Skyrim VR):[/b]
+[list]
+[*][color=#f08080][b]Important:[/b][/color] These options override a Papyrus clothing script ([i].pex[/i]) from your survival mod and [b]must win file conflicts[/b].
+[*][b]Mod Organizer 2:[/b] Drag [b]Fashion Police - Survival Integration[/b] [color=#7cd992][b]BELOW[/b][/color] (higher priority than) your survival mod (and below any other patch touching that survival mod's clothing script).
+[*][b]Vortex:[/b] When prompted about file conflicts, set [b]Fashion Police - Survival Integration[/b] to load [color=#7cd992][b]AFTER[/b][/color] your survival mod.
+[/list]
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]4. FOMOD Options Explained[/b][/color][/size]
+
+[i]Note: Regardless of what you pick, the FOMOD installs a tiny marker file ([b]SKSE/Plugins/FashionPolice/SurvivalIntegration.txt[/b]) so [b]Fashion Police - Animation Integration[/b] can auto-detect that you are using Survival Integration.[/i]
+
+[size=4][b][color=#7ec8e3]Group 1 - Core Warmth Bridge (SE / AE)[/color][/b][/size]
+[list]
+[*][color=#7cd992][b]Native Survival Warmth & Inventory Previews (SE / AE)[/b][/color]
+[list]
+[*][b]Check this if:[/b] You play on [b]Skyrim SE or AE[/b] and use [b]Creation Club Survival Mode[/b], [b]Survival Mode Improved - SKSE[/b], [b]Starfrost[/b], [b]SunHelm Survival (SE / AE)[/b], or [b]The Frozen North[/b].
+[*][b]What it does:[/b] Replaces worn-armor warmth with Fashion Police's real-time 3D warmth while keeping [b]100% of non-armor bonuses[/b] intact (Nord/Khajiit racials, torches, hot soups, Flame Cloak, SunHelm frost-resist warmth, Starfrost meal/drunk/werewolf buffs).
+[*][b]Live Inventory & Shop Previews:[/b] Hovering [i]any[/i] armor piece (even never-worn loot or vendor gear) shows its live [b]Warmth[/b] on the Item Card and the exact green/red [b](+/-)[/b] whole-outfit change on the Bottom Bar - with zero [i].swf[/i] conflicts.
+[*][b]Leave unchecked if:[/b] You play on [b]Skyrim VR[/b], or you only use Frostfall / Hypothermia Plus / Frostbite. [i](SE/AE Frostfall or Frostbite users who also have SkyUI's Survival Mode itemcard.swf installed may optionally check this and set [b]bForceShowItemCardWarmth = true[/b] in the INI to see inventory warmth previews.)[/i]
+[/list]
+[/list]
+
+[size=4][b][color=#7ec8e3]Group 2 - Standalone Survival Mods (Auto-Detected)[/color][/b][/size]
+[b]Only check the survival mod you actually use:[/b]
+[list]
+[*][b]Frostfall:[/b] Feeds [b]both[/b] Warmth (0–333) and Rain/Wind Coverage (0–291, including hoods, helmets, and cloaks) into Frostfall ([i]_Frost_ClothingSystem.pex[/i]). Keeps all Frostfall perks, torches, soups, spells, and HUD meters, and reacts to custom-slot outfits. [color=#f08080][b]Load AFTER Frostfall.[/b][/color]
+[*][b]Hypothermia Plus SSE:[/b] Feeds clothing warmth (0.0–0.65) and automatic 3D cloak rain protection into Hypothermia Plus ([i]HypoPlayerListenerScript.pex[/i]). Keeps Khajiit racial bonuses. [color=#f08080][b]Load AFTER Hypothermia Plus.[/b][/color]
+[*][b]Frostbite:[/b] Feeds clothing warmth (0.0–2.0) into Frostbite ([i]_JSW_FB_HandlerScript.pex[/i]) and stops "unknown clothing" popups on modded outfits. [color=#f08080][b]Load AFTER Frostbite.[/b][/color]
+[*][b]SunHelm Survival (Skyrim VR Only):[/b] [color=#f08080][b]For Skyrim VR users ONLY.[/b][/color] Feeds clothing warmth (0–160) into SunHelm's VR warmth system ([i]_SHColdSystem.pex[/i]) while keeping torch and soup bonuses. [b]If you play SunHelm on SE or AE, leave this UNCHECKED[/b] and use Group 1 above instead! [color=#f08080][b]Load AFTER SunHelm.[/b][/color]
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]5. New Playthrough vs. Ongoing Playthrough (Obsolete Warmth Patches)[/b][/color][/size]
+
+Fashion Police makes manual armor-warmth keyword patches and KID warmth lists obsolete - [b]how you handle old patches depends on your save:[/b]
+
+[size=3][b][color=#7cd992]Starting a New Playthrough (Cleanest Setup)[/color][/b][/size]
+[list=1]
+[*]Install your base survival mod (and any animation mods, if used).
+[*]You can [b]skip installing[/b] modded-armor warmth patch packs: [i]Survival_ArmorWarm[/i] / [i]Survival_ArmorCold[/i] ESP patches, [i]Starfrost_KID.ini[/i] armor warmth lists, Xtudo's / community Survival armor patches, and Frostfall / Frostbite / SunHelm armor-keyword patches [i](unless another unrelated mod requires a specific plugin)[/i].
+[*]Install [b]Fashion Police[/b] (enable [b]TT_FashionPolice.esp[/b]).
+[*]Install [b]Fashion Police - Survival Integration[/b] (load after your survival mod if using a Group 2 script override).
+[*]Install [b]Fashion Police - Animation Integration[/b] [i](if used)[/i] last so it auto-detects Survival Integration.
+[/list]
+
+[size=3][b][color=#f08080]Adding to an Ongoing Playthrough (Mid-Save Safety)[/color][/b][/size]
+[list]
+[*]Installing [b]Fashion Police[/b] and [b]Survival Integration[/b] mid-save is [b]100% safe[/b].
+[*][color=#f08080][b]DO NOT disable or remove existing .esp / .esl armor warmth patch plugins[/b][/color] from an active save - removing plugins mid-save can break form load order or patch dependencies. Leave them enabled; both the SE/AE Core Bridge and Group 2 script overrides cleanly supersede worn-armor warmth in memory with zero conflicts.
+[*][b]Pure .ini-only KID / SPID warmth files[/b] (such as standalone armor-warmth [i]*_KID.ini[/i] files with [b]zero .esp and zero scripts[/b]) are safe to disable mid-save if nothing else uses them - though leaving them enabled is also completely harmless.
+[*][i]Tip for Frostfall / Hypothermia Plus / Frostbite / SunHelm VR:[/i] After loading your existing save, unequip and re-equip one armor piece (or wait a few seconds) so your survival mod immediately picks up Fashion Police's warmth rating.
+[/list]
+
+[line]
+
+[size=5][color=#f0c05a][b]6. Optional INI Settings (Core SE / AE Bridge)[/b][/color][/size]
+
+Most users don't need to touch anything, but you can customize the SE/AE Core Bridge anytime in [i]Data/SKSE/Plugins/FashionPoliceSurvivalBridge.ini[/i]:
+[spoiler][list]
+[*][b]bEnableNativeWarmthHook = true[/b] - Master toggle for the SE/AE warmth bridge.
+[*][b]bEnableItemCardWarmth = true[/b] - Enables on-hover Item Card warmth and Bottom Bar [b](+/-)[/b] previews in inventories, containers, shops, and crafting menus.
+[*][b]bForceShowItemCardWarmth = false[/b] - Set to [b]true[/b] to force Item Card warmth display even when CC Survival Mode / SunHelm cold UI is not active (handy for Frostfall/Frostbite setups using SkyUI's Survival Mode [i]itemcard.swf[/i]).
+[*][b]bPlayerOnly = false[/b] - Set to [b]true[/b] to override warmth only for the Player (leaving NPCs on vanilla warmth).
+[*][b]fMaxArmorWarmth = 131.0[/b] - Warmth rating mapped to Fashion Police Warmth 100 (default [b]131.0[/b] matches a full vanilla warm armor set: Body 54 + Head 29 + Hands 24 + Feet 24).
+[*][b]sLogLevel = info[/b] - Log detail level ([i]trace, debug, info, warn, error, off[/i]).
+[/list][/spoiler]
+
+[line]
+
+[size=5][color=#f0c05a][b]7. Quick Tips & Troubleshooting[/b][/color][/size]
+
+[list]
+[*][b]Why is a glove or boot's Item Card warmth smaller than the green (+) change on the Bottom Bar?[/b]
+Totally normal! The Item Card shows that single piece's standalone area-weighted warmth, while the Bottom Bar [b](+/-)[/b] shows the real whole-outfit warmth jump you gain by covering bare hands or feet.
+[*][b]I use SunHelm on SE/AE - should I check both Group 1 and SunHelm VR?[/b]
+[b]No![/b] On SE/AE, only check [b]Native Survival Warmth & Inventory Previews (SE / AE)[/b] in Group 1. Leave [b]SunHelm Survival (Skyrim VR Only)[/b] unchecked.
+[*][b]Frostfall / Hypothermia Plus / Frostbite isn't using Fashion Police warmth:[/b]
+Double-check that [b]Fashion Police - Survival Integration[/b] loads [b]after[/b] (below in MO2) your survival mod so its [i].pex[/i] script overwrites the original, and verify [b]Fashion Police[/b] itself is working (check [i]FashionPolice.log[/i]).
+[*][b]Where is the log file?[/b]
+For the SE/AE Core Bridge: [i]Documents\My Games\Skyrim Special Edition\SKSE\FashionPoliceSurvivalBridge.log[/i].
+[/list]
