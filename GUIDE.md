@@ -2,7 +2,7 @@
 
 This guide explains **how Fashion Police represents outfits**, **why it uses 49 actor factions alongside 18 armor keywords**, **how to read the different number scales without pitfalls**, and **how to build reliable conditions** in Creation Kit / xEdit, Open Animation Replacer (OAR), SkyrimNet, Papyrus, and C++.
 
-For the raw FormID and EditorID lookup tables, see **[KEYWORDS.md](KEYWORDS.md)**.
+For the raw FormID and EditorID lookup tables, see **[KEYWORDS.md](KEYWORDS.md)**. For the main project overview and official plug-and-play addons, see **[README.md](README.md)**, **[Survival Integration](Addons/SurvivalIntegration/README.md)** ([Nexus Guide](https://www.nexusmods.com/skyrimspecialedition/articles/12725)), and **[Animation Integration](Addons/AnimationIntegration/README.md)** ([Nexus Guide](https://www.nexusmods.com/skyrimspecialedition/articles/12724) • [INTEGRATED_MODS.md](Addons/AnimationIntegration/INTEGRATED_MODS.md)).
 
 ---
 
@@ -16,7 +16,7 @@ Fashion Police raycasts the actual 3D `.nif` meshes and `.dds` textures worn by 
 | :--- | :--- | :--- | :--- |
 | **49 Native Actor Factions** (`FP_*Faction`) | Per-NPC instance (`ExtraFactionChanges`, `HiddenFromPC`) | **The combined, layered outfit currently visible on *this specific NPC*** (modesty, bare skin, see-through cloth, silhouette tightness, footwear, skirt/dress enclosure, warmth). | **Creation Kit / xEdit conditions** (Dialogue, Quests, Packages, Perks), **OAR** animation conditions, **SkyrimNet** prompts, **More Informative Console**. Zero script polling and `~10 ns` native engine evaluation. |
 | **18 Native Armor Keywords** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, `FP_Cut_*`) | Shared base `TESObjectARMO` record in memory | **What a single armor piece *is* by itself** (e.g., `FP_Part_Torso` + `FP_Mat_Hard` + `FP_Fit_Bulky`, or `FP_Part_FullBody` + `FP_Cut_Skirt`), independent of who wears it or what is layered over it. | Inventory filters, `Armor.HasKeyword()`, `Actor.WornHasKeyword()`, loot/crafting rules, inspecting individual items in More Informative Console. |
-| **Papyrus & C++ API** (`FashionPolice.psc`, `FashionPoliceAPI.h`) | SKSE native functions & `RequestPluginAPI(3 / 4)` | Exact floating-point zone metrics (`0.0..1.0`), 9-state `ZoneState`, occluded-item visibility (`IsArmorVisible`), stateless armor warmth previews (`IFashionPoliceInterfaceV2::PreviewArmorWarmth`), and post-debounce main-thread C++ change callbacks. | Event-driven SKSE plugins (such as `BodyLanguage` and `Survival Integration`), scripted quest logic, MCM displays, and checking whether a specific equipped `Armor` form is visible on the outside. |
+| **Papyrus & C++ API** ([`FashionPolice.psc`](Scripts/Source/FashionPolice.psc), [`FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h)) | SKSE native functions & `RequestPluginAPI(3 / 4)` | Exact floating-point zone metrics (`0.0..1.0`), 9-state `ZoneState`, occluded-item visibility (`IsArmorVisible`), stateless armor warmth previews (`IFashionPoliceInterfaceV2::PreviewArmorWarmth`), and post-debounce main-thread C++ change callbacks. | Event-driven SKSE plugins (such as `BodyLanguage` and [Survival Integration](Addons/SurvivalIntegration/README.md)), scripted quest logic, MCM displays, and checking whether a specific equipped `Armor` form is visible on the outside. |
 
 ### Why Per-Actor Factions Instead of Spells, Keywords on Actors, or StorageUtil?
 1. **Base `TESObjectARMO` forms are global:** Every Whiterun guard shares the same `ArmorGuardCuirass` record, and an armor keyword cannot represent *"wearing nothing"* or *"bra is hidden under a robe on NPC A, but worn uncovered on NPC B"*.
@@ -240,12 +240,12 @@ Use the 18 `TESObjectARMO` keywords when asking **"what items does this actor ha
 - `Actor.WornHasKeyword(FP_Cut_Skirt)` — wearing an item whose 3D geometry forms an enclosing skirt, dress, or robe.
 - *Important difference:* If an NPC wears a `FP_Part_Pelvis` bikini bottom **underneath** an opaque `FP_Part_FullBody` robe, `Actor.WornHasKeyword(FP_Part_Pelvis)` is still `true` (because the item is equipped), whereas **`FP_VisibleUnderwearFaction`** is **absent** and **`FashionPolice.IsArmorVisible(akActor, akBikiniBottom)`** returns **`false`** (because the robe hides it!).
 
-### 6.5 Papyrus (`FashionPolice.psc`) & Timing Nuances
-- **250 ms Equip Settle Window:** When an NPC swaps a multi-piece outfit, Fashion Police waits `250 ms` (`EquipDebounceMs` in `FashionPolice.ini`) for all `TESEquipEvent`s and 3D `NiNode` partition updates to finish before committing factions/keywords.
+### 6.5 Papyrus ([`FashionPolice.psc`](Scripts/Source/FashionPolice.psc)) & Timing Nuances
+- **250 ms Equip Settle Window:** When an NPC swaps a multi-piece outfit, Fashion Police waits `250 ms` (`EquipDebounceMs` in [`FashionPolice.ini`](SKSE/Plugins/FashionPolice.ini)) for all `TESEquipEvent`s and 3D `NiNode` partition updates to finish before committing factions/keywords.
   - Calling `FashionPolice.GetModestyTier(akActor)` (or any `FashionPolice.*` Papyrus getter) computes/returns an up-to-date report immediately if none is cached, whereas reading `akActor.GetFactionRank(...)` immediately on the line after `akActor.EquipItem(...)` will observe the previous faction rank until the debounce window settles.
   - If an external script swaps body meshes or textures without firing an equip event, call `FashionPolice.InvalidateActor(akActor)` to schedule a fresh evaluation and faction sync.
 - **Unloaded NPCs:** Querying an NPC in another cell whose 3D is not loaded still works — Fashion Police evaluates their `InventoryChanges` and uninstantiated `defaultOutfit` / `sleepOutfit` armors, then automatically refreshes 3D partition culling when their 3D loads.
-- **C++ SKSE Integration (`FashionPoliceAPI.h`, `kAPIVersion = 3` / `kAPIVersionV2 = 4`):** Acquire `IFashionPoliceInterfaceV1*` via `RequestPluginAPI(3)` (or `IFashionPoliceInterfaceV2*` via `RequestPluginAPI(4)` to also access stateless on-hover `PreviewArmorWarmth`) and register a `CoverageChangedCallback`. Callbacks always execute **on the Skyrim main thread** *after* all `FP_*` actor factions and `TESObjectARMO` keywords have been synchronized.
+- **C++ SKSE Integration ([`FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h), `kAPIVersion = 3` / `kAPIVersionV2 = 4`):** Acquire `IFashionPoliceInterfaceV1*` via `RequestPluginAPI(3)` (or `IFashionPoliceInterfaceV2*` via `RequestPluginAPI(4)` to also access stateless on-hover `PreviewArmorWarmth`) and register a `CoverageChangedCallback`. Callbacks always execute **on the Skyrim main thread** *after* all `FP_*` actor factions and `TESObjectARMO` keywords have been synchronized.
 
 ---
 

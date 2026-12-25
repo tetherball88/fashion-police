@@ -1,12 +1,12 @@
 # Fashion Police — Animation Integration
 
-Plug-and-play **Open Animation Replacer (OAR)** `user.json` overrides, legacy **DAR** `_conditions.txt` overrides, and an optional **Conditional Expressions** ESL patch powered by **Fashion Police** (`TT_FashionPolice.esp`).
+Plug-and-play **Open Animation Replacer (OAR)** `user.json` overrides, legacy **DAR** `_conditions.txt` overrides, and an optional **Conditional Expressions** ESL patch powered by **[Fashion Police](../../README.md)** (`TT_FashionPolice.esp`).
 
 - **Zero `.hkx` animations redistributed** (100% non-destructive condition overrides).
 - **Zero extra SKSE DLLs** (uses Fashion Police's native per-actor factions and equipment keywords, compatible across SE, AE, and VR).
-- **Auto-detecting FOMOD installer** (detects installed animation mods and whether *Fashion Police - Survival Integration* is installed).
+- **Auto-detecting FOMOD installer** (detects installed animation mods and whether *[Fashion Police - Survival Integration](../SurvivalIntegration/README.md)* is installed).
 
-> **Looking for the full plain-English breakdown of every integrated mod, when each animation plays, and what old requirements/patches can be disabled?** See **[INTEGRATED_MODS.md](INTEGRATED_MODS.md)**.
+> **Guides & References:** **[Nexus Mods Installation & FOMOD Guide (Article #12724)](https://www.nexusmods.com/skyrimspecialedition/articles/12724)** • **[Complete Animation & Condition Reference (INTEGRATED_MODS.md)](INTEGRATED_MODS.md)** • **[Survival Integration](../SurvivalIntegration/README.md)** ([Nexus Guide](https://www.nexusmods.com/skyrimspecialedition/articles/12725)) • **[Fashion Police Handbook (GUIDE.md)](../../GUIDE.md)** • **[Faction & Keyword Reference (KEYWORDS.md)](../../KEYWORDS.md)**.
 
 ## Requirements & Load Order
 - **Fashion Police** (`FashionPolice.dll` + `TT_FashionPolice.esp`)

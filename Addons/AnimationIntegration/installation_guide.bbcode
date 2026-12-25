@@ -10,7 +10,7 @@
 [*][b]No animation files (.hkx) included:[/b] You still need the original animation mods - this pack only updates their trigger conditions to use Fashion Police.
 [*][b]No Nemesis / Pandora re-run needed.[/b]
 [*][b]Zero extra SKSE DLLs[/b] - works on [b]Skyrim SE, AE, and VR[/b], and is safe to install, reconfigure, or remove mid-save.
-[*][b]Auto-detecting FOMOD:[/b] Install your animation mods (and [i]Fashion Police - Survival Integration[/i], if you use it) [b]first[/b], and the installer will pre-select everything for you.
+[*][b]Auto-detecting FOMOD:[/b] Install your animation mods (and [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][i]Fashion Police - Survival Integration[/i][/url], if you use it) [b]first[/b], and the installer will pre-select everything for you.
 [/list][/quote]
 
 [line]
@@ -29,7 +29,7 @@
 [size=5][color=#f0c05a][b]2. Step-by-Step Installation[/b][/color][/size]
 
 [list=1]
-[*][b]Enable your base mods first:[/b] Make sure [b]Fashion Police[/b], all animation/expression mods you want patched, and [b]Fashion Police - Survival Integration[/b] (if you use it) are installed and [b]checked/enabled[/b] in your mod manager.
+[*][b]Enable your base mods first:[/b] Make sure [b]Fashion Police[/b], all animation/expression mods you want patched, and [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][b]Fashion Police - Survival Integration[/b][/url] (if you use it) are installed and [b]checked/enabled[/b] in your mod manager.
 [i][color=#7ec8e3]Why?[/color] The FOMOD scans your active mods to automatically select the right patches, pack versions, and cold-weather modes for you.[/i]
 [*][b]Install this mod[/b] with [b]Mod Organizer 2[/b] or [b]Vortex[/b]. The FOMOD installer will open.
 [*][b]Walk through the 3 FOMOD pages:[/b] Review the auto-selected options and choose your preferred modesty strictness (detailed breakdown below).
@@ -57,7 +57,7 @@
 [/list]
 
 [quote][b][color=#f08080]Using Fashion Police - Survival Integration too?[/color][/b]
-Always install [b]Survival Integration FIRST[/b], then install (or re-run the FOMOD for) [b]Animation Integration[/b]. That way EVG Cold Shivering and DFWI automatically switch to [b]Survival Integration Mode[/b] instead of conflicting with your survival mod's cold effects.[/quote]
+Always install [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][b]Survival Integration FIRST[/b][/url], then install (or re-run the FOMOD for) [b]Animation Integration[/b]. That way EVG Cold Shivering and DFWI automatically switch to [b]Survival Integration Mode[/b] instead of conflicting with your survival mod's cold effects.[/quote]
 
 [line]
 
@@ -156,7 +156,7 @@ Fashion Police makes old manual keyword/slot frameworks and KID armor-tag packs 
 [list=1]
 [*]Install your base animation/expression mods (and survival mod, if used) - you can [b]skip installing[/b] the obsolete dependencies and KID patches listed in the spoiler below [i](unless another unrelated mod in your load order requires them)[/i]. Our FOMOD detects each animation mod directly by its own files.
 [*]Install [b]Fashion Police[/b] (enable [b]TT_FashionPolice.esp[/b]).
-[*]Install [b]Fashion Police - Survival Integration[/b] [i](if used)[/i].
+[*]Install [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][b]Fashion Police - Survival Integration[/b][/url] [i](if used)[/i].
 [*]Install [b]Fashion Police - Animation Integration[/b] last so the FOMOD auto-detects everything, and place it below your animation mods in file priority.
 [/list]
 
@@ -188,5 +188,6 @@ Simply right-click [b]Fashion Police - Animation Integration[/b] in MO2/Vortex a
 [*][b]High heels aren't triggering on Conditional HH Walk / Sitting / Idles:[/b]
 Make sure [b]Fashion Police - Animation Integration[/b] loads [b]after[/b] the Conditional HH mod(s) so its [i]_conditions.txt[/i] files overwrite the originals, and verify [b]TT_FashionPolice.esp[/b] is enabled.
 [*][b]Want to see the exact numeric rules for every single animation?[/b]
-See [b]INTEGRATED_MODS.md[/b] included inside the mod archive.
+See [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/INTEGRATED_MODS.md][b]INTEGRATED_MODS.md on GitHub[/b][/url] (also included inside the mod archive).
+[*][b]More Documentation & Source on GitHub:[/b] [url=https://github.com/tetherball88/fashion-police][b]Fashion Police Repository[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/README.md][b]Animation Integration README[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/GUIDE.md][b]User & Modder Handbook (GUIDE.md)[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/KEYWORDS.md][b]Faction & Keyword Reference (KEYWORDS.md)[/b][/url]
 [/list]

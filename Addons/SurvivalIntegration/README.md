@@ -1,6 +1,8 @@
 # Fashion Police — Survival Integration
 
-Bridges **Fashion Police**'s real-time 3D ISO 9920 outfit warmth (`0..100`) and opaque 3D coverage evaluation into Skyrim's major survival mods — eliminating manual `Survival_ArmorWarm` / `Survival_ArmorCold` / Frostfall / FormList armor patching for custom outfits.
+Bridges **[Fashion Police](../../README.md)**'s real-time 3D ISO 9920 outfit warmth (`0..100`) and opaque 3D coverage evaluation into Skyrim's major survival mods — eliminating manual `Survival_ArmorWarm` / `Survival_ArmorCold` / Frostfall / FormList armor patching for custom outfits.
+
+> **Installation, Load Order, FOMOD & Mid-Save Safety Guide:** See the **[Nexus Mods Installation Guide (Article #12725)](https://www.nexusmods.com/skyrimspecialedition/articles/12725)** • Also see **[GUIDE.md](../../GUIDE.md)**, **[KEYWORDS.md](../../KEYWORDS.md)**, and **[Animation Integration](../AnimationIntegration/README.md)** ([Nexus Guide](https://www.nexusmods.com/skyrimspecialedition/articles/12724)).
 
 ## Requirements
 - **Fashion Police** (`FashionPolice.dll` API v4+ for ItemCard previews, backward-compatible with API v3 for `GetWarmthRating` + `Scripts/FashionPolice.pex`)
@@ -51,7 +53,7 @@ Install only the override matching your survival mod, and load this mod **after*
 ---
 
 ## Note for Survival Mod Authors
-These integration scripts and bridges are MIT-licensed and exist purely to make setup effortless for end users. If you are the author of any survival mod covered here and would like to integrate Fashion Police directly (via our MIT-licensed `FashionPoliceAPI.h`, `FashionPolice.psc`, or `FP_WarmthFaction`), **feel free to take these files as-is or adapt them however you prefer** (or reach out if you'd like help). Once you add native support, let me know and I will gladly remove your mod from this addon so you have 100% control and ownership over your integration.
+These integration scripts and bridges are MIT-licensed and exist purely to make setup effortless for end users. If you are the author of any survival mod covered here and would like to integrate Fashion Police directly (via our MIT-licensed [`FashionPoliceAPI.h`](../../SKSE_Source/include/FashionPoliceAPI.h), [`FashionPolice.psc`](../../Scripts/Source/FashionPolice.psc), or `FP_WarmthFaction`), **feel free to take these files as-is or adapt them however you prefer** (or reach out if you'd like help). Once you add native support, let me know and I will gladly remove your mod from this addon so you have 100% control and ownership over your integration.
 
 ---
 

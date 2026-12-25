@@ -1,5 +1,7 @@
 # Fashion Police — Animation Integration: Complete Animation & Condition Reference
 
+> **[Animation Integration README](README.md)** • **[Nexus Mods Installation & FOMOD Guide (Article #12724)](https://www.nexusmods.com/skyrimspecialedition/articles/12724)** • **[Survival Integration Guide (Article #12725)](https://www.nexusmods.com/skyrimspecialedition/articles/12725)** • **[Fashion Police Handbook (GUIDE.md)](../../GUIDE.md)** • **[Faction & Keyword Reference (KEYWORDS.md)](../../KEYWORDS.md)**
+
 Exact list of every patched animation/submod across all 13 integrated mods, **when it plays in plain language**, the **exact Fashion Police (`TT_FashionPolice.esp`) conditions and numeric values**, and **what old check/mod it replaces**.
 
 > **New Playthrough vs. Ongoing Save Note:** **"Replaces"** below means you can skip installing those old dependencies/patches on a **new playthrough** (unless another unrelated mod requires them). On an **ongoing playthrough**, **do NOT disable or remove existing `.esm`/`.esp` plugins or scripted mods** (such as `A.N.D.`, `ArmorFrameWork.esm`, `Modesty_Keyword.esp`, `HighHeelsCondition.esp`, or `CondHHW.esp`) — leave them enabled, as our OAR `user.json` and DAR `_conditions.txt` overrides cleanly bypass them. Only pure `.ini`-only KID files (zero `.esp`, zero scripts) are safe to disable mid-save.

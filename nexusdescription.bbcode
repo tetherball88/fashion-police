@@ -17,7 +17,7 @@ Instead of trusting armor keywords, biped slots, or item names, Fashion Police l
 Fashion Police itself is the core [b]framework[/b] that analyzes outfits in 3D and publishes live stats for other mods to use. Want immediate gameplay benefits today?
 [list]
 [*][b][color=#7ec8e3]SkyrimNet (Built-In):[/color][/b] Works out of the box right away - AI NPCs immediately see what everyone is really wearing and react when someone undresses or changes clothes (with built-in OStim/SexLab scene suppression and configurable settle timers).
-[*][b][color=#7cd992]Official Optional Addons (Files Tab):[/color][/b] Plug-and-play FOMOD packs for [b]Survival Integration[/b] (CC Survival Mode, SMI-SKSE, Starfrost, SunHelm, The Frozen North, Frostfall, Hypothermia Plus, Frostbite + live Item Card warmth previews) and [b]Animation Integration[/b] (13 OAR/DAR animation & expression mods) - see the [b]Official Optional Addons[/b] section below.
+[*][b][color=#7cd992]Official Optional Addons (Files Tab):[/color][/b] Plug-and-play FOMOD packs for [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][b]Survival Integration[/b][/url] (CC Survival Mode, SMI-SKSE, Starfrost, SunHelm, The Frozen North, Frostfall, Hypothermia Plus, Frostbite + live Item Card warmth previews) and [url=https://www.nexusmods.com/skyrimspecialedition/articles/12724][b]Animation Integration[/b][/url] (13 OAR/DAR animation & expression mods) - see the [b]Official Optional Addons[/b] section below.
 [/list][/quote]
 
 [line]
@@ -92,9 +92,15 @@ Across [b]16 body zones[/b] ([i]neck, upper chest, breasts, cleavage, midriff, u
 [size=5][color=#f0c05a][b]Installation & User Guide[/b][/color][/size]
 
 [list=1]
-[*]Install with [b]Mod Organizer 2[/b] or [b]Vortex[/b].
-[*]Enable [b]TT_FashionPolice.esp[/b] in your load order (ESL-flagged).
-[*]Play - no patches, no MCM setup, nothing to run. Safe to update mid-save (the first time a never-seen modded armor is encountered, analysis runs briefly in the background and is cached to disk permanently afterward).
+[*]Install [b]Fashion Police[/b] (Main File) with [b]Mod Organizer 2[/b] or [b]Vortex[/b].
+[*]Enable [b]TT_FashionPolice.esp[/b] in your load order (ESL-flagged, 0 full plugin slots).
+[*]Install the optional addons or third-party mods that use Fashion Police [i](on its own, the core framework only activates built-in [b]SkyrimNet[/b] integration and live console stats)[/i]:
+[list]
+[*][b]Survival Mods:[/b] Install [b]Fashion Police - Survival Integration[/b] from the [b]Files[/b] tab - see the [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][b]Survival Integration Installation Guide[/b][/url] (or [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/SurvivalIntegration/README.md][b]GitHub Docs[/b][/url]).
+[*][b]Animation & Expression Mods:[/b] Install [b]Fashion Police - Animation Integration[/b] from the [b]Files[/b] tab [i](install after Survival Integration if using both)[/i] - see the [url=https://www.nexusmods.com/skyrimspecialedition/articles/12724][b]Animation Integration Installation Guide[/b][/url] (or [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/INTEGRATED_MODS.md][b]Full Animation & Condition Reference on GitHub[/b][/url]).
+[*][b]SkyrimNet Users:[/b] No extra addon needed - SkyrimNet integration activates automatically on launch.
+[/list]
+[*]Launch the game - no MCM setup and no Nemesis/Pandora re-run required. Safe to install or update mid-save (the first time a never-seen modded armor is encountered, analysis runs briefly in the background and is cached to disk permanently afterward).
 [/list]
 
 [b][color=#7ec8e3]Useful Tips for Users & Bug Reports[/color][/b]
@@ -110,19 +116,21 @@ Across [b]16 body zones[/b] ([i]neck, upper chest, breasts, cleavage, midriff, u
 
 [size=5][color=#f0c05a][b]Official Optional Addons[/b][/color][/size]
 
-Both official MIT-licensed FOMOD addons are available in the [b]Files[/b] tab (under Optional Files), with full step-by-step FOMOD & load-order walkthroughs in the [b]Articles[/b] tab:
+Both official MIT-licensed FOMOD addons are available in the [b]Files[/b] tab (under Optional Files), with full step-by-step FOMOD & load-order walkthroughs linked below:
 
 [list]
 [*][size=3][b][color=#7cd992]Fashion Police - Survival Integration[/color][/b][/size] [i](Zero ESPs • Zero UI/.swf Overrides • SE / AE / VR)[/i]
 [list]
 [*][b]Core SKSE Bridge (SE / AE):[/b] Automatically bridges real 3D warmth into [b]Creation Club Survival Mode[/b], [b]Survival Mode Improved - SKSE[/b], [b]Starfrost[/b], [b]SunHelm Survival (SE/AE)[/b], and [b]The Frozen North[/b] while preserving 100% of non-armor bonuses (racials, torches, soups, spells, frost resist) - and adds live on-hover Inventory/Shop [b]Item Card Warmth[/b] & green/red [b](+/-)[/b] Bottom Bar previews with zero [i].swf[/i] conflicts.
 [*][b]Standalone Overrides:[/b] Auto-detected Papyrus overrides for [b]Frostfall[/b] (Warmth + Rain/Wind Coverage), [b]Hypothermia Plus SSE[/b] (Warmth + 3D cloak rain protection), [b]Frostbite[/b], and [b]SunHelm Survival (Skyrim VR Only)[/b].
+[*][b]Guides & Docs:[/b] [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][b]Nexus Installation & FOMOD Guide[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/SurvivalIntegration/README.md][b]GitHub README[/b][/url]
 [/list]
 
 [*][size=3][b][color=#7cd992]Fashion Police - Animation Integration[/color][/b][/size] [i](Zero .hkx Files • No Nemesis/Pandora Re-Run • SE / AE / VR)[/i]
 [list]
 [*][b]13 Supported Mods (Auto-Detected):[/b] [b]Dynamic Feminine Female Modesty Animations[/b] (PC & NPC), [b]EVG Conditional Idles[/b] (Modesty & Cold), [b]EVG Conditionals Extended[/b] (Modesty), [b]CATA[/b], [b]Modern Female Sitting Overhaul (MFSAO)[/b], [b]Walk With Elegance[/b], [b]Regnante Animations - Dress Variants[/b], [b]Dynamic Female Weather Idles (DFWI)[/b], [b]Take a Seat[/b], [b]Conditional HH Walk / Sitting / Idles[/b], and [b]Conditional Expressions[/b] (optional ESL).
-[*]Includes Standard / Strict / Explicit-Only modesty presets and removes the need for old manual keyword/slot patches ([i]A.N.D.[/i], [i]HighHeelsCondition.esp[/i], [i]CondHHW.esp[/i], etc.).
+[*]Includes Standard / Strict / Explicit-Only modesty presets and replaces old manual keyword/slot patches ([i]A.N.D.[/i], [i]HighHeelsCondition.esp[/i], [i]CondHHW.esp[/i], etc.).
+[*][b]Guides & Docs:[/b] [url=https://www.nexusmods.com/skyrimspecialedition/articles/12724][b]Nexus Installation & FOMOD Guide[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/README.md][b]GitHub README[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/INTEGRATED_MODS.md][b]Complete Animation & Condition Reference (INTEGRATED_MODS.md)[/b][/url]
 [/list]
 [/list]
 
@@ -146,11 +154,12 @@ Hook your OAR animation pack, survival mod, dialogue mod, or SKSE plugin into Fa
 [*][b][color=#f08080]Quick Skyrim Tip:[/color][/b] Remember that [b]GetFactionRank[/b] returns [b]-1[/b] when an actor is not in a faction - always check [b]GetInFaction(FP_ModestyFaction) == 1[/b] first before using [b]<[/b] or [b]<=[/b] comparisons so creatures and children don't match!
 [/list]
 
-[b][color=#7ec8e3]Full Modder Documentation on GitHub[/color][/b] (also included inside the mod archive):
+[b][color=#7ec8e3]Full Documentation & Source on GitHub[/color][/b] ([url=https://github.com/tetherball88/fashion-police]github.com/tetherball88/fashion-police[/url] - docs also included inside the mod archive):
 [list]
-[*][url=https://github.com/tetherball88/FashionPolice/blob/main/GUIDE.md][b]User & Modder Handbook (GUIDE.md)[/b][/url] - visual score ranges, OAR / CK / xEdit recipes, layering rules, and mod ideas
-[*][url=https://github.com/tetherball88/FashionPolice/blob/main/KEYWORDS.md][b]Complete Faction, Keyword & API Reference (KEYWORDS.md)[/b][/url] - every FormID, EditorID, and rank scale
-[*][url=https://github.com/tetherball88/FashionPolice/blob/main/Scripts/Source/FashionPolice.psc][b]Papyrus API (FashionPolice.psc - MIT)[/b][/url] & [url=https://github.com/tetherball88/FashionPolice/blob/main/SKSE_Source/include/FashionPoliceAPI.h][b]C++ SKSE API (FashionPoliceAPI.h - MIT)[/b][/url]
+[*][url=https://github.com/tetherball88/fashion-police/blob/HEAD/GUIDE.md][b]User & Modder Handbook (GUIDE.md)[/b][/url] - visual score ranges, OAR / CK / xEdit recipes, layering rules, and mod ideas
+[*][url=https://github.com/tetherball88/fashion-police/blob/HEAD/KEYWORDS.md][b]Complete Faction, Keyword & API Reference (KEYWORDS.md)[/b][/url] - every FormID, EditorID, and rank scale
+[*][url=https://github.com/tetherball88/fashion-police/blob/HEAD/Scripts/Source/FashionPolice.psc][b]Papyrus API (FashionPolice.psc - MIT)[/b][/url] & [url=https://github.com/tetherball88/fashion-police/blob/HEAD/SKSE_Source/include/FashionPoliceAPI.h][b]C++ SKSE API (FashionPoliceAPI.h - MIT)[/b][/url]
+[*][b]Official Addon Docs:[/b] [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/SurvivalIntegration/README.md][b]Survival Integration README[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/README.md][b]Animation Integration README[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/INTEGRATED_MODS.md][b]Integrated Mods Reference[/b][/url]
 [/list]
 
 [line]

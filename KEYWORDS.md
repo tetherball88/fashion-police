@@ -1,8 +1,8 @@
 # Fashion Police — Faction, Equipment Keyword & API Reference (`TT_FashionPolice.esp`)
 
-> **Looking for practical range explanations, what numbers like `SkinExposure = 30` or `Cleavage = 80` actually look like in-game, and how to combine factions in OAR / Dialogue / SkyrimNet / Papyrus?** See **[GUIDE.md](GUIDE.md)**.
+> **Looking for practical range explanations, what numbers like `SkinExposure = 30` or `Cleavage = 80` actually look like in-game, and how to combine factions in OAR / Dialogue / SkyrimNet / Papyrus?** See **[GUIDE.md](GUIDE.md)** (or **[README.md](README.md)** for the project overview and official addons).
 
-**Fashion Police** ships **49 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/contour/warmth/visible-underwear/skirt, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **18 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather keyword + `1` garment cut keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** (`FashionPoliceAPI.h`, `kAPIVersion = 3` / `kAPIVersionV2 = 4`) and **Papyrus API** (`FashionPolice.psc` / `FashionPolice.pex`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
+**Fashion Police** ships **49 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/contour/warmth/visible-underwear/skirt, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **18 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather keyword + `1` garment cut keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** ([`FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h), `kAPIVersion = 3` / `kAPIVersionV2 = 4`) and **Papyrus API** ([`FashionPolice.psc`](Scripts/Source/FashionPolice.psc) / `FashionPolice.pex`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
 
 ---
 
@@ -131,15 +131,15 @@ Queried per-actor via `GetOutfitFit(akActor)`, `GetZoneFit(akActor, aiZone)`, or
 
 ---
 
-## 3. Papyrus (`FashionPolice.psc`) & C++ (`FashionPoliceAPI.h`) Quick Reference
+## 3. Papyrus ([`FashionPolice.psc`](Scripts/Source/FashionPolice.psc)) & C++ ([`FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h)) Quick Reference
 
-- **Papyrus Global Natives (`Scripts/Source/FashionPolice.psc` — MIT-licensed):**
+- **Papyrus Global Natives ([`Scripts/Source/FashionPolice.psc`](Scripts/Source/FashionPolice.psc) — MIT-licensed):**
   - **Eligibility & Lifecycle:** `IsEligibleActor(akActor)`, `InvalidateActor(akActor)`
   - **Overall Summaries:** `GetModestyTier(akActor)` (`0..4`), `IsNaked(akActor)`, `GetOverallSkinExposure(akActor)` (`0..100`), `GetOverallContourFidelity(akActor)` (`0..100`), `GetOutfitWarmth(akActor)` (`0..100`), `GetOutfitFit(akActor)` (`0..4`), `GetLegsFit(akActor)` (`0..4`), `GetOutfitMaterial(akActor)` (`0..4`), `GetFootwearStyle(akActor)` (`0..2`), `IsWearingHighHeels(akActor)`, `IsWearingSkirt(akActor)`, `GetVisibleUnderwear(akActor)` (`0..3`)
   - **Garment & Armor Visibility:** `IsWearingGarment(akActor, asGarment)` *(incl. `"heels"` & `"skirt"` / `"FP_Cut_Skirt"`)*, `IsWearingMaterial(akActor, asMaterial)`, `IsArmorVisible(akActor, akArmor)`
   - **Intimate Boolean Checks:** `HasCleavageExposed`, `HasBreastsExposed`, `HasNipplesExposed`, `HasGenitalsExposed`, `HasButtocksExposed`, `HasCleavageTransparent`, `HasBreastsTransparent`, `HasNipplesTransparent`, `HasGenitalsTransparent`, `HasButtocksTransparent`
   - **Per-Zone Queries (`aiZone = 0..15`):** `GetZoneState`, `GetZoneSkinVisibility`, `GetZoneBareExposure`, `GetZoneTransparency`, `GetZoneContourFidelity`, `GetZoneFit`, `GetZoneMaterial`, `GetZoneGarment`, `GetAllZoneSkinVisibilities`, `GetAllZoneContourFidelities`
-- **C++ SKSE Interface (`SKSE_Source/include/FashionPoliceAPI.h`, `kAPIVersion = 3` / `kAPIVersionV2 = 4` — MIT-licensed):**
+- **C++ SKSE Interface ([`SKSE_Source/include/FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h), `kAPIVersion = 3` / `kAPIVersionV2 = 4` — MIT-licensed):**
   - Acquire `IFashionPoliceInterfaceV1` via `RequestPluginAPI(FashionPolice::kAPIVersion)` or `IFashionPoliceInterfaceV2` (adding stateless `PreviewArmorWarmth`) via `RequestPluginAPI(FashionPolice::kAPIVersionV2)` on `FashionPolice.dll`.
   - Inline `constexpr` helpers on `ActorCoverageReport` / `WornGarmentSummary`: `GetZoneBareExposure`, `GetZoneTransparency`, `ClassifyOverallOutfitFit(report[, isFemale])`, `ClassifyZoneFit`, `ClassifyLegsFit`, `ClassifyOverallOutfitMaterial(report[, isFemale])`, `ClassifyFootwearStyle`, `ClassifyVisibleUnderwear`, `ComputeOutfitWarmth`, `ComputeStandalonePieceWarmth`, `HasSkirtEnclosure`, `IsArmorVisibleInReport`. *(Single-argument `ClassifyOverallOutfitFit` and `ClassifyOverallOutfitMaterial` auto-detect male 14-zone vs. female 16-zone reports via `Detail::IsMaleCoverageReport`; pass explicit `isFemale` when passing synthetic fixtures.)*
   - `RegisterCallback` invokes listeners **on the Skyrim main thread** strictly *after* all 49 `FP_*` actor factions and 18 `TESObjectARMO` keywords have been synchronized for that evaluation.
