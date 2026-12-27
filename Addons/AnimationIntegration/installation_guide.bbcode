@@ -32,7 +32,7 @@
 [*][b]Enable your base mods first:[/b] Make sure [b]Fashion Police[/b], all animation/expression mods you want patched, and [url=https://www.nexusmods.com/skyrimspecialedition/articles/12725][b]Fashion Police - Survival Integration[/b][/url] (if you use it) are installed and [b]checked/enabled[/b] in your mod manager.
 [i][color=#7ec8e3]Why?[/color] The FOMOD scans your active mods to automatically select the right patches, pack versions, and cold-weather modes for you.[/i]
 [*][b]Install this mod[/b] with [b]Mod Organizer 2[/b] or [b]Vortex[/b]. The FOMOD installer will open.
-[*][b]Walk through the 3 FOMOD pages:[/b] Review the auto-selected options and choose your preferred modesty strictness (detailed breakdown below).
+[*][b]Walk through the FOMOD pages:[/b] Review the auto-selected options, choose your preferred modesty strictness, and (if you selected any high-heel pack) choose your minimum heel height threshold on the final page (detailed breakdown below).
 [*][b]Set your Load Order[/b] using the rules in Section 3 below.
 [*][b]Old keyword patches & dependencies:[/b] Follow the [b]New Playthrough vs. Ongoing Playthrough[/b] rules in Section 5 (skip them on a new game, keep existing plugins/scripts enabled on an ongoing save).
 [*][b]Launch the game![/b] No Nemesis, Pandora, or FNIS re-run is required.
@@ -97,8 +97,8 @@ Choose how sensitive you want modesty cover-ups to be for each installed mod:
 [b]OAR Animation Mods (Checkboxes - auto-checked if detected):[/b]
 [list]
 [*][b]Conditional Armor Type Animations (CATA):[/b] Matches Heavy, Light, Unarmored, and Mage walk/idle styles to how the outfit actually looks (no more plate-armor walks in a bikini!).
-[*][b]Modern Female Sitting Overhaul (MFSAO):[/b] Automatic high-heel and heavy/light outfit detection across all 32 sitting submods.
-[*][b]Walk With Elegance:[/b] Automatic high heels, long dresses/skirts, heavy armor, and light armor walks (fantasy race animations are untouched).
+[*][b]Modern Female Sitting Overhaul (MFSAO):[/b] Automatic high-heel and heavy/light outfit detection across all 32 sitting submods (minimum heel height chosen on Page 4).
+[*][b]Walk With Elegance:[/b] Automatic high-heel walks (minimum heel height chosen on Page 4), long dresses/skirts, heavy armor, and light armor walks (fantasy race animations are untouched).
 [*][b]Regnante Animations - Dress Variants:[/b] Automatically plays dress movement on [i]every[/i] skirt, dress, gown, and robe in your game (including modded ones).
 [*][b]Take a Seat - Prevent Skirt & Heavy Armor Clipping:[/b] Blocks cross-legged sits (animations 1–7) when wearing a skirt, dress, or bulky armor to prevent leg clipping (meditation pose 8 is untouched).
 [/list]
@@ -123,7 +123,7 @@ Choose how sensitive you want modesty cover-ups to be for each installed mod:
 [size=4][b][color=#7ec8e3]Page 3 - High-Heel Packs & Facial Expressions[/color][/b][/size]
 
 [list]
-[*][b]Conditional HH Walk[/b] [i](Legacy DAR - auto-detects your installed variant)[/i]
+[*][b]Conditional HH Walk[/b] [i](Legacy DAR - auto-detects your installed variant; minimum heel height chosen on Page 4)[/i]
 [list]
 [*][b]Standard (Ver A / Ver B)[/b] - if you installed Version A or Version B.
 [*][b]Mixed (Ver Mixed)[/b] - if you installed the Mixed version.
@@ -132,18 +132,26 @@ Choose how sensitive you want modesty cover-ups to be for each installed mod:
 
 [*][b]Conditional HH Sitting[/b] [i](Legacy DAR checkbox)[/i]
 [list]
-[*]Automatically detects all high heels for sitting animations.
+[*]Automatic high-heel sitting poses (minimum heel height chosen on Page 4).
 [/list]
 
 [*][b]Conditional HH Idles[/b] [i](Legacy DAR - auto-detects your installed version)[/i]
 [list]
-[*][b]Ver 1[/b], [b]Ver 2[/b], [b]Ver 3[/b], or [b]Skip[/b] - matches the version of Conditional HH Idles you have installed.
+[*][b]Ver 1[/b], [b]Ver 2[/b], [b]Ver 3[/b], or [b]Skip[/b] - matches the version of Conditional HH Idles you have installed (minimum heel height chosen on Page 4).
 [/list]
 
 [*][b]Facial Expressions[/b]
 [list]
 [*][b]Conditional Expressions:[/b] Installs lightweight ESL [b]TT_FashionPolice_CondiExp_Patch.esp[/b]. Characters blush when naked or explicitly exposed and stop looking cold when wearing warm winter clothes.
 [/list]
+[/list]
+
+[size=4][b][color=#7ec8e3]Page 4 - High-Heel Height Threshold (Auto-Shown Only If a High-Heel Mod Is Selected)[/color][/b][/size]
+If you selected [b]MFSAO[/b], [b]Walk With Elegance[/b], or any [b]Conditional HH[/b] pack, choose how tall a heel must be before high-heel animations play (otherwise this page is skipped automatically):
+[list]
+[*][color=#7cd992][b]Medium & Tall Heels - 7+ cm (Recommended):[/b][/color] Triggers on classic heels & stilettos ([b]FP_HeelHeightFaction >= 7[/b], ~2.75"+) while letting low 4–6 cm block-heeled boots and modest pumps walk and sit normally.
+[*][b]Tall Heels & Stilettos Only - 11+ cm:[/b] Only triggers on dramatic tall stilettos and platforms ([b]FP_HeelHeightFaction >= 11[/b], ~4.3"+), keeping even 7–10 cm mid-heeled armor/fantasy boots on normal animations.
+[*][b]All High Heels - Any Height (4+ cm):[/b] Triggers on every heeled boot, pump, or stiletto detected by Fashion Police regardless of height ([b]FP_FootwearFaction == 2[/b]).
 [/list]
 
 [line]
@@ -185,8 +193,8 @@ Fashion Police makes old manual keyword/slot frameworks and KID armor-tag packs 
 Press [b]Shift + O[/b] in-game to open the [b]Open Animation Replacer[/b] menu, expand one of the patched mods, and check its submods - you should see [b](User)[/b] conditions referencing [b]TT_FashionPolice.esp[/b].
 [*][b]An animation isn't updating after I installed Survival Integration later:[/b]
 Simply right-click [b]Fashion Police - Animation Integration[/b] in MO2/Vortex and [b]Reinstall[/b] it - the FOMOD will detect Survival Integration and update EVG Cold & DFWI automatically.
-[*][b]High heels aren't triggering on Conditional HH Walk / Sitting / Idles:[/b]
-Make sure [b]Fashion Police - Animation Integration[/b] loads [b]after[/b] the Conditional HH mod(s) so its [i]_conditions.txt[/i] files overwrite the originals, and verify [b]TT_FashionPolice.esp[/b] is enabled.
+[*][b]High heels aren't triggering on low-heeled boots, or Conditional HH Walk / Sitting / Idles aren't playing:[/b]
+The FOMOD defaults to [b]7+ cm[/b] heels ([b]FP_HeelHeightFaction >= 7[/b]) so low 4–6 cm block-heeled boots and modest pumps keep natural walks/sits. Re-run the FOMOD to pick [b]All High Heels (4+ cm)[/b] or [b]Tall Heels Only (11+ cm)[/b], or fine-tune the exact cm number anytime in OAR ([b]Shift + O[/b]). For legacy DAR Conditional HH packs, also make sure [b]Fashion Police - Animation Integration[/b] loads [b]after[/b] the Conditional HH mod(s) so its [i]_conditions.txt[/i] files overwrite the originals, and verify [b]TT_FashionPolice.esp[/b] is enabled.
 [*][b]Want to see the exact numeric rules for every single animation?[/b]
 See [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/INTEGRATED_MODS.md][b]INTEGRATED_MODS.md on GitHub[/b][/url] (also included inside the mod archive).
 [*][b]More Documentation & Source on GitHub:[/b] [url=https://github.com/tetherball88/fashion-police][b]Fashion Police Repository[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/README.md][b]Animation Integration README[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/GUIDE.md][b]User & Modder Handbook (GUIDE.md)[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/KEYWORDS.md][b]Faction & Keyword Reference (KEYWORDS.md)[/b][/url]

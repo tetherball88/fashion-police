@@ -102,6 +102,9 @@ int Function GetFootwearStyle(Actor akActor) global native
 ; Returns true if the actor is currently wearing pitched high heels.
 bool Function IsWearingHighHeels(Actor akActor) global native
 
+; Returns the actor's effective heel height in centimeters (0 when barefoot/flat, 1..30 when wearing heels).
+int Function GetHeelHeightCm(Actor akActor) global native
+
 ; Returns true if the actor is currently wearing a visible skirt, dress, or robe enclosing the inter-leg midline.
 bool Function IsWearingSkirt(Actor akActor) global native
 

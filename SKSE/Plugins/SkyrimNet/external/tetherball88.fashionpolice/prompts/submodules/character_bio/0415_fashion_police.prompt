@@ -1,7 +1,7 @@
-{%- if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "equipment" or render_mode == "short_inline" or render_mode == "interject_inline" -%}
-{# Fashion Police - Real-time 3D clothing coverage, transparency, fit, footwear, and warmth (skipped in "stable" for KV caching) #}
+{%- if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "equipment" or render_mode == "short_inline" -%}
+{# Fashion Police - Real-time 3D clothing coverage, transparency, fit, footwear, and warmth (skipped in "stable" for KV caching and "interject_inline" to keep interjection cues clean) #}
 {%- set _isFullAttire = render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "equipment" -%}
-{%- set _isInlineAttire = render_mode == "short_inline" or render_mode == "interject_inline" -%}
+{%- set _isInlineAttire = render_mode == "short_inline" -%}
 {%- if not decnpc(actorUUID).isVirtual -%}
     {%- set fp = fp_get_outfit_state(actorUUID) -%}
     {%- if isObject(fp) and fp.eligible -%}
@@ -13,7 +13,13 @@
                 {%- set _fpAcc = [] -%}
                 {%- for acc in fp.nakedAccessories -%}
                     {%- if acc == "high_heels" -%}
-                        {%- set _fpAcc = append(_fpAcc, "high heels") -%}
+                        {%- if fp.heelHeightCm >= 12 -%}
+                            {%- set _fpAcc = append(_fpAcc, "tall high heels") -%}
+                        {%- else if fp.heelHeightCm >= 7 -%}
+                            {%- set _fpAcc = append(_fpAcc, "high heels") -%}
+                        {%- else -%}
+                            {%- set _fpAcc = append(_fpAcc, "low heels") -%}
+                        {%- endif -%}
                     {%- else if acc == "footwear" -%}
                         {%- set _fpAcc = append(_fpAcc, "footwear") -%}
                     {%- else if acc == "cloak" -%}
@@ -103,7 +109,13 @@
                     {%- set _fpLine = _fpLine + " with " + join(_fpExtras, ", ") -%}
                 {%- endif -%}
                 {%- if fp.footwear == "high_heels" -%}
-                    {%- set _fpLine = _fpLine + ", wearing high heels" -%}
+                    {%- if fp.heelHeightCm >= 12 -%}
+                        {%- set _fpLine = _fpLine + ", wearing tall high heels" -%}
+                    {%- else if fp.heelHeightCm >= 7 -%}
+                        {%- set _fpLine = _fpLine + ", wearing high heels" -%}
+                    {%- else -%}
+                        {%- set _fpLine = _fpLine + ", wearing low heels" -%}
+                    {%- endif -%}
                 {%- else if fp.footwear == "barefoot" -%}
                     {%- set _fpLine = _fpLine + ", barefoot" -%}
                 {%- endif -%}
@@ -166,21 +178,30 @@
 ### Attire & Coverage
 {{ _fpLine }}
         {%- else if _isInlineAttire -%}
-            {# Anomaly-only inline tag for nearby bystanders (silent for normal covered attire) #}
+            {# Compact inline tag for nearby bystanders: modesty/exposure and fit are evaluated independently (silent for ordinary covered fitted/loose attire) #}
             {%- if fp.isNaked -%}
 Completely unclothed.
-            {%- else if fp.modesty == "explicit" -%}
-Wearing explicitly revealing attire (intimate areas exposed).
-            {%- else if fp.modesty == "skimpy" and fp.hasIntimateTransparency -%}
-Wearing sheer, revealing attire.
-            {%- else if fp.visibleUnderwear != "none" -%}
-Wearing visible underwear.
-            {%- else if fp.modesty == "skimpy" -%}
-Wearing skimpy, revealing attire.
-            {%- else if fp.fit == "bulky" and fp.material == "hard" -%}
-Wearing bulky armor.
-            {%- else if fp.fit == "tight" -%}
-Wearing tightly fitted clothing.
+            {%- else -%}
+                {%- set _fpInlineParts = [] -%}
+                {%- if fp.modesty == "explicit" -%}
+                    {%- set _fpInlineParts = append(_fpInlineParts, "explicitly revealing (intimate areas exposed)") -%}
+                {%- else if fp.modesty == "skimpy" and fp.hasIntimateTransparency -%}
+                    {%- set _fpInlineParts = append(_fpInlineParts, "sheer, revealing") -%}
+                {%- else if fp.visibleUnderwear != "none" -%}
+                    {%- set _fpInlineParts = append(_fpInlineParts, "visible underwear") -%}
+                {%- else if fp.modesty == "skimpy" -%}
+                    {%- set _fpInlineParts = append(_fpInlineParts, "skimpy, revealing") -%}
+                {%- endif -%}
+                {%- if fp.fit == "bulky" and fp.material == "hard" -%}
+                    {%- set _fpInlineParts = append(_fpInlineParts, "bulky armor") -%}
+                {%- else if fp.fit == "bulky" -%}
+                    {%- set _fpInlineParts = append(_fpInlineParts, "bulky fit") -%}
+                {%- else if fp.fit == "tight" -%}
+                    {%- set _fpInlineParts = append(_fpInlineParts, "tightly fitted") -%}
+                {%- endif -%}
+                {%- if length(_fpInlineParts) > 0 -%}
+Attire: {{ join(_fpInlineParts, "; ") }}.
+                {%- endif -%}
             {%- endif -%}
         {%- endif -%}
     {%- endif -%}

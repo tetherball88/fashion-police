@@ -358,7 +358,8 @@ namespace FashionPolice::Core {
         VisibleUnderwear = 46,
         Warmth = 47,
         Skirt = 48,
-        Count = 49
+        HeelHeight = 49,
+        Count = 50
     };
 
     inline constexpr std::size_t kActorFactionCount = static_cast<std::size_t>(ActorFactionId::Count);
@@ -457,6 +458,7 @@ namespace FashionPolice::Core {
             case ActorFactionId::VisibleUnderwear: return "FP_VisibleUnderwearFaction";
             case ActorFactionId::Warmth: return "FP_WarmthFaction";
             case ActorFactionId::Skirt: return "FP_SkirtFaction";
+            case ActorFactionId::HeelHeight: return "FP_HeelHeightFaction";
             default: return {};
         }
     }

@@ -1,0 +1,5 @@
+IsWornHasKeyword("Skyrim.esm" | 0x0006C0ED) OR
+IsWornHasKeyword("Skyrim.esm" | 0x0010CD12) AND
+IsInFaction("TT_FashionPolice.esp" | 0x00085D) AND
+IsFemale() AND
+Random(0.3333333)

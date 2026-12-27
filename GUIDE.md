@@ -1,6 +1,6 @@
 # Fashion Police — User & Modder Handbook
 
-This guide explains **how Fashion Police represents outfits**, **why it uses 49 actor factions alongside 18 armor keywords**, **how to read the different number scales without pitfalls**, and **how to build reliable conditions** in Creation Kit / xEdit, Open Animation Replacer (OAR), SkyrimNet, Papyrus, and C++.
+This guide explains **how Fashion Police represents outfits**, **why it uses 50 actor factions alongside 18 armor keywords**, **how to read the different number scales without pitfalls**, and **how to build reliable conditions** in Creation Kit / xEdit, Open Animation Replacer (OAR), SkyrimNet, Papyrus, and C++.
 
 For the raw FormID and EditorID lookup tables, see **[KEYWORDS.md](KEYWORDS.md)**. For the main project overview and official plug-and-play addons, see **[README.md](README.md)**, **[Survival Integration](Addons/SurvivalIntegration/README.md)** ([Nexus Guide](https://www.nexusmods.com/skyrimspecialedition/articles/12725)), and **[Animation Integration](Addons/AnimationIntegration/README.md)** ([Nexus Guide](https://www.nexusmods.com/skyrimspecialedition/articles/12724) • [INTEGRATED_MODS.md](Addons/AnimationIntegration/INTEGRATED_MODS.md)).
 
@@ -14,7 +14,7 @@ Fashion Police raycasts the actual 3D `.nif` meshes and `.dds` textures worn by 
 
 | Channel | Where It Lives | What It Describes | Best Used For |
 | :--- | :--- | :--- | :--- |
-| **49 Native Actor Factions** (`FP_*Faction`) | Per-NPC instance (`ExtraFactionChanges`, `HiddenFromPC`) | **The combined, layered outfit currently visible on *this specific NPC*** (modesty, bare skin, see-through cloth, silhouette tightness, footwear, skirt/dress enclosure, warmth). | **Creation Kit / xEdit conditions** (Dialogue, Quests, Packages, Perks), **OAR** animation conditions, **SkyrimNet** prompts, **More Informative Console**. Zero script polling and `~10 ns` native engine evaluation. |
+| **50 Native Actor Factions** (`FP_*Faction`) | Per-NPC instance (`ExtraFactionChanges`, `HiddenFromPC`) | **The combined, layered outfit currently visible on *this specific NPC*** (modesty, bare skin, see-through cloth, silhouette tightness, footwear, heel height, skirt/dress enclosure, warmth). | **Creation Kit / xEdit conditions** (Dialogue, Quests, Packages, Perks), **OAR** animation conditions, **SkyrimNet** prompts, **More Informative Console**. Zero script polling and `~10 ns` native engine evaluation. |
 | **18 Native Armor Keywords** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, `FP_Cut_*`) | Shared base `TESObjectARMO` record in memory | **What a single armor piece *is* by itself** (e.g., `FP_Part_Torso` + `FP_Mat_Hard` + `FP_Fit_Bulky`, or `FP_Part_FullBody` + `FP_Cut_Skirt`), independent of who wears it or what is layered over it. | Inventory filters, `Armor.HasKeyword()`, `Actor.WornHasKeyword()`, loot/crafting rules, inspecting individual items in More Informative Console. |
 | **Papyrus & C++ API** ([`FashionPolice.psc`](Scripts/Source/FashionPolice.psc), [`FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h)) | SKSE native functions & `RequestPluginAPI(3 / 4)` | Exact floating-point zone metrics (`0.0..1.0`), 9-state `ZoneState`, occluded-item visibility (`IsArmorVisible`), stateless armor warmth previews (`IFashionPoliceInterfaceV2::PreviewArmorWarmth`), and post-debounce main-thread C++ change callbacks. | Event-driven SKSE plugins (such as `BodyLanguage` and [Survival Integration](Addons/SurvivalIntegration/README.md)), scripted quest logic, MCM displays, and checking whether a specific equipped `Armor` form is visible on the outside. |
 
@@ -25,13 +25,13 @@ Fashion Police raycasts the actual 3D `.nif` meshes and `.dds` textures worn by 
 
 ---
 
-## 2. Navigating the 49 Factions Without Getting Overwhelmed
+## 2. Navigating the 50 Factions Without Getting Overwhelmed
 
-You are **never** expected to check 49 factions at once. They are organized as a **3-level zoom hierarchy** — start at Level 1 and only zoom in when your mod cares about a specific body part:
+You are **never** expected to check 50 factions at once. They are organized as a **3-level zoom hierarchy** — start at Level 1 and only zoom in when your mod cares about a specific body part:
 
 ```
-Level 1: 8 Headline Summary Factions  ──►  90% of mods only need 1–3 of these
-  │  (Modesty, SkinExposure, ContourFidelity, OutfitMaterial, Footwear, VisibleUnderwear, Warmth, Skirt)
+Level 1: 9 Headline Summary Factions  ──►  90% of mods only need 1–3 of these
+  │  (Modesty, SkinExposure, ContourFidelity, OutfitMaterial, Footwear, HeelHeight, VisibleUnderwear, Warmth, Skirt)
   ▼
 Level 2: Intimate Zones & Clothing Fit ──►  Zoom in when social context or overall/regional silhouette matters
   │  (Cleavage, Breasts, Nipples, Genitals, Buttocks — Exposed & Transparent; OutfitFit + 6 regional Fit factions)
@@ -60,7 +60,7 @@ These represent distinct qualitative classifications (use `==`, `<=`, or `>=` ag
 | **`FP_ModestyFaction`** | `0` = Naked<br>`1` = Explicit<br>`2` = Skimpy<br>`3` = SemiCovered<br>`4` = Covered | **Only** when the actor is ineligible or excluded (child, creature, mannequin, werewolf/vampire lord, or listed in `ExcludedNPCs`). Always present on evaluated adult humanoids. |
 | **`FP_OutfitFitFaction`** & **`FP_Fit<Area>Faction`** | `0` = Tight<br>`1` = Fitted<br>`2` = Loose<br>`3` = Bulky | Actor is naked (`FP_OutfitFitFaction`), or that specific body area is `< 15%` covered (`FP_FitBreastsFaction`, `FP_FitLegsFaction`, etc.). |
 | **`FP_OutfitMaterialFaction`** | `0` = Soft *(cloth/leather/fur)*<br>`1` = Hard *(metal/bone/chitin/glass)*<br>`2` = Mixed *(`>= 25%` Hard & `>= 25%` Soft)*<br>`3` = Transparent *(`>= 35%` sheer)* | Actor is naked or has negligible body coverage. |
-| **`FP_FootwearFaction`** | `0` = Barefoot<br>`1` = Flat *(shoes/boots/sandals)*<br>`2` = High Heels *(`>= ~5 cm` heel pitch)* | Absent only on ineligible/excluded actors. |
+| **`FP_FootwearFaction`** | `0` = Barefoot<br>`1` = Flat *(shoes/boots/sandals)*<br>`2` = High Heels *(check `FP_HeelHeightFaction` for exact height in cm)* | Absent only on ineligible/excluded actors. |
 | **`FP_VisibleUnderwearFaction`** | `1` = Top / Bra visible<br>`2` = Bottom / Panties visible<br>`3` = Both Top & Bottom visible | **Absent** whenever the actor has no exposed bra/panties on the outside (either fully dressed over their underwear, or completely naked). |
 
 ### 3.2 Binary Flag Factions (`1`)
@@ -69,14 +69,15 @@ These represent distinct qualitative classifications (use `==`, `<=`, or `>=` ag
 | **`FP_ExposedNipplesFaction`** | `1` *(at least one nipple apex has no cloth)* | Both nipple apexes are covered (whether by opaque cloth or sheer fabric — check `FP_TransparentNipplesFaction` for sheer coverage). |
 | **`FP_SkirtFaction`** | `1` *(wearing a visible skirt, dress, or robe enclosing the inter-leg midline)* | Not wearing a skirt/dress/robe (trousers, shorts, naked, or rear-only cloaks/capes). |
 
-### 3.3 Continuous Percentage Factions (`0..100` or `5..100`)
-These represent rounded percentages where higher = stronger effect:
+### 3.3 Continuous Percentage & Metric Factions (`0..100`, `5..100`, or `cm`)
+These represent rounded percentages or physical measurements where higher = stronger effect:
 
 | Faction Group | Active Range | When Absent (`GetInFaction == 0`) |
 | :--- | :---: | :--- |
 | **`FP_SkinExposureFaction`** | `0..100` | Ineligible/excluded actor only. (`0` = head-to-toe opaque coverage; `100` = completely bare below the head.) |
 | **`FP_ContourFidelityFaction`** | `0..100` | Ineligible/excluded actor only. (`0` = bulky armor hiding body shape; `100` = bare skin or painted-on bodysuit.) |
 | **`FP_WarmthFaction`** | `0..100` | Ineligible/excluded actor only. (`0` = naked in wind; `100` = arctic winter insulation.) |
+| **`FP_HeelHeightFaction`** | `1..30` *(cm)* | Actor is barefoot or wearing flat footwear (`FP_FootwearFaction < 2`). Rank is the rounded effective heel elevation in **centimeters** (`~4–5` = low/block heels, `6–8` = medium heeled boots, `9–12` = tall heels/stilettos, `13+` = extreme platforms/stilettos). |
 | **`FP_Exposed<Zone>Faction`** *(13 standard zones)* | `5..100` | Zone is **`< 5%` bare** (`>= 95%` covered by cloth/armor). Removed so More Informative Console stays clean. |
 | **`FP_ExposedBreasts` / `Genitals` / `Buttocks`** | `1..100` | Covered (`< 5%` bare) **and** modesty apex is covered. *(For `Genitals`, absent whenever panties/bikini/skirt cover the genital apex; active `1..100` only when the apex itself is uncovered, e.g., `5–20` for a narrow slit up to `100` for bare groin.)* |
 | **`FP_Transparent<Zone>Faction`** *(incl. `Nipples` & `Genitals`)* | `5..100` *(`1..100` on `Genitals`)* | Zone is bare, covered by opaque material (`>= 85%` opacity), or `< 5%` see-through. |
@@ -98,7 +99,7 @@ This creates a classic Skyrim condition bug whenever you use `<` or `<=`:
 
 > **Always guard `<` or `<=` faction checks:**
 > - Gate the actor once with **`GetInFaction(FP_ModestyFaction) == 1`** (guarantees the actor is an evaluated adult humanoid), **AND**
-> - For removable factions (`FP_OutfitFitFaction`, `FP_OutfitMaterialFaction`, `FP_Exposed*`, `FP_Transparent*`), either check **`GetInFaction(<Faction>) == 1`** first or bound below with **`GetFactionRank(<Faction>) >= 0`**.
+> - For removable factions (`FP_OutfitFitFaction`, `FP_OutfitMaterialFaction`, `FP_HeelHeightFaction`, `FP_Exposed*`, `FP_Transparent*`), either check **`GetInFaction(<Faction>) == 1`** first or bound below with **`GetFactionRank(<Faction>) >= 0`**.
 
 ---
 
@@ -199,7 +200,7 @@ Fashion Police evaluates left and right halves independently on **`Breasts`**, *
 
 ### 6.1 Inspecting Any NPC Live In-Game & Exporting Diagnostics
 1. **Built-In Console Commands:**
-   - **`fashionpolice status`** — Prints live Fashion Police runtime status plus a one-line coverage summary (`modesty`, `skinExp`, `contour`, `warmth`, `fit`, `mat`, `footwear`) for the console-selected NPC (or crosshair target / player if none selected).
+   - **`fashionpolice status`** — Prints live Fashion Police runtime status plus a one-line coverage summary (`modesty`, `skinExp`, `contour`, `warmth`, `fit`, `mat`, `footwear`, `heel`) for the console-selected NPC (or crosshair target / player if none selected).
    - **`fashionpolice debug [note]`** *(short alias: **`fpdebug [note]`**)* — Bundles logs, non-secret configs, active load order, effective INI settings, and a full per-zone diagnostic snapshot of the selected NPC (click an NPC first to target them) into `Documents\My Games\Skyrim Special Edition\SKSE\FashionPolice_Debug\FashionPolice_Debug_<timestamp>.zip` (or the VR equivalent) and copies the ZIP path straight to your clipboard for bug reports.
    - **`fashionpolice help`** — Lists all available subcommands.
 2. **More Informative Console (MIC):** Click any NPC in the console (`~`) and expand **Factions** to see all active `FP_*Faction` ranks on that actor, or click an equipped armor piece and expand **Keywords** to see its `FP_Part_*` / `FP_Mat_*` / `FP_Fit_*` / `FP_Trim_*` / `FP_Cut_*` tags. *(Inactive zone factions `< 5%` are removed automatically so MIC only shows what is actually exposed, transparent, or fitted.)*
@@ -224,7 +225,7 @@ Always place `GetInFaction(FP_ModestyFaction) == 1` first so creatures, children
 
 ### 6.3 Open Animation Replacer (OAR `config.json`)
 Use OAR's native **`IsInFaction`** and **`FactionRank`** conditions (zero custom OAR plugin required):
-- **High-Heel Walk / Idle (works even under floor-length dresses):** `FactionRank(FP_FootwearFaction) == 2`
+- **High-Heel Walk / Idle (works even under floor-length dresses):** `FactionRank(FP_FootwearFaction) == 2` *(or gate exaggerated stiletto/model walks to taller heels with `FactionRank(FP_HeelHeightFaction) >= 7`, leaving low 4–5 cm block heels on a normal walk)*
 - **Barefoot Tipty-Toe on Snow/Stone:** `IsInFaction(FP_ModestyFaction)` + `FactionRank(FP_FootwearFaction) == 0`
 - **Cold Shivering Idle:** `IsInFaction(FP_ModestyFaction)` + `FactionRank(FP_WarmthFaction) < 35`
 - **Rubbing Bare Hands in Cold:** `FactionRank(FP_WarmthFaction) < 60` + `FactionRank(FP_ExposedHandsFaction) >= 50`
@@ -268,7 +269,7 @@ Instead of one generic "naked" idle that clips or looks unnatural on half-dresse
   - *Lower body bare / micro-skirt in wind* (`FP_ExposedGenitalsFaction >= 1` or `FP_ExposedButtocksFaction >= 40` while chest is covered) → **holding skirt down / pelvic cover** animation.
   - *Fully unclothed* (`FP_ModestyFaction == 0`) → **two-handed full modesty cover** idle.
 - **3D Silhouette & Footwear Locomotion:**
-  - **`FP_FootwearFaction == 2`** → automatic high-heel walk, sit posture, and heel-click footsteps even on boots without RaceMenu High Heels metadata.
+  - **`FP_FootwearFaction == 2`** *(and **`FP_HeelHeightFaction`** in cm)* → automatic high-heel walk, sit posture, and heel-click footsteps even on boots without RaceMenu High Heels metadata — and tier tall stiletto walks (`FP_HeelHeightFaction >= 7`) separately from modest low-heel boots (`4–6` cm).
   - **`FP_OutfitFitFaction == 3` (`Bulky`)** → heavy armored stride and wider arm swing based on *true 3D bulk* rather than ESP `ArmorHeavy` tags.
   - **`IsInFaction(FP_SkirtFaction)`** *(and/or `FP_FitLegsFaction == 2` `Loose`)* → dress/skirt/robe-gathering stair climb, modest knees-together sitting, or side-saddle riding idle; **`FP_FitLegsFaction == 0` (`Tight`)** → sleeker fitted walk.
   - **Cold Idles:** Shivering (`FP_WarmthFaction < 35`), hugging arms across bare torso (`FP_ExposedMidriffFaction >= 50`), or blowing into gloveless hands (`FP_ExposedHandsFaction >= 50`).

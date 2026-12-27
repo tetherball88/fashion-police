@@ -47,6 +47,7 @@ FP_FACTIONS = {
     "VisibleUnderwear": "85A",
     "Warmth": "85B",
     "Skirt": "85C",
+    "HeelHeight": "85D",
 }
 
 FP_KEYWORDS = {
@@ -178,8 +179,17 @@ def fp_is_mage_cloth_or_skirt() -> dict[str, Any]:
     ])
 
 
-def fp_is_high_heels(*, negated: bool = False) -> dict[str, Any]:
-    return cond_faction_rank("Footwear", "==", 2.0, negated=negated)
+HEEL_TIERS: tuple[tuple[str, int | None], ...] = (
+    ("7cm", 7),
+    ("11cm", 11),
+    ("Any", None),
+)
+
+
+def fp_is_high_heels(min_cm: int | None = 7, *, negated: bool = False) -> dict[str, Any]:
+    if min_cm is None:
+        return cond_faction_rank("Footwear", "==", 2.0, negated=negated)
+    return cond_faction_rank("HeelHeight", ">=", float(min_cm), negated=negated)
 
 
 def fp_is_wearing_skirt(*, negated: bool = False) -> dict[str, Any]:
@@ -489,35 +499,36 @@ def build_cata(inspect_root: Path, addon_root: Path) -> int:
 
 def build_mfsao(inspect_root: Path, addon_root: Path) -> int:
     src_root = inspect_root / "Modern Female Sitting Overhaul OAR-85599-2-0-1741077172" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "SDB MFSAO"
-    out_root = addon_root / "05_SDB_MFSAO" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "SDB MFSAO"
     count = 0
 
-    for cfg_path in sorted(src_root.glob("*/config.json")):
-        sub = cfg_path.parent.name
-        cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
-        new_conds: list[dict[str, Any]] = []
-        replaced_any = False
-        for c in cfg.get("conditions", []):
-            if c.get("condition") == "IsWornInSlotHasKeyword":
-                edid = str(c.get("Keyword", {}).get("editorID", ""))
-                neg = bool(c.get("negated", False))
-                if edid.lower() == "highheel":
-                    new_conds.append(fp_is_high_heels(negated=neg))
-                    replaced_any = True
-                    continue
-                if edid.lower() == "armorheavy":
-                    new_conds.append(fp_is_bulky_or_heavy())
-                    replaced_any = True
-                    continue
-                if edid.lower() == "armorlight":
-                    new_conds.append(fp_is_light_fitted())
-                    replaced_any = True
-                    continue
-            new_conds.append(copy.deepcopy(c))
-        if not replaced_any:
-            raise RuntimeError(f"No HighHeel/Armor keyword replaced in SDB MFSAO/{sub}")
-        write_json(out_root / sub / "user.json", make_user_json_from_config(cfg, new_conds))
-        count += 1
+    for tier_suffix, min_cm in HEEL_TIERS:
+        out_root = addon_root / f"05_SDB_MFSAO_{tier_suffix}" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "SDB MFSAO"
+        for cfg_path in sorted(src_root.glob("*/config.json")):
+            sub = cfg_path.parent.name
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+            new_conds: list[dict[str, Any]] = []
+            replaced_any = False
+            for c in cfg.get("conditions", []):
+                if c.get("condition") == "IsWornInSlotHasKeyword":
+                    edid = str(c.get("Keyword", {}).get("editorID", ""))
+                    neg = bool(c.get("negated", False))
+                    if edid.lower() == "highheel":
+                        new_conds.append(fp_is_high_heels(min_cm, negated=neg))
+                        replaced_any = True
+                        continue
+                    if edid.lower() == "armorheavy":
+                        new_conds.append(fp_is_bulky_or_heavy())
+                        replaced_any = True
+                        continue
+                    if edid.lower() == "armorlight":
+                        new_conds.append(fp_is_light_fitted())
+                        replaced_any = True
+                        continue
+                new_conds.append(copy.deepcopy(c))
+            if not replaced_any:
+                raise RuntimeError(f"No HighHeel/Armor keyword replaced in SDB MFSAO/{sub}")
+            write_json(out_root / sub / "user.json", make_user_json_from_config(cfg, new_conds))
+            count += 1
     return count
 
 
@@ -526,7 +537,6 @@ def build_walk_with_elegance(inspect_root: Path, addon_root: Path) -> int:
     out_root = addon_root / "06_WalkWithElegance" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "WalkWithElegance"
 
     targets = {
-        "Heels": fp_is_high_heels(),
         "LDress": fp_is_wearing_skirt(),
         "LDressF": fp_is_wearing_skirt(),
         "LDressM": fp_is_wearing_skirt(),
@@ -553,6 +563,24 @@ def build_walk_with_elegance(inspect_root: Path, addon_root: Path) -> int:
         if not replaced:
             raise RuntimeError(f"Expected ArmorFrameWork keyword block not found in WalkWithElegance/{sub}")
         write_json(out_root / sub / "user.json", make_user_json_from_config(cfg, new_conds))
+        count += 1
+
+    heels_cfg = json.loads((src_root / "Heels" / "config.json").read_text(encoding="utf-8-sig"))
+    for tier_suffix, min_cm in HEEL_TIERS:
+        heels_out = addon_root / f"06b_WalkWithElegance_Heels_{tier_suffix}" / "meshes" / "actors" / "character" / "animations" / "OpenAnimationReplacer" / "WalkWithElegance" / "Heels"
+        new_conds = []
+        replaced = False
+        for c in heels_cfg.get("conditions", []):
+            leaves = collect_leaf_conditions(c)
+            if leaves == {"IsWornHasKeyword"}:
+                if not replaced:
+                    new_conds.append(fp_is_high_heels(min_cm))
+                    replaced = True
+                continue
+            new_conds.append(copy.deepcopy(c))
+        if not replaced:
+            raise RuntimeError("Expected ArmorFrameWork keyword block not found in WalkWithElegance/Heels")
+        write_json(heels_out / "user.json", make_user_json_from_config(heels_cfg, new_conds))
         count += 1
     return count
 
@@ -671,7 +699,6 @@ def build_take_a_seat(inspect_root: Path, addon_root: Path) -> int:
 
 def build_conditional_hh_dar(inspect_root: Path, addon_root: Path) -> int:
     pattern = re.compile(r'IsWornHasKeyword\(\s*"CondHHW\.esp"\s*\|\s*0x0*800\s*\)', re.IGNORECASE)
-    replacement = f'IsWornHasKeyword("{FP_PLUGIN}" | 0x000828)'
 
     specs = [
         ("10_CondHH_Walk_Standard", inspect_root / "Conditional HH Walk-75174-1-1-3-1683007049" / "Conditional HH Walk ver A" / "meshes"),
@@ -682,15 +709,21 @@ def build_conditional_hh_dar(inspect_root: Path, addon_root: Path) -> int:
         ("12c_CondHH_Idles_Ver3", inspect_root / "Conditional HH Idles-77666-1-1-3-1683007271" / "Conditional HH Idles ver3" / "Meshes"),
     ]
     count = 0
-    for out_folder, src_meshes in specs:
-        for cond_file in sorted(src_meshes.rglob("_conditions.txt")):
-            raw = cond_file.read_text(encoding="utf-8-sig")
-            updated, n = pattern.subn(replacement, raw)
-            if n == 0:
-                raise RuntimeError(f"Expected CondHHW.esp keyword not found in {cond_file}")
-            rel = cond_file.relative_to(src_meshes)
-            write_text(addon_root / out_folder / "meshes" / rel, updated.strip() + "\n")
-            count += 1
+    for tier_suffix, min_cm in HEEL_TIERS:
+        replacement = (
+            f'IsInFaction("{FP_PLUGIN}" | 0x00085D)'
+            if min_cm is None
+            else f'NOT IsFactionRankLessThan({min_cm}, "{FP_PLUGIN}" | 0x00085D)'
+        )
+        for out_folder, src_meshes in specs:
+            for cond_file in sorted(src_meshes.rglob("_conditions.txt")):
+                raw = cond_file.read_text(encoding="utf-8-sig")
+                updated, n = pattern.subn(replacement, raw)
+                if n == 0:
+                    raise RuntimeError(f"Expected CondHHW.esp keyword not found in {cond_file}")
+                rel = cond_file.relative_to(src_meshes)
+                write_text(addon_root / f"{out_folder}_{tier_suffix}" / "meshes" / rel, updated.strip() + "\n")
+                count += 1
     return count
 
 

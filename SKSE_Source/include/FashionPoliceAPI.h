@@ -195,7 +195,9 @@ namespace FashionPolice {
         float overallContourFidelity;  // 0.0 (concealed) .. 100.0 (all contours visible/outlined)
         std::uint32_t summaryFlags;
         std::uint64_t garmentMask;     // Bitmask over ItemCategory (1ull << category)
-        std::uint32_t cutMask;         // Union of CutFlags bits across visible garments
+        std::uint16_t cutMask;         // Union of CutFlags bits across visible garments
+        std::uint8_t heelHeightCm;     // 0 when barefoot/flat; effective heel height in cm [1..30] when wearing heels
+        std::uint8_t reserved0;        // Zero-initialized ABI padding
         std::uint16_t materialMask;    // Bitmask over MaterialKind (1u << material)
         std::uint8_t wornGarmentCount;
         std::uint8_t nippleTransparencyPct;  // 0..100: see-through % on nipple apexes when sheer-covered
@@ -788,6 +790,10 @@ namespace FashionPolice {
             return FootwearStyle::Flat;
         }
         return FootwearStyle::Barefoot;
+    }
+
+    constexpr std::uint8_t GetHeelHeightCm(const ActorCoverageReport& report) noexcept {
+        return ((report.summaryFlags & kFlagWearingHighHeels) != 0u) ? report.heelHeightCm : 0u;
     }
 
     constexpr VisibleUnderwear ClassifyVisibleUnderwear(const ActorCoverageReport& report) noexcept {

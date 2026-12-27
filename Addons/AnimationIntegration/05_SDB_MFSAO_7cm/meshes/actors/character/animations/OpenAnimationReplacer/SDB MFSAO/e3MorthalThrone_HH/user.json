@@ -1,0 +1,55 @@
+{
+    "priority": 810141,
+    "overrideAnimationsFolder": "e3MorthalThrone_HH",
+    "interruptible": true,
+    "keepRandomResultsOnLoop": true,
+    "shareRandomResults": true,
+    "conditions": [
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "IsParentCell",
+            "requiredVersion": "1.0.0.0",
+            "Cell": {
+                "pluginName": "Skyrim.esm",
+                "formID": "138CC"
+            }
+        },
+        {
+            "condition": "FactionRank",
+            "requiredVersion": "1.0.0.0",
+            "Faction": {
+                "pluginName": "TT_FashionPolice.esp",
+                "formID": "85D"
+            },
+            "Comparison": ">=",
+            "Numeric value": {
+                "value": 7.0
+            }
+        },
+        {
+            "condition": "HasSpell",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Spell": {
+                "pluginName": "HighHeelsCondition.esp",
+                "formID": "802"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Keyword": {
+                "editorID": "PlayerKeyword"
+            }
+        }
+    ]
+}

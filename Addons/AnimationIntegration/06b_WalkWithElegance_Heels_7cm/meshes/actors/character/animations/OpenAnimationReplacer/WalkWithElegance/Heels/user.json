@@ -1,0 +1,18 @@
+{
+    "priority": 70500,
+    "keepRandomResultsOnLoop": true,
+    "conditions": [
+        {
+            "condition": "FactionRank",
+            "requiredVersion": "1.0.0.0",
+            "Faction": {
+                "pluginName": "TT_FashionPolice.esp",
+                "formID": "85D"
+            },
+            "Comparison": ">=",
+            "Numeric value": {
+                "value": 7.0
+            }
+        }
+    ]
+}

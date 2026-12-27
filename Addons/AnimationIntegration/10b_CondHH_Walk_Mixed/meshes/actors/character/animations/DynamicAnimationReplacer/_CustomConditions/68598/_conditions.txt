@@ -1,4 +1,0 @@
-IsWornHasKeyword("Skyrim.esm" | 0x0006C0ED) AND
-IsWornHasKeyword("TT_FashionPolice.esp" | 0x000828) AND
-IsFemale() AND
-NOT IsWeaponDrawn()

@@ -1,0 +1,57 @@
+{
+    "priority": 810138,
+    "overrideAnimationsFolder": "e2RiftenThrone",
+    "interruptible": true,
+    "keepRandomResultsOnLoop": true,
+    "shareRandomResults": true,
+    "conditions": [
+        {
+            "condition": "IsChild",
+            "requiredVersion": "1.0.0.0",
+            "negated": true
+        },
+        {
+            "condition": "IsFemale",
+            "requiredVersion": "1.0.0.0"
+        },
+        {
+            "condition": "IsParentCell",
+            "requiredVersion": "1.0.0.0",
+            "Cell": {
+                "pluginName": "Skyrim.esm",
+                "formID": "16BD2"
+            }
+        },
+        {
+            "condition": "FactionRank",
+            "requiredVersion": "1.0.0.0",
+            "Faction": {
+                "pluginName": "TT_FashionPolice.esp",
+                "formID": "85D"
+            },
+            "Comparison": ">=",
+            "Numeric value": {
+                "value": 11.0
+            },
+            "negated": true
+        },
+        {
+            "condition": "HasSpell",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "negated": true,
+            "Spell": {
+                "pluginName": "HighHeelsCondition.esp",
+                "formID": "802"
+            }
+        },
+        {
+            "condition": "HasKeyword",
+            "requiredVersion": "1.0.0.0",
+            "disabled": true,
+            "Keyword": {
+                "editorID": "PlayerKeyword"
+            }
+        }
+    ]
+}

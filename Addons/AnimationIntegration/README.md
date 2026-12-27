@@ -18,6 +18,7 @@ Plug-and-play **Open Animation Replacer (OAR)** `user.json` overrides, legacy **
 - **Modesty:** Dynamic Feminine Female Modesty Animations (PC & NPC), EVG Conditional Idles (Modesty), EVG Conditionals Extended (Modesty)
 - **Armor / Dresses / Heels / Sitting / Weather (OAR):** CATA, Modern Female Sitting Overhaul (MFSAO), Walk With Elegance, Regnante Animations — Dress Variants, EVG Conditional Idles (Cold), Dynamic Female Weather Idles (DFWI), Take a Seat
 - **Legacy DAR High-Heels:** Conditional HH Walk, Conditional HH Sitting, Conditional HH Idles
+- **Configurable High-Heel Height Threshold (Conditional FOMOD Page):** When any high-heel pack is selected, choose between **Medium & Tall (`7+ cm`, Recommended)**, **Tall / Stilettos Only (`11+ cm`)**, or **All High Heels (`4+ cm`, any height)** via `FP_HeelHeightFaction` / `FP_FootwearFaction`.
 - **Facial Expressions (Optional ESL):** Conditional Expressions (`TT_FashionPolice_CondiExp_Patch.esp`)
 
 See **[INTEGRATED_MODS.md](INTEGRATED_MODS.md)** for exact trigger rules and replaced patches.

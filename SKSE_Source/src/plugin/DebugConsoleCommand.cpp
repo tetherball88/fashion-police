@@ -336,12 +336,13 @@ namespace FashionPolice {
                 const ClothingFit fit = ClassifyOverallOutfitFit(report, isFemale);
                 const OutfitMaterial mat = ClassifyOverallOutfitMaterial(report, isFemale);
                 const FootwearStyle footwear = ClassifyFootwearStyle(report);
+                const std::uint8_t heelHeightCm = GetHeelHeightCm(report);
                 const VisibleUnderwear underwear = ClassifyVisibleUnderwear(report);
                 const float warmth = ComputeOutfitWarmth(report);
                 const bool hasSkirt = HasSkirtEnclosure(report);
 
                 os << fmt::format(
-                    "Coverage Report ({}): modesty={} ({}) | skinExp={:.1f}% | contour={:.1f}% | warmth={:.1f} | fit={} | mat={} | footwear={} | underwear={} | skirt={} | nippleTrans={}%\n",
+                    "Coverage Report ({}): modesty={} ({}) | skinExp={:.1f}% | contour={:.1f}% | warmth={:.1f} | fit={} | mat={} | footwear={} (heel={}cm) | underwear={} | skirt={} | nippleTrans={}%\n",
                     reportSource,
                     ModestyTierToString(modesty),
                     static_cast<int>(modesty),
@@ -351,6 +352,7 @@ namespace FashionPolice {
                     ClothingFitToString(fit),
                     OutfitMaterialToString(mat),
                     FootwearStyleToString(footwear),
+                    static_cast<unsigned>(heelHeightCm),
                     VisibleUnderwearToString(underwear),
                     hasSkirt ? "true" : "false",
                     static_cast<unsigned>(report.nippleTransparencyPct));

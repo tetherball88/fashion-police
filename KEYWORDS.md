@@ -2,7 +2,7 @@
 
 > **Looking for practical range explanations, what numbers like `SkinExposure = 30` or `Cleavage = 80` actually look like in-game, and how to combine factions in OAR / Dialogue / SkyrimNet / Papyrus?** See **[GUIDE.md](GUIDE.md)** (or **[README.md](README.md)** for the project overview and official addons).
 
-**Fashion Police** ships **49 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/contour/warmth/visible-underwear/skirt, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **18 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather keyword + `1` garment cut keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** ([`FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h), `kAPIVersion = 3` / `kAPIVersionV2 = 4`) and **Papyrus API** ([`FashionPolice.psc`](Scripts/Source/FashionPolice.psc) / `FashionPolice.pex`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
+**Fashion Police** ships **50 native per-actor `TESFaction` records** (covering overall modesty/exposure/material/footwear/heel-height/contour/warmth/visible-underwear/skirt, **bare exposure** and **translucent see-through visibility** across all **16 anatomical zones + nipples**, and **clothing fit** overall + 6 key body areas) and **18 native equipment `BGSKeyword` records** (`9` body parts incl. heels + `3` surface materials + `4` clothing fit keywords + `1` layered fur/feather keyword + `1` garment cut keyword) inside the ESL-flagged plugin `TT_FashionPolice.esp`, plus a **public C++ POD API** ([`FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h), `kAPIVersion = 3` / `kAPIVersionV2 = 4`) and **Papyrus API** ([`FashionPolice.psc`](Scripts/Source/FashionPolice.psc) / `FashionPolice.pex`). Zero engine vtable hooks, zero spells/magic effects, zero offline training, and zero trust in author-supplied ESP slots or tags.
 
 ---
 
@@ -10,16 +10,16 @@
 
 | Scope | Records in `TT_FashionPolice.esp` | How It Is Applied | Works With |
 | :--- | :--- | :--- | :--- |
-| **Per-Actor (NPC State)** | **49 `TESFaction`s** (`8` overall/summary + `17` bare exposure + `17` transparency + `7` clothing fit) | Native `Actor::AddToFaction` / `RemoveFromFaction` (`ExtraFactionChanges` per actor instance; cleared automatically on creatures, beast forms, children, mannequins, and `ExcludedNPCs`) | `GetInFaction`, `GetFactionRank`, OAR, Dialogue & Quest conditions, More Informative Console, SkyrimNet, Papyrus |
+| **Per-Actor (NPC State)** | **50 `TESFaction`s** (`9` overall/summary + `17` bare exposure + `17` transparency + `7` clothing fit) | Native `Actor::AddToFaction` / `RemoveFromFaction` (`ExtraFactionChanges` per actor instance; cleared automatically on creatures, beast forms, children, mannequins, and `ExcludedNPCs`) | `GetInFaction`, `GetFactionRank`, OAR, Dialogue & Quest conditions, More Informative Console, SkyrimNet, Papyrus |
 | **Armor Form (Equipment)** | **18 `BGSKeyword`s** (`FP_Part_*`, `FP_Mat_*`, `FP_Fit_*`, `FP_Trim_*`, `FP_Cut_*`) | Native in-memory `TESObjectARMO` `BGSKeywordForm` sync | `Actor.WornHasKeyword(...)`, `Armor.HasKeyword(...)`, `Armor.GetKeywords()`, More Informative Console, Inventory filters |
 
 ---
 
-## 1. Per-Actor Native Factions (`49` `TESFaction` Records — *NPCs & Player*)
+## 1. Per-Actor Native Factions (`50` `TESFaction` Records — *NPCs & Player*)
 
-All 49 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = physically bare % of the zone, `Transparent` = see-through % of the cloth covering the zone with nothing opaque underneath, `Fit` = outermost visible non-cloak cloth silhouette). Factions below threshold (or opaque-covered / uncovered for fit / no visible underwear / non-skirt) are **removed** from the actor (`GetInFaction == 0`) so More Informative Console only displays active state. Male actors evaluate on a **14-zone body grid** (entire front chest under `UpperChest`), so `Breasts`, `Cleavage`, and `Nipples` exposure/transparency/fit factions remain inactive/absent on male actors.
+All 50 factions carry `HiddenFromPC` and reflect the **final combined worn outfit** across all layers (`Exposed` = physically bare % of the zone, `Transparent` = see-through % of the cloth covering the zone with nothing opaque underneath, `Fit` = outermost visible non-cloak cloth silhouette). Factions below threshold (or opaque-covered / uncovered for fit / no visible underwear / non-skirt / flat or barefoot for heel height) are **removed** from the actor (`GetInFaction == 0`) so More Informative Console only displays active state. Male actors evaluate on a **14-zone body grid** (entire front chest under `UpperChest`), so `Breasts`, `Cleavage`, and `Nipples` exposure/transparency/fit factions remain inactive/absent on male actors.
 
-### Overall Summary (`8` Factions)
+### Overall Summary (`9` Factions)
 
 | EditorID | Local FormID | Rank Semantics |
 | :--- | :---: | :--- |
@@ -31,6 +31,7 @@ All 49 factions carry `HiddenFromPC` and reflect the **final combined worn outfi
 | `FP_VisibleUnderwearFaction` | `0x00085A` | `1` = **Top/Bra**, `2` = **Bottom/Panties**, `3` = **Both** *(absent when none visible on the outside)* |
 | `FP_WarmthFaction` | `0x00085B` | `0..100` = ISO 9920 parallel heat-loss thermal protection in Skyrim winter wind (`0` = naked, `100` = full arctic layered insulation) |
 | `FP_SkirtFaction` | `0x00085C` | `1` = **Wearing Skirt / Dress / Robe** *(3D garment encloses the inter-leg midline front & back, `kCutSkirtEnclosure`; absent when not wearing a skirt/dress/robe)* |
+| `FP_HeelHeightFaction` | `0x00085D` | `1..30` = effective heel elevation in **centimeters** when wearing high heels (`FP_FootwearFaction == 2`); **absent** when barefoot or wearing flat footwear |
 
 ### All 16 Anatomical Zones + Nipples (`17` Bare Exposure + `17` Transparency Factions)
 
@@ -135,11 +136,11 @@ Queried per-actor via `GetOutfitFit(akActor)`, `GetZoneFit(akActor, aiZone)`, or
 
 - **Papyrus Global Natives ([`Scripts/Source/FashionPolice.psc`](Scripts/Source/FashionPolice.psc) — MIT-licensed):**
   - **Eligibility & Lifecycle:** `IsEligibleActor(akActor)`, `InvalidateActor(akActor)`
-  - **Overall Summaries:** `GetModestyTier(akActor)` (`0..4`), `IsNaked(akActor)`, `GetOverallSkinExposure(akActor)` (`0..100`), `GetOverallContourFidelity(akActor)` (`0..100`), `GetOutfitWarmth(akActor)` (`0..100`), `GetOutfitFit(akActor)` (`0..4`), `GetLegsFit(akActor)` (`0..4`), `GetOutfitMaterial(akActor)` (`0..4`), `GetFootwearStyle(akActor)` (`0..2`), `IsWearingHighHeels(akActor)`, `IsWearingSkirt(akActor)`, `GetVisibleUnderwear(akActor)` (`0..3`)
+  - **Overall Summaries:** `GetModestyTier(akActor)` (`0..4`), `IsNaked(akActor)`, `GetOverallSkinExposure(akActor)` (`0..100`), `GetOverallContourFidelity(akActor)` (`0..100`), `GetOutfitWarmth(akActor)` (`0..100`), `GetOutfitFit(akActor)` (`0..4`), `GetLegsFit(akActor)` (`0..4`), `GetOutfitMaterial(akActor)` (`0..4`), `GetFootwearStyle(akActor)` (`0..2`), `IsWearingHighHeels(akActor)`, `GetHeelHeightCm(akActor)` (`0..30`), `IsWearingSkirt(akActor)`, `GetVisibleUnderwear(akActor)` (`0..3`)
   - **Garment & Armor Visibility:** `IsWearingGarment(akActor, asGarment)` *(incl. `"heels"` & `"skirt"` / `"FP_Cut_Skirt"`)*, `IsWearingMaterial(akActor, asMaterial)`, `IsArmorVisible(akActor, akArmor)`
   - **Intimate Boolean Checks:** `HasCleavageExposed`, `HasBreastsExposed`, `HasNipplesExposed`, `HasGenitalsExposed`, `HasButtocksExposed`, `HasCleavageTransparent`, `HasBreastsTransparent`, `HasNipplesTransparent`, `HasGenitalsTransparent`, `HasButtocksTransparent`
   - **Per-Zone Queries (`aiZone = 0..15`):** `GetZoneState`, `GetZoneSkinVisibility`, `GetZoneBareExposure`, `GetZoneTransparency`, `GetZoneContourFidelity`, `GetZoneFit`, `GetZoneMaterial`, `GetZoneGarment`, `GetAllZoneSkinVisibilities`, `GetAllZoneContourFidelities`
 - **C++ SKSE Interface ([`SKSE_Source/include/FashionPoliceAPI.h`](SKSE_Source/include/FashionPoliceAPI.h), `kAPIVersion = 3` / `kAPIVersionV2 = 4` — MIT-licensed):**
   - Acquire `IFashionPoliceInterfaceV1` via `RequestPluginAPI(FashionPolice::kAPIVersion)` or `IFashionPoliceInterfaceV2` (adding stateless `PreviewArmorWarmth`) via `RequestPluginAPI(FashionPolice::kAPIVersionV2)` on `FashionPolice.dll`.
-  - Inline `constexpr` helpers on `ActorCoverageReport` / `WornGarmentSummary`: `GetZoneBareExposure`, `GetZoneTransparency`, `ClassifyOverallOutfitFit(report[, isFemale])`, `ClassifyZoneFit`, `ClassifyLegsFit`, `ClassifyOverallOutfitMaterial(report[, isFemale])`, `ClassifyFootwearStyle`, `ClassifyVisibleUnderwear`, `ComputeOutfitWarmth`, `ComputeStandalonePieceWarmth`, `HasSkirtEnclosure`, `IsArmorVisibleInReport`. *(Single-argument `ClassifyOverallOutfitFit` and `ClassifyOverallOutfitMaterial` auto-detect male 14-zone vs. female 16-zone reports via `Detail::IsMaleCoverageReport`; pass explicit `isFemale` when passing synthetic fixtures.)*
-  - `RegisterCallback` invokes listeners **on the Skyrim main thread** strictly *after* all 49 `FP_*` actor factions and 18 `TESObjectARMO` keywords have been synchronized for that evaluation.
+  - Inline `constexpr` helpers on `ActorCoverageReport` / `WornGarmentSummary`: `GetZoneBareExposure`, `GetZoneTransparency`, `ClassifyOverallOutfitFit(report[, isFemale])`, `ClassifyZoneFit`, `ClassifyLegsFit`, `ClassifyOverallOutfitMaterial(report[, isFemale])`, `ClassifyFootwearStyle`, `GetHeelHeightCm`, `ClassifyVisibleUnderwear`, `ComputeOutfitWarmth`, `ComputeStandalonePieceWarmth`, `HasSkirtEnclosure`, `IsArmorVisibleInReport`. *(Single-argument `ClassifyOverallOutfitFit` and `ClassifyOverallOutfitMaterial` auto-detect male 14-zone vs. female 16-zone reports via `Detail::IsMaleCoverageReport`; pass explicit `isFemale` when passing synthetic fixtures.)*
+  - `RegisterCallback` invokes listeners **on the Skyrim main thread** strictly *after* all 50 `FP_*` actor factions and 18 `TESObjectARMO` keywords have been synchronized for that evaluation.

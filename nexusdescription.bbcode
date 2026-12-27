@@ -57,7 +57,7 @@ Across [b]16 body zones[/b] ([i]neck, upper chest, breasts, cleavage, midriff, u
 [*][b]Modesty Tier:[/b] Naked, Explicit, Skimpy, Semi-Covered, or Covered - plus total visible skin % (0–100).
 [*][b]Bare vs. See-Through:[/b] Separate bare % and sheer/transparent % for every body zone, plus nipple and groin apex checks.
 [*][b]Clothing Fit & Curves:[/b] Tight, Fitted, Loose, or Bulky (overall and on breasts, midriff, buttocks, and legs), plus a 0–100 silhouette score.
-[*][b]Skirts, Footwear & Underwear:[/b] Skirts/dresses/robes, Barefoot / Flat / High Heels, and whether a bra and/or panties are visible on the outside.
+[*][b]Skirts, Footwear & Underwear:[/b] Skirts/dresses/robes, Barefoot / Flat / High Heels (plus measured heel height in cm), and whether a bra and/or panties are visible on the outside.
 [*][b]Materials, Trim & Warmth:[/b] Soft / Hard / Mixed / Transparent materials, cloaks, enclosed headwear, fur/feather trim, and 0–100 warmth.
 [*][b]Lightweight by Design:[/b] Zero cloak spells, zero magic effects, zero script polling, zero engine hooks. Runs in the background and saves analyzed armor pieces to a local cache so each piece only needs to be checked once. [b]TT_FashionPolice.esp[/b] is ESL-flagged (0 full plugin slots) and touches zero vanilla records.
 [/list]
@@ -129,7 +129,7 @@ Both official MIT-licensed FOMOD addons are available in the [b]Files[/b] tab (u
 [*][size=3][b][color=#7cd992]Fashion Police - Animation Integration[/color][/b][/size] [i](Zero .hkx Files • No Nemesis/Pandora Re-Run • SE / AE / VR)[/i]
 [list]
 [*][b]13 Supported Mods (Auto-Detected):[/b] [b]Dynamic Feminine Female Modesty Animations[/b] (PC & NPC), [b]EVG Conditional Idles[/b] (Modesty & Cold), [b]EVG Conditionals Extended[/b] (Modesty), [b]CATA[/b], [b]Modern Female Sitting Overhaul (MFSAO)[/b], [b]Walk With Elegance[/b], [b]Regnante Animations - Dress Variants[/b], [b]Dynamic Female Weather Idles (DFWI)[/b], [b]Take a Seat[/b], [b]Conditional HH Walk / Sitting / Idles[/b], and [b]Conditional Expressions[/b] (optional ESL).
-[*]Includes Standard / Strict / Explicit-Only modesty presets and replaces old manual keyword/slot patches ([i]A.N.D.[/i], [i]HighHeelsCondition.esp[/i], [i]CondHHW.esp[/i], etc.).
+[*]Includes Standard / Strict / Explicit-Only modesty presets, configurable high-heel height thresholds (4+ / 7+ / 11+ cm), and replaces old manual keyword/slot patches ([i]A.N.D.[/i], [i]HighHeelsCondition.esp[/i], [i]CondHHW.esp[/i], etc.).
 [*][b]Guides & Docs:[/b] [url=https://www.nexusmods.com/skyrimspecialedition/articles/12724][b]Nexus Installation & FOMOD Guide[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/README.md][b]GitHub README[/b][/url] • [url=https://github.com/tetherball88/fashion-police/blob/HEAD/Addons/AnimationIntegration/INTEGRATED_MODS.md][b]Complete Animation & Condition Reference (INTEGRATED_MODS.md)[/b][/url]
 [/list]
 [/list]
@@ -147,7 +147,7 @@ Both official MIT-licensed FOMOD addons are available in the [b]Files[/b] tab (u
 Hook your OAR animation pack, survival mod, dialogue mod, or SKSE plugin into Fashion Police in minutes - [b]zero scripts required[/b] for OAR, Creation Kit, or xEdit:
 
 [list]
-[*][b]49 Per-Actor Factions (TT_FashionPolice.esp):[/b] Reflect the combined, layered outfit currently visible on that specific NPC. Most mods only need 1–3 headline factions ([b]FP_ModestyFaction[/b], [b]FP_WarmthFaction[/b], [b]FP_OutfitFitFaction[/b], [b]FP_FootwearFaction[/b], [b]FP_SkirtFaction[/b], [b]FP_VisibleUnderwearFaction[/b], etc.).
+[*][b]50 Per-Actor Factions (TT_FashionPolice.esp):[/b] Reflect the combined, layered outfit currently visible on that specific NPC. Most mods only need 1–3 headline factions ([b]FP_ModestyFaction[/b], [b]FP_WarmthFaction[/b], [b]FP_OutfitFitFaction[/b], [b]FP_FootwearFaction[/b], [b]FP_HeelHeightFaction[/b], [b]FP_SkirtFaction[/b], [b]FP_VisibleUnderwearFaction[/b], etc.).
 [*][b]18 Dynamic Armor Keywords:[/b] Synced automatically onto armor records in memory (body part, material, fit, heels, skirt, fur/feather) for inventory/worn keyword checks.
 [*][b]MIT-Licensed Papyrus & C++ APIs:[/b] [b]FashionPolice.psc[/b] and [b]FashionPoliceAPI.h[/b] (API v3 & v4 with stateless armor warmth previews) are MIT-licensed so you can freely include and compile against them in your own mods.
 [*][b]Note for Patched Mod Authors:[/b] Our official Survival and Animation Integration addons are MIT-licensed and exist purely for user convenience. If you author any mod covered by those packs and want to integrate Fashion Police natively, feel free to take or adapt our configs/scripts as-is (or reach out for help) - once integrated, let me know and I'll gladly remove your mod from our pack so you retain 100% ownership.

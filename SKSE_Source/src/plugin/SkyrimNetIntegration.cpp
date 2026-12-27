@@ -485,6 +485,7 @@ namespace FashionPolice {
             const ClothingFit legsFit = ClassifyLegsFit(report);
             const OutfitMaterial material = ClassifyOverallOutfitMaterial(report);
             const FootwearStyle footwear = ClassifyFootwearStyle(report);
+            const int heelHeightCm = static_cast<int>(GetHeelHeightCm(report));
             const VisibleUnderwear underwear = ClassifyVisibleUnderwear(report);
             const int skinExposure = RoundPct100(report.overallSkinExposure);
             const int warmth = RoundPct100(ComputeOutfitWarmth(report));
@@ -652,7 +653,7 @@ namespace FashionPolice {
                 (footwear == FootwearStyle::Barefoot && !isNaked);
 
             return fmt::format(
-                R"({{"eligible":true,"modesty":"{}","modestyRank":{},"isNaked":{},"fit":"{}","upperFit":"{}","legsFit":"{}","material":"{}","footwear":"{}","visibleUnderwear":"{}","skinExposure":{},"warmth":{},"cleavagePct":{},"hasSkirt":{},"hasCloak":{},"hasHeadwear":{},"hasGloves":{},"hasFurTrim":{},"hasHeavyFur":{},"hasExposedBreasts":{},"hasExposedNipples":{},"hasExposedGenitals":{},"hasExposedButtocks":{},"hasExposedCleavage":{},"hasDeepCleavage":{},"hasTransparentBreasts":{},"hasTransparentNipples":{},"hasTransparentGenitals":{},"hasTransparentButtocks":{},"hasBareMidriff":{},"hasBareBack":{},"hasBareThighs":{},"hasBareShoulders":{},"hasBareHands":{},"hasSheerMidriff":{},"hasSheerBack":{},"hasSheerThighs":{},"hasIntimateExposure":{},"hasIntimateTransparency":{},"isNotable":{},"exposedIntimates":{},"transparentIntimates":{},"exposedAreas":{},"transparentAreas":{},"nakedAccessories":{}}})",
+                R"({{"eligible":true,"modesty":"{}","modestyRank":{},"isNaked":{},"fit":"{}","upperFit":"{}","legsFit":"{}","material":"{}","footwear":"{}","heelHeightCm":{},"visibleUnderwear":"{}","skinExposure":{},"warmth":{},"cleavagePct":{},"hasSkirt":{},"hasCloak":{},"hasHeadwear":{},"hasGloves":{},"hasFurTrim":{},"hasHeavyFur":{},"hasExposedBreasts":{},"hasExposedNipples":{},"hasExposedGenitals":{},"hasExposedButtocks":{},"hasExposedCleavage":{},"hasDeepCleavage":{},"hasTransparentBreasts":{},"hasTransparentNipples":{},"hasTransparentGenitals":{},"hasTransparentButtocks":{},"hasBareMidriff":{},"hasBareBack":{},"hasBareThighs":{},"hasBareShoulders":{},"hasBareHands":{},"hasSheerMidriff":{},"hasSheerBack":{},"hasSheerThighs":{},"hasIntimateExposure":{},"hasIntimateTransparency":{},"isNotable":{},"exposedIntimates":{},"transparentIntimates":{},"exposedAreas":{},"transparentAreas":{},"nakedAccessories":{}}})",
                 ModestyTierToString(modesty),
                 static_cast<int>(modesty),
                 isNaked,
@@ -661,6 +662,7 @@ namespace FashionPolice {
                 ClothingFitToString(legsFit),
                 OutfitMaterialToString(material),
                 FootwearStyleToString(footwear),
+                heelHeightCm,
                 VisibleUnderwearToString(underwear),
                 skinExposure,
                 warmth,
@@ -749,14 +751,51 @@ namespace FashionPolice {
             return distSq <= (kMaxNpcEventDistanceUnits * kMaxNpcEventDistanceUnits);
         }
 
-        [[nodiscard]] std::string BuildOutfitChangeEventDescription(
+        [[nodiscard]] std::string EscapeJsonString(std::string_view input) {
+            std::string out;
+            out.reserve(input.size() + 8u);
+            for (const unsigned char ch : input) {
+                switch (ch) {
+                    case '"':
+                        out.append("\\\"");
+                        break;
+                    case '\\':
+                        out.append("\\\\");
+                        break;
+                    case '\b':
+                        out.append("\\b");
+                        break;
+                    case '\f':
+                        out.append("\\f");
+                        break;
+                    case '\n':
+                        out.append("\\n");
+                        break;
+                    case '\r':
+                        out.append("\\r");
+                        break;
+                    case '\t':
+                        out.append("\\t");
+                        break;
+                    default:
+                        if (ch < 0x20u) {
+                            out.append(fmt::format("\\u{:04x}", static_cast<unsigned int>(ch)));
+                        } else {
+                            out.push_back(static_cast<char>(ch));
+                        }
+                        break;
+                }
+            }
+            return out;
+        }
+
+        [[nodiscard]] std::string BuildOutfitChangeActionClause(
             RE::Actor* actor,
             const Core::OutfitChangeSnapshot& prev,
             const Core::OutfitChangeSnapshot& curr) {
             const int oldRank = static_cast<int>(prev.modesty);
             const int newRank = static_cast<int>(curr.modesty);
 
-            const std::string name = SafeActorDisplayName(actor);
             const bool female = IsActorFemale(actor);
             const std::string_view poss = female ? "her" : "his";
             const std::string_view refl = female ? "herself" : "himself";
@@ -765,38 +804,32 @@ namespace FashionPolice {
             if (curr.modesty == ModestyTier::Naked && prev.modesty != ModestyTier::Naked) {
                 if (curr.hasAnyAccessory) {
                     return fmt::format(
-                        "{} undressed, leaving {} unclothed apart from accessories.",
-                        name,
+                        "undressed, leaving {} unclothed apart from accessories.",
                         refl);
                 }
-                return fmt::format("{} undressed, leaving {} completely unclothed.", name, refl);
+                return fmt::format("undressed, leaving {} completely unclothed.", refl);
             }
 
             // 2. Dropped into explicit exposure (Explicit) from a more covered tier
             if (curr.modesty == ModestyTier::Explicit && oldRank > newRank) {
                 if (curr.hasExposedNipples && curr.hasExposedGenitals) {
                     return fmt::format(
-                        "{} changed into explicitly revealing attire, leaving {} chest and groin uncovered.",
-                        name,
+                        "changed into explicitly revealing attire, leaving {} chest and groin uncovered.",
                         poss);
                 }
                 if (curr.hasExposedNipples) {
                     return fmt::format(
-                        "{} uncovered {} chest, leaving {} nipples exposed.",
-                        name,
+                        "uncovered {} chest, leaving {} nipples exposed.",
                         poss,
                         poss);
                 }
                 if (curr.hasExposedGenitals) {
                     return fmt::format(
-                        "{} uncovered {} lower body, leaving {} groin exposed.",
-                        name,
+                        "uncovered {} lower body, leaving {} groin exposed.",
                         poss,
                         poss);
                 }
-                return fmt::format(
-                    "{} changed into explicitly revealing attire.",
-                    name);
+                return "changed into explicitly revealing attire.";
             }
 
             // 3. Dropped from Covered / SemiCovered into Skimpy
@@ -804,46 +837,46 @@ namespace FashionPolice {
                 (prev.modesty == ModestyTier::Covered || prev.modesty == ModestyTier::SemiCovered)) {
                 if (curr.visibleUnderwear != VisibleUnderwear::None &&
                     prev.visibleUnderwear == VisibleUnderwear::None) {
-                    return fmt::format("{} stripped down to visible underwear.", name);
+                    return "stripped down to visible underwear.";
                 }
                 if (curr.hasIntimateTransparency && !prev.hasIntimateTransparency) {
-                    return fmt::format("{} changed into sheer, see-through clothing.", name);
+                    return "changed into sheer, see-through clothing.";
                 }
-                return fmt::format("{} changed into skimpy, revealing attire.", name);
+                return "changed into skimpy, revealing attire.";
             }
 
             // 4. Covered up from Naked / Explicit / Skimpy into Covered / SemiCovered
             if ((curr.modesty == ModestyTier::Covered || curr.modesty == ModestyTier::SemiCovered) &&
                 oldRank <= static_cast<int>(ModestyTier::Skimpy)) {
                 if (prev.modesty == ModestyTier::Naked) {
-                    return fmt::format("{} got dressed, covering {} up.", name, refl);
+                    return fmt::format("got dressed, covering {} up.", refl);
                 }
                 if (curr.modesty == ModestyTier::Covered) {
-                    return fmt::format("{} changed into modest, full clothing.", name);
+                    return "changed into modest, full clothing.";
                 }
-                return fmt::format("{} covered up in more modest attire.", name);
+                return "covered up in more modest attire.";
             }
 
             // 5. Partially dressed from Naked into Skimpy / Explicit
             if (prev.modesty == ModestyTier::Naked &&
                 (curr.modesty == ModestyTier::Skimpy || curr.modesty == ModestyTier::Explicit)) {
                 if (curr.visibleUnderwear != VisibleUnderwear::None) {
-                    return fmt::format("{} put on underwear, though remaining mostly uncovered.", name);
+                    return "put on underwear, though remaining mostly uncovered.";
                 }
                 if (curr.hasIntimateTransparency) {
-                    return fmt::format("{} slipped into sheer, see-through attire.", name);
+                    return "slipped into sheer, see-through attire.";
                 }
-                return fmt::format("{} put on revealing attire.", name);
+                return "put on revealing attire.";
             }
 
             // 6. Same tier, but visible underwear newly exposed or sheer intimates newly appeared
             if (curr.visibleUnderwear != VisibleUnderwear::None &&
                 prev.visibleUnderwear == VisibleUnderwear::None &&
                 curr.modesty != ModestyTier::Naked) {
-                return fmt::format("{} removed outer layers, leaving underwear visible.", name);
+                return "removed outer layers, leaving underwear visible.";
             }
             if (curr.hasIntimateTransparency && !prev.hasIntimateTransparency) {
-                return fmt::format("{} changed into sheer, see-through clothing.", name);
+                return "changed into sheer, see-through clothing.";
             }
 
             return {};
@@ -975,9 +1008,9 @@ namespace FashionPolice {
                         continue;
                     }
 
-                    const std::string eventText =
-                        BuildOutfitChangeEventDescription(actor, transition.previous, transition.current);
-                    if (eventText.empty()) {
+                    const std::string actionClause =
+                        BuildOutfitChangeActionClause(actor, transition.previous, transition.current);
+                    if (actionClause.empty()) {
                         state->scheduler.CommitTransitionOutcome(
                             transition.actorFormID,
                             transition.current,
@@ -986,6 +1019,14 @@ namespace FashionPolice {
                             /*enteredSuppressedScene=*/false);
                         continue;
                     }
+
+                    const std::string actorName = SafeActorDisplayName(actor);
+                    const std::string eventPayload = g_exports.customSchemaRegistered
+                        ? fmt::format(
+                              R"({{"actor":"{}","action":"{}"}})",
+                              EscapeJsonString(actorName),
+                              EscapeJsonString(actionClause))
+                        : fmt::format("{} {}", actorName, actionClause);
 
                     state->scheduler.CommitTransitionOutcome(
                         transition.actorFormID,
@@ -996,17 +1037,18 @@ namespace FashionPolice {
 
                     const int eventId = g_exports.registerEvent(
                         eventType,
-                        eventText.c_str(),
+                        eventPayload.c_str(),
                         transition.actorFormID,
                         0u,
                         nullptr,
                         0u);
                     spdlog::debug(
-                        "[SkyrimNet] Emitted settled outfit-change event '{}' (id={}) for {:08X}: {}",
+                        "[SkyrimNet] Emitted settled outfit-change event '{}' (id={}) for {:08X}: {} {}",
                         eventType,
                         eventId,
                         transition.actorFormID,
-                        eventText);
+                        actorName,
+                        actionClause);
                 }
             } catch (const std::exception& e) {
                 spdlog::error("[SkyrimNet] Exception in ProcessScheduledEventsOnMainThread: {}", e.what());
@@ -1281,9 +1323,9 @@ namespace FashionPolice {
 
                 if (g_exports.registerEventSchema) {
                     constexpr const char* kFieldsJson =
-                        R"json([{"name":"data","type":0,"required":true,"description":"Summary of the actor's clothing change"}])json";
+                        R"json([{"name":"actor","type":0,"required":true,"description":"Name of the actor"},{"name":"action","type":0,"required":true,"description":"Description of the clothing change"}])json";
                     constexpr const char* kFormatsJson =
-                        R"json({"recent_events":"{{data}} ({{time_desc}})","raw":"{{data}}","compact":"{{data}}","verbose":"{{data}}"})json";
+                        R"json({"recent_events":"{{actor}} {{action}} ({{time_desc}})","raw":"{{actor}} {{action}}","compact":"{{actor}} {{action}}","verbose":"*{{action}}*"})json";
                     const std::string flagsJson = fmt::format(
                         R"json({{"ephemeral":false,"shortLived":false,"interrupt":false,"allowReaction":{}}})json",
                         cfg.skyrimNetAllowEventReaction ? "true" : "false");

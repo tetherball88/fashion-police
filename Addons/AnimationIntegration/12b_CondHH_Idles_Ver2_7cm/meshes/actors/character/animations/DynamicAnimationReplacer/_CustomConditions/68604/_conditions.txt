@@ -1,0 +1,6 @@
+IsWornHasKeyword("Skyrim.esm" | 0x0006C0ED) OR
+IsWornHasKeyword("Skyrim.esm" | 0x0010CD12) AND
+NOT IsFactionRankLessThan(7, "TT_FashionPolice.esp" | 0x00085D) AND
+IsFemale() AND
+NOT IsWeaponDrawn() AND
+Random(0.25)

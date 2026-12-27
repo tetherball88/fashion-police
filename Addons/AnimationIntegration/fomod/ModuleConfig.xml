@@ -205,10 +205,11 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                         </plugin>
 
                         <plugin name="Modern Female Sitting Overhaul (MFSAO)">
-                            <description>Automatically detects high heels and heavy/light outfits for all sitting animations. No HighHeelsCondition or keyword patches needed.</description>
-                            <files>
-                                <folder source="05_SDB_MFSAO" destination="" priority="0" />
-                            </files>
+                            <description>Automatically detects high heels and heavy/light outfits for all sitting animations. No HighHeelsCondition or keyword patches needed. Choose your minimum heel height (7+ cm, 11+ cm, or any height) on the final page.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="UseMFSAO">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -225,10 +226,13 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                         </plugin>
 
                         <plugin name="Walk With Elegance">
-                            <description>Automatically detects high heels, long dresses/skirts, heavy armor, and light armor without needing ArmorFrameWork. Fantasy race animations are untouched.</description>
+                            <description>Automatically detects high heels, long dresses/skirts, heavy armor, and light armor without needing ArmorFrameWork. Fantasy race animations are untouched. Choose your minimum heel height (7+ cm, 11+ cm, or any height) on the final page.</description>
                             <files>
                                 <folder source="06_WalkWithElegance" destination="" priority="0" />
                             </files>
+                            <conditionFlags>
+                                <flag name="UseWWE">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -449,10 +453,11 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                         </plugin>
 
                         <plugin name="Standard (Ver A / Ver B)">
-                            <description>Detects all high heels automatically with Fashion Police. You can safely disable CondHHW.esp and its KID file.</description>
-                            <files>
-                                <folder source="10_CondHH_Walk_Standard" destination="" priority="0" />
-                            </files>
+                            <description>Detects high heels automatically with Fashion Police (choose your minimum heel height on the next page). You can safely disable CondHHW.esp and its KID file.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="UseCondHHWalkStd">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -470,10 +475,11 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                         </plugin>
 
                         <plugin name="Mixed (Ver Mixed)">
-                            <description>Detects all high heels automatically with Fashion Police (for the Mixed version). You can safely disable CondHHW.esp and its KID file.</description>
-                            <files>
-                                <folder source="10b_CondHH_Walk_Mixed" destination="" priority="0" />
-                            </files>
+                            <description>Detects high heels automatically with Fashion Police for the Mixed version (choose your minimum heel height on the next page). You can safely disable CondHHW.esp and its KID file.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="UseCondHHWalkMixed">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -495,10 +501,11 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                 <group name="Conditional HH Sitting" type="SelectAny">
                     <plugins order="Explicit">
                         <plugin name="Conditional HH Sitting">
-                            <description>Detects all high heels automatically with Fashion Police. You can safely disable CondHHW.esp and its KID file.</description>
-                            <files>
-                                <folder source="11_CondHH_Sitting" destination="" priority="0" />
-                            </files>
+                            <description>Detects high heels automatically with Fashion Police (choose your minimum heel height on the next page). You can safely disable CondHHW.esp and its KID file.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="UseCondHHSit">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -538,10 +545,11 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                         </plugin>
 
                         <plugin name="Ver 1">
-                            <description>Detects all high heels automatically with Fashion Police (for Ver 1). You can safely disable CondHHW.esp and its KID file.</description>
-                            <files>
-                                <folder source="12_CondHH_Idles_Ver1" destination="" priority="0" />
-                            </files>
+                            <description>Detects high heels automatically with Fashion Police for Ver 1 (choose your minimum heel height on the next page). You can safely disable CondHHW.esp and its KID file.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="UseCondHHIdle1">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -559,10 +567,11 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                         </plugin>
 
                         <plugin name="Ver 2">
-                            <description>Detects all high heels automatically with Fashion Police (for Ver 2). You can safely disable CondHHW.esp and its KID file.</description>
-                            <files>
-                                <folder source="12b_CondHH_Idles_Ver2" destination="" priority="0" />
-                            </files>
+                            <description>Detects high heels automatically with Fashion Police for Ver 2 (choose your minimum heel height on the next page). You can safely disable CondHHW.esp and its KID file.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="UseCondHHIdle2">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -580,10 +589,11 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
                         </plugin>
 
                         <plugin name="Ver 3">
-                            <description>Detects all high heels automatically with Fashion Police (for Ver 3). You can safely disable CondHHW.esp and its KID file.</description>
-                            <files>
-                                <folder source="12c_CondHH_Idles_Ver3" destination="" priority="0" />
-                            </files>
+                            <description>Detects high heels automatically with Fashion Police for Ver 3 (choose your minimum heel height on the next page). You can safely disable CondHHW.esp and its KID file.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="UseCondHHIdle3">On</flag>
+                            </conditionFlags>
                             <typeDescriptor>
                                 <dependencyType>
                                     <defaultType name="Optional" />
@@ -629,5 +639,288 @@ Works for both player and NPCs (Modular, Simple, and Hovering Magic). No A.N.D. 
             </optionalFileGroups>
         </installStep>
 
+        <installStep name="High-Heel Height Threshold">
+            <visible operator="Or">
+                <flagDependency flag="UseMFSAO" value="On" />
+                <flagDependency flag="UseWWE" value="On" />
+                <flagDependency flag="UseCondHHWalkStd" value="On" />
+                <flagDependency flag="UseCondHHWalkMixed" value="On" />
+                <flagDependency flag="UseCondHHSit" value="On" />
+                <flagDependency flag="UseCondHHIdle1" value="On" />
+                <flagDependency flag="UseCondHHIdle2" value="On" />
+                <flagDependency flag="UseCondHHIdle3" value="On" />
+            </visible>
+            <optionalFileGroups order="Explicit">
+                <group name="Minimum Heel Height for High-Heel Animations" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="Medium &amp; Tall Heels — 7+ cm (Recommended)">
+                            <description>Triggers high-heel walks, sits, and idles on medium-to-tall heels and stilettos (7+ cm / ~2.75+ inches, FP_HeelHeightFaction &gt;= 7).
+
+Skips low 4–6 cm block-heeled boots and modest pumps so everyday heeled boots keep a natural walk and sit. You can always fine-tune the exact cm threshold in OAR (Shift + O).</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="HeelTier">7cm</flag>
+                            </conditionFlags>
+                            <typeDescriptor>
+                                <type name="Recommended" />
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Tall Heels &amp; Stilettos Only — 11+ cm">
+                            <description>Triggers high-heel walks, sits, and idles only on dramatic tall stilettos and platforms (11+ cm / ~4.3+ inches, FP_HeelHeightFaction &gt;= 11).
+
+Leaves both low block heels (4–6 cm) and mid-heeled armor/fantasy boots (7–10 cm) on normal walks and sits.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="HeelTier">11cm</flag>
+                            </conditionFlags>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+
+                        <plugin name="All High Heels — Any Height (4+ cm)">
+                            <description>Triggers high-heel animations on every pair of high heels detected by Fashion Police regardless of height (4+ cm, FP_FootwearFaction == 2), including low block-heeled boots and modest pumps.</description>
+                            <files />
+                            <conditionFlags>
+                                <flag name="HeelTier">Any</flag>
+                            </conditionFlags>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+
     </installSteps>
+
+    <conditionalFileInstalls>
+        <patterns>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseMFSAO" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="05_SDB_MFSAO_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseMFSAO" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="05_SDB_MFSAO_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseMFSAO" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="05_SDB_MFSAO_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseWWE" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="06b_WalkWithElegance_Heels_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseWWE" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="06b_WalkWithElegance_Heels_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseWWE" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="06b_WalkWithElegance_Heels_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHWalkStd" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="10_CondHH_Walk_Standard_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHWalkStd" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="10_CondHH_Walk_Standard_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHWalkStd" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="10_CondHH_Walk_Standard_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHWalkMixed" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="10b_CondHH_Walk_Mixed_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHWalkMixed" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="10b_CondHH_Walk_Mixed_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHWalkMixed" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="10b_CondHH_Walk_Mixed_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHSit" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="11_CondHH_Sitting_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHSit" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="11_CondHH_Sitting_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHSit" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="11_CondHH_Sitting_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle1" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="12_CondHH_Idles_Ver1_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle1" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="12_CondHH_Idles_Ver1_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle1" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="12_CondHH_Idles_Ver1_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle2" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="12b_CondHH_Idles_Ver2_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle2" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="12b_CondHH_Idles_Ver2_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle2" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="12b_CondHH_Idles_Ver2_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle3" value="On" />
+                    <flagDependency flag="HeelTier" value="7cm" />
+                </dependencies>
+                <files>
+                    <folder source="12c_CondHH_Idles_Ver3_7cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle3" value="On" />
+                    <flagDependency flag="HeelTier" value="11cm" />
+                </dependencies>
+                <files>
+                    <folder source="12c_CondHH_Idles_Ver3_11cm" destination="" priority="0" />
+                </files>
+            </pattern>
+            <pattern>
+                <dependencies operator="And">
+                    <flagDependency flag="UseCondHHIdle3" value="On" />
+                    <flagDependency flag="HeelTier" value="Any" />
+                </dependencies>
+                <files>
+                    <folder source="12c_CondHH_Idles_Ver3_Any" destination="" priority="0" />
+                </files>
+            </pattern>
+        </patterns>
+    </conditionalFileInstalls>
 </config>

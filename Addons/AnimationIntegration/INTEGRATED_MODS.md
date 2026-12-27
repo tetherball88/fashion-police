@@ -22,6 +22,7 @@ Exact list of every patched animation/submod across all 13 integrated mods, **wh
 | `FP_OutfitFitFaction` | `0x850` | `0` = Tight, `1` = Fitted, `2` = Loose, `3` = Bulky *(absent when naked)* |
 | `FP_OutfitMaterialFaction` | `0x857` | `0` = Soft, `1` = Hard, `2` = Mixed, `3` = Transparent *(absent when naked)* |
 | `FP_FootwearFaction` | `0x858` | `0` = Barefoot, `1` = Flat / Boots / Shoes, `2` = High Heels |
+| `FP_HeelHeightFaction` | `0x85D` | `1..30` = effective heel height in centimeters *(present only when wearing high heels; absent when flat or barefoot)* |
 | `FP_VisibleUnderwearFaction` | `0x85A` | `1` = Top (Bra), `2` = Bottom (Panties), `3` = Both *(absent when none)* |
 | `FP_WarmthFaction` | `0x85B` | `0..100` = whole-outfit warmth (`0` = naked, `55+` = warm winter gear, `100` = arctic fur) |
 | `FP_SkirtFaction` | `0x85C` | `1` (present) = wearing skirt, dress, or robe enclosing legs front & back |
@@ -103,24 +104,33 @@ Exact list of every patched animation/submod across all 13 integrated mods, **wh
 
 **Replaces:** `HighHeelsCondition.esp`, KID `HighHeel` keywords, and `ArmorHeavy` / `ArmorLight` slot checks across all 32 sitting submods (Chairs, Misc Chairs, Benches, Barstools/Tables, Solitude/Riften/Morthal Thrones, Stools).
 
+### High-Heel Threshold (`<Heels>`) by FOMOD Preset (Page 4)
+Shared across **MFSAO**, **Walk With Elegance**, and **Conditional HH Walk / Sitting / Idles** (customizable anytime in OAR `Shift + O`):
+
+| FOMOD Heel Tier | OAR Condition (`<Heels>`) | Legacy DAR Condition (`<Heels_DAR>`) | What Triggers It |
+| :--- | :--- | :--- | :--- |
+| **Medium & Tall — `7+ cm`** *(Recommended)* | `FP_HeelHeightFaction (0x85D) >= 7` | `NOT IsFactionRankLessThan(7, "TT_FashionPolice.esp" \| 0x00085D)` | Medium/tall heels & stilettos (`>= 7 cm` / `~2.75"+`); skips low `4–6 cm` block-heeled boots and modest pumps |
+| **Tall / Stilettos Only — `11+ cm`** | `FP_HeelHeightFaction (0x85D) >= 11` | `NOT IsFactionRankLessThan(11, "TT_FashionPolice.esp" \| 0x00085D)` | Dramatic tall stilettos & platforms (`>= 11 cm` / `~4.3"+`) only; leaves `4–10 cm` heeled boots on normal animations |
+| **All High Heels — Any (`4+ cm`)** | `FP_FootwearFaction (0x858) == 2` | `IsInFaction("TT_FashionPolice.esp" \| 0x00085D)` | Every high-heel shoe/boot/pump detected by Fashion Police regardless of height |
+
 | Animation / Submod Group | Submods Patched | When It Plays | Exact Fashion Police Condition |
 | :--- | :--- | :--- | :--- |
-| **High-heel sits (No Armor / Thrones / Stool)** | `a1MISC_Chairs_NA_HH`, `b1CHAIRS_NA_HH`, `c1BENCHES_NA_HH`, `d1BARSTOOL_TABLE_NA_HH`, `e1SolitudeThrone_HH`, `e2RiftenThrone_HH`, `e3MorthalThrone_HH`, `f1ExtStool_HH` | FP high heels detected | `FP_FootwearFaction (0x858) == 2` |
-| **Non-heel sits (No Armor / Thrones / Stool)** | `a1MISC_Chairs_NA`, `b1CHAIRS_NA`, `c1BENCHES_NA`, `d1BARSTOOL_TABLE_NA`, `e1SolitudeThrone`, `e2RiftenThrone`, `e3MorthalThrone`, `f1ExtStool` | FP high heels **not** detected | `NOT (FP_FootwearFaction (0x858) == 2)` |
-| **Light armor sits (flat / barefoot)** | `a2MISC_Chairs_LA`, `b2CHAIRS_LA`, `c2BENCHES_LA`, `d2BARSTOOL_TABLE_LA` | FP tight/fitted non-hard outfit **and** no high heels | `NOT (FP_FootwearFaction (0x858) == 2)` **AND** `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `IsInFaction(FP_OutfitFitFaction, 0x850)` **AND** `FP_OutfitFitFaction (0x850) <= 1` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 1)` |
-| **Light armor sits (high heels)** | `a2MISC_Chairs_LA_HH`, `b2CHAIRS_LA_HH`, `c2BENCHES_LA_HH`, `d2BARSTOOL_TABLE_LA_HH` | FP tight/fitted non-hard outfit **and** high heels | `FP_FootwearFaction (0x858) == 2` **AND** `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `IsInFaction(FP_OutfitFitFaction, 0x850)` **AND** `FP_OutfitFitFaction (0x850) <= 1` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 1)` |
-| **Heavy armor sits (flat / barefoot)** | `a3MISC_Chairs_HA`, `b3CHAIRS_HA`, `c3BENCHES_HA`, `d3BARSTOOL_TABLE_HA` | FP bulky/hard armor **and** no high heels | `NOT (FP_FootwearFaction (0x858) == 2)` **AND** (`FP_OutfitFitFaction (0x850) == 3` **OR** (`FP_OutfitMaterialFaction (0x857) == 1` **AND** `FP_OutfitFitFaction (0x850) >= 1`)) |
-| **Heavy armor sits (high heels)** | `a3MISC_Chairs_HA_HH`, `b3CHAIRS_HA_HH`, `c3BENCHES_HA_HH`, `d3BARSTOOL_TABLE_HA_HH` | FP bulky/hard armor **and** high heels | `FP_FootwearFaction (0x858) == 2` **AND** (`FP_OutfitFitFaction (0x850) == 3` **OR** (`FP_OutfitMaterialFaction (0x857) == 1` **AND** `FP_OutfitFitFaction (0x850) >= 1`)) |
+| **High-heel sits (No Armor / Thrones / Stool)** | `a1MISC_Chairs_NA_HH`, `b1CHAIRS_NA_HH`, `c1BENCHES_NA_HH`, `d1BARSTOOL_TABLE_NA_HH`, `e1SolitudeThrone_HH`, `e2RiftenThrone_HH`, `e3MorthalThrone_HH`, `f1ExtStool_HH` | Meets selected `<Heels>` threshold | `<Heels>` *(default: `FP_HeelHeightFaction (0x85D) >= 7`)* |
+| **Non-heel sits (No Armor / Thrones / Stool)** | `a1MISC_Chairs_NA`, `b1CHAIRS_NA`, `c1BENCHES_NA`, `d1BARSTOOL_TABLE_NA`, `e1SolitudeThrone`, `e2RiftenThrone`, `e3MorthalThrone`, `f1ExtStool` | Below selected `<Heels>` threshold (barefoot, flat, or shorter heels) | `NOT (<Heels>)` |
+| **Light armor sits (non-heel)** | `a2MISC_Chairs_LA`, `b2CHAIRS_LA`, `c2BENCHES_LA`, `d2BARSTOOL_TABLE_LA` | FP tight/fitted non-hard outfit **and** below `<Heels>` threshold | `NOT (<Heels>)` **AND** `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `IsInFaction(FP_OutfitFitFaction, 0x850)` **AND** `FP_OutfitFitFaction (0x850) <= 1` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 1)` |
+| **Light armor sits (high heels)** | `a2MISC_Chairs_LA_HH`, `b2CHAIRS_LA_HH`, `c2BENCHES_LA_HH`, `d2BARSTOOL_TABLE_LA_HH` | FP tight/fitted non-hard outfit **and** meets `<Heels>` threshold | `<Heels>` **AND** `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `IsInFaction(FP_OutfitFitFaction, 0x850)` **AND** `FP_OutfitFitFaction (0x850) <= 1` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 1)` |
+| **Heavy armor sits (non-heel)** | `a3MISC_Chairs_HA`, `b3CHAIRS_HA`, `c3BENCHES_HA`, `d3BARSTOOL_TABLE_HA` | FP bulky/hard armor **and** below `<Heels>` threshold | `NOT (<Heels>)` **AND** (`FP_OutfitFitFaction (0x850) == 3` **OR** (`FP_OutfitMaterialFaction (0x857) == 1` **AND** `FP_OutfitFitFaction (0x850) >= 1`)) |
+| **Heavy armor sits (high heels)** | `a3MISC_Chairs_HA_HH`, `b3CHAIRS_HA_HH`, `c3BENCHES_HA_HH`, `d3BARSTOOL_TABLE_HA_HH` | FP bulky/hard armor **and** meets `<Heels>` threshold | `<Heels>` **AND** (`FP_OutfitFitFaction (0x850) == 3` **OR** (`FP_OutfitMaterialFaction (0x857) == 1` **AND** `FP_OutfitFitFaction (0x850) >= 1`)) |
 
 ---
 
 ## 7. Walk With Elegance (`WalkWithElegance`)
 
-**Replaces:** `ArmorFrameWork.esm` keyword checks. *(Fantasy folders `Claws`, `Cyborg`, `Fins`, `Fly`, `Hooves` are untouched.)*
+**Replaces:** `ArmorFrameWork.esm` keyword checks. *(Fantasy folders `Claws`, `Cyborg`, `Fins`, `Fly`, `Hooves` are untouched.)* Uses your FOMOD Page 4 `<Heels>` preset (`7+ cm` Recommended, `11+ cm`, or `Any 4+ cm`) on `Heels`.
 
 | Animation / Submod | When It Plays | Exact Fashion Police Condition |
 | :--- | :--- | :--- |
-| **High-heels walk**<br>`Heels` | FP high heels detected | `FP_FootwearFaction (0x858) == 2` |
+| **High-heels walk**<br>`Heels` | Meets selected `<Heels>` threshold | `<Heels>` *(default: `FP_HeelHeightFaction (0x85D) >= 7`)* |
 | **Long dress walk**<br>`LDress`, `LDressF`, `LDressM` | FP skirt / dress / robe detected | `IsInFaction(FP_SkirtFaction, 0x85C)` |
 | **Heavy armor walk**<br>`HeavyArmor`, `HeavyArmorF`, `HeavyArmorM` | FP bulky outfit **or** hard non-skin-tight armor | `FP_OutfitFitFaction (0x850) == 3`<br>**OR** (`FP_OutfitMaterialFaction (0x857) == 1` **AND** `FP_OutfitFitFaction (0x850) >= 1`) |
 | **Light armor walk**<br>`LightArmor`, `LightArmorF`, `LightArmorM` | FP tight/fitted outfit that is **not** hard material | `IsInFaction(FP_ModestyFaction, 0x800)` **AND** `IsInFaction(FP_OutfitFitFaction, 0x850)` **AND** `FP_OutfitFitFaction (0x850) <= 1` **AND** `NOT (FP_OutfitMaterialFaction (0x857) == 1)` |
@@ -162,14 +172,14 @@ Exact list of every patched animation/submod across all 13 integrated mods, **wh
 
 ## 11–13. Legacy DAR High-Heel Packs
 
-**Replaces:** `CondHHW.esp|0x800` and `ConditionalHHWalk_KID.ini` in every `_conditions.txt` file.
+**Replaces:** `CondHHW.esp|0x800` and `ConditionalHHWalk_KID.ini` in every `_conditions.txt` file. Uses your FOMOD Page 4 `<Heels_DAR>` threshold (`7+ cm` Recommended, `11+ cm`, or `Any 4+ cm` — see table in Section 6).
 
 | Animation Pack | DAR Folder(s) Patched | When It Plays | Exact Fashion Police Condition |
 | :--- | :--- | :--- | :--- |
-| **Conditional HH Walk (Standard Ver A / B)** | `68599` | FP high heels detected (female, weapon sheathed) | `IsWornHasKeyword("TT_FashionPolice.esp" \| 0x000828)` (`FP_Part_Heels`) |
-| **Conditional HH Walk (Ver Mixed)** | `68598`, `68599` | FP high heels detected (female, weapon sheathed) | `IsWornHasKeyword("TT_FashionPolice.esp" \| 0x000828)` (`FP_Part_Heels`) |
-| **Conditional HH Sitting** | `16191635`, `16191636`, `16191637` | FP high heels detected (female sitting) | `IsWornHasKeyword("TT_FashionPolice.esp" \| 0x000828)` (`FP_Part_Heels`) |
-| **Conditional HH Idles (Ver 1 / Ver 2 / Ver 3)** | `68600` (Ver 1), `68601–68606` (Ver 2), `68600–68606` (Ver 3) | FP high heels detected (female, weapon sheathed) | `IsWornHasKeyword("TT_FashionPolice.esp" \| 0x000828)` (`FP_Part_Heels`) |
+| **Conditional HH Walk (Standard Ver A / B)** | `68599` | Meets `<Heels_DAR>` threshold (female, weapon sheathed) | `<Heels_DAR>` *(default: `NOT IsFactionRankLessThan(7, "TT_FashionPolice.esp" \| 0x00085D)`)* |
+| **Conditional HH Walk (Ver Mixed)** | `68598`, `68599` | Meets `<Heels_DAR>` threshold (female, weapon sheathed) | `<Heels_DAR>` *(default: `NOT IsFactionRankLessThan(7, "TT_FashionPolice.esp" \| 0x00085D)`)* |
+| **Conditional HH Sitting** | `16191635`, `16191636`, `16191637` | Meets `<Heels_DAR>` threshold (female sitting) | `<Heels_DAR>` *(default: `NOT IsFactionRankLessThan(7, "TT_FashionPolice.esp" \| 0x00085D)`)* |
+| **Conditional HH Idles (Ver 1 / Ver 2 / Ver 3)** | `68600` (Ver 1), `68601–68606` (Ver 2), `68600–68606` (Ver 3) | Meets `<Heels_DAR>` threshold (female, weapon sheathed) | `<Heels_DAR>` *(default: `NOT IsFactionRankLessThan(7, "TT_FashionPolice.esp" \| 0x00085D)`)* |
 
 ---
 
