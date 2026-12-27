@@ -168,6 +168,10 @@ namespace FashionPolice {
         constexpr RE::FormID kArmorManakinFormID = 0x00107611u;
         constexpr RE::FormID kPlayerHouseMannequinFormID = 0x00089A85u;
         constexpr std::uint32_t kHearthfireMannequinLocalFormID = 0x0008B32u;
+        constexpr std::uint32_t kChildClassSkyrimLocalID = 0x013279u;
+        constexpr std::uint32_t kMaleChildVoiceSkyrimLocalID = 0x013AE8u;
+        constexpr std::uint32_t kFemaleChildVoiceSkyrimLocalID = 0x013AE9u;
+        constexpr std::uint32_t kAdoptableFactionHearthfireLocalID = 0x004290u;
 
         bool EqualsIgnoreCaseAscii(std::string_view a, std::string_view b) noexcept {
             if (a.size() != b.size()) {
@@ -277,6 +281,156 @@ namespace FashionPolice {
             return nullptr;
         }
 
+        std::uint32_t GetSkyrimOriginLocalID(const RE::TESForm* form) noexcept {
+            if (!form) {
+                return 0u;
+            }
+            const auto* origin = form->GetFile(0);
+            if (!origin || !origin->fileName || origin->fileName[0] == '\0') {
+                return 0u;
+            }
+            return EqualsIgnoreCaseAscii(origin->fileName, "Skyrim.esm") ? form->GetLocalFormID() : 0u;
+        }
+
+        bool IsCanonicalChildRaceLocalID(std::uint32_t localID) noexcept {
+            switch (localID) {
+                case 0x02C659u:  // ImperialRaceChild
+                case 0x02C65Au:  // RedguardRaceChild
+                case 0x02C65Bu:  // NordRaceChild
+                case 0x02C65Cu:  // BretonRaceChild
+                case 0x108272u:  // BretonRaceChildVampire
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        std::uint32_t FindParentChildRaceSkyrimLocalID(const RE::TESRace* race) noexcept {
+            if (!race) {
+                return 0u;
+            }
+            if (race->morphRace) {
+                const std::uint32_t morphId = GetSkyrimOriginLocalID(race->morphRace);
+                if (IsCanonicalChildRaceLocalID(morphId)) {
+                    return morphId;
+                }
+            }
+            constexpr std::size_t kMaxHops = 8u;
+            std::array<const RE::TESRace*, kMaxHops> visited{};
+            std::size_t visitedCount = 0u;
+            visited[visitedCount++] = race;
+
+            const RE::TESRace* current = race->armorParentRace;
+            while (current && visitedCount < kMaxHops) {
+                const std::uint32_t curId = GetSkyrimOriginLocalID(current);
+                if (IsCanonicalChildRaceLocalID(curId)) {
+                    return curId;
+                }
+                for (std::size_t i = 0u; i < visitedCount; ++i) {
+                    if (visited[i] == current) {
+                        return 0u;
+                    }
+                }
+                visited[visitedCount++] = current;
+                current = current->armorParentRace;
+            }
+            return 0u;
+        }
+
+        const RE::BGSVoiceType* GetMaleChildVoice() noexcept {
+            static std::atomic<const RE::BGSVoiceType*> s_form{nullptr};
+            if (const auto* cached = s_form.load(std::memory_order_acquire)) {
+                return cached;
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                if (const auto* looked = dh->LookupForm<RE::BGSVoiceType>(kMaleChildVoiceSkyrimLocalID, "Skyrim.esm")) {
+                    s_form.store(looked, std::memory_order_release);
+                    return looked;
+                }
+            }
+            return nullptr;
+        }
+
+        const RE::BGSVoiceType* GetFemaleChildVoice() noexcept {
+            static std::atomic<const RE::BGSVoiceType*> s_form{nullptr};
+            if (const auto* cached = s_form.load(std::memory_order_acquire)) {
+                return cached;
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                if (const auto* looked =
+                        dh->LookupForm<RE::BGSVoiceType>(kFemaleChildVoiceSkyrimLocalID, "Skyrim.esm")) {
+                    s_form.store(looked, std::memory_order_release);
+                    return looked;
+                }
+            }
+            return nullptr;
+        }
+
+        const RE::TESClass* GetChildClass() noexcept {
+            static std::atomic<const RE::TESClass*> s_form{nullptr};
+            if (const auto* cached = s_form.load(std::memory_order_acquire)) {
+                return cached;
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                if (const auto* looked = dh->LookupForm<RE::TESClass>(kChildClassSkyrimLocalID, "Skyrim.esm")) {
+                    s_form.store(looked, std::memory_order_release);
+                    return looked;
+                }
+            }
+            return nullptr;
+        }
+
+        const RE::TESFaction* GetAdoptableChildFaction() noexcept {
+            static std::atomic<const RE::TESFaction*> s_form{nullptr};
+            static std::atomic<bool> s_lookedUp{false};
+            if (s_lookedUp.load(std::memory_order_acquire)) {
+                return s_form.load(std::memory_order_acquire);
+            }
+            if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+                const auto* looked =
+                    dh->LookupForm<RE::TESFaction>(kAdoptableFactionHearthfireLocalID, "HearthFires.esm");
+                s_form.store(looked, std::memory_order_release);
+                s_lookedUp.store(true, std::memory_order_release);
+                return looked;
+            }
+            return nullptr;
+        }
+
+        bool IsChildVoiceType(const RE::BGSVoiceType* voice) noexcept {
+            if (!voice) {
+                return false;
+            }
+            const auto* maleV = GetMaleChildVoice();
+            const auto* femaleV = GetFemaleChildVoice();
+            if (maleV || femaleV) {
+                return voice == maleV || voice == femaleV;
+            }
+            const std::uint32_t skyrimId = GetSkyrimOriginLocalID(voice);
+            return skyrimId == kMaleChildVoiceSkyrimLocalID || skyrimId == kFemaleChildVoiceSkyrimLocalID;
+        }
+
+        bool IsChildClassForm(const RE::TESClass* npcClass) noexcept {
+            if (!npcClass) {
+                return false;
+            }
+            if (const auto* childCls = GetChildClass()) {
+                return npcClass == childCls;
+            }
+            return GetSkyrimOriginLocalID(npcClass) == kChildClassSkyrimLocalID;
+        }
+
+        bool HasBaseFactionAnyRank(const RE::TESNPC* base, const RE::TESFaction* faction) noexcept {
+            if (!base || !faction) {
+                return false;
+            }
+            for (const auto& fr : base->factions) {
+                if (fr.faction == faction) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         bool HasAnyOutfitItemInInventory(
             const RE::BGSOutfit* outfit,
             const RE::InventoryChanges* invChanges) noexcept {
@@ -339,15 +493,59 @@ namespace FashionPolice {
         const char* bgPrimary = race ? race->behaviorGraphs[primarySex].GetModel() : nullptr;
         const char* bgFallback = race ? race->behaviorGraphs[fallbackSex].GetModel() : nullptr;
 
+        bool hasRaceDefaultChildVoice = false;
+        bool hasRaceChargenPresetChildVoice = false;
+        if (race) {
+            for (const auto* vt : race->defaultVoiceTypes) {
+                if (IsChildVoiceType(vt)) {
+                    hasRaceDefaultChildVoice = true;
+                    break;
+                }
+            }
+            if (!hasRaceDefaultChildVoice) {
+                for (std::size_t idx = 0u; idx < RE::SEXES::kTotal && !hasRaceChargenPresetChildVoice; ++idx) {
+                    const auto* fr = race->faceRelatedData[idx];
+                    if (!fr || !fr->presetNPCs) {
+                        continue;
+                    }
+                    for (const auto* preset : *fr->presetNPCs) {
+                        if (preset && !preset->IsDeleted() && IsChildVoiceType(preset->voiceType)) {
+                            hasRaceChargenPresetChildVoice = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        const auto* adoptableFaction = GetAdoptableChildFaction();
+        const bool isInAdoptableFaction =
+            adoptableFaction != nullptr &&
+            (actor->IsInFaction(adoptableFaction) || HasBaseFactionAnyRank(base, adoptableFaction));
+
+        const bool isChildRace =
+            race != nullptr &&
+            (race->IsChildRace() || (race->morphRace != nullptr && race->morphRace->IsChildRace()));
+
         const Core::ActorEligibilitySignals signals{
             .isDeleted = actor->IsDeleted(),
+            .isPlayer = actor->IsPlayerRef(),
             .isChild = actor->IsChild(),
             .hasRace = race != nullptr,
-            .isChildRace = race ? race->IsChildRace() : false,
+            .isChildRace = isChildRace,
             .isMannequin = isMannequin,
             .hasActorTypeNpc = hasActorTypeNpc,
             .primaryBehaviorGraph = bgPrimary ? std::string_view{bgPrimary} : std::string_view{},
             .fallbackBehaviorGraph = bgFallback ? std::string_view{bgFallback} : std::string_view{},
+            .raceSkyrimLocalId = GetSkyrimOriginLocalID(race),
+            .parentChildRaceSkyrimLocalId = FindParentChildRaceSkyrimLocalID(race),
+            .raceMaleHeight = race ? race->data.height[RE::SEXES::kMale] : 1.0f,
+            .raceFemaleHeight = race ? race->data.height[RE::SEXES::kFemale] : 1.0f,
+            .hasRaceDefaultChildVoice = hasRaceDefaultChildVoice,
+            .hasRaceChargenPresetChildVoice = hasRaceChargenPresetChildVoice,
+            .hasNpcChildClass = base ? IsChildClassForm(base->npcClass) : false,
+            .hasNpcChildVoice = base ? IsChildVoiceType(base->voiceType) : false,
+            .isInAdoptableFaction = isInAdoptableFaction,
         };
         return Core::IsEligibleHumanoidSignals(signals);
     }

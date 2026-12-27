@@ -196,7 +196,8 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             }
 
                             case SKSE::MessagingInterface::kDataLoaded: {
-                                FashionPolice::InitMainThreadId();
+                                // Do NOT call InitMainThreadId() here: Skyrim AE/SE dispatches kDataLoaded on the
+                                // background data-loader thread, whereas SKSEPluginLoad runs on the real main thread.
                                 const auto dataRoot = GetDataRoot();
                                 auto& runtime = FashionPolice::CoverageRuntimeService::GetInstance();
                                 runtime.LoadConfiguration(dataRoot);

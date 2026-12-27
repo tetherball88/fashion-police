@@ -154,6 +154,7 @@ namespace FashionPolice::Core {
 
     struct ActorEligibilitySignals {
         bool isDeleted = false;
+        bool isPlayer = false;
         bool isChild = false;
         bool hasRace = false;
         bool isChildRace = false;
@@ -161,6 +162,16 @@ namespace FashionPolice::Core {
         bool hasActorTypeNpc = false;
         std::string_view primaryBehaviorGraph{};
         std::string_view fallbackBehaviorGraph{};
+        // Read-only child-identity fallback signals for overhauls that strip RACE_DATA::Flag::kChild
+        std::uint32_t raceSkyrimLocalId = 0u;
+        std::uint32_t parentChildRaceSkyrimLocalId = 0u;
+        float raceMaleHeight = 1.0f;
+        float raceFemaleHeight = 1.0f;
+        bool hasRaceDefaultChildVoice = false;
+        bool hasRaceChargenPresetChildVoice = false;
+        bool hasNpcChildClass = false;
+        bool hasNpcChildVoice = false;
+        bool isInAdoptableFaction = false;
     };
 
     [[nodiscard]] bool IsEligibleHumanoidSignals(const ActorEligibilitySignals& signals) noexcept;

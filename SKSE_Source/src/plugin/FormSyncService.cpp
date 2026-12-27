@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cstdint>
 #include <exception>
+#include <mutex>
 #include <span>
 #include <string>
 #include <string_view>
@@ -62,9 +63,12 @@ namespace FashionPolice {
         std::size_t g_resolvedArmorKeywordCount = 0;
         std::atomic<bool> g_formsReady{false};
         std::atomic<DWORD> g_mainThreadId{0};
-        // Main-thread-only monotonic record of synced keyword masks per TESObjectARMO FormID.
+        // Monotonic record of synced keyword masks per TESObjectARMO FormID.
+        // Guarded by g_syncedArmorKeywordsMutex because SKSE TaskInterface::AddTask callbacks can
+        // execute on Skyrim BSJobs threads while direct callers (e.g. WarmthHook/console) run on the main thread.
         // Prevents multi-actor male/female or occlusion differences from repeatedly calling
         // RemoveKeywords/AddKeywords (avoiding BGSKeywordForm::keywords free() UAF windows & log spam).
+        std::mutex g_syncedArmorKeywordsMutex;
         std::unordered_map<std::uint32_t, Core::ArmorKeywordSet> g_syncedArmorKeywords;
 
         bool IsEntryActiveForArmor(const ArmorKeywordEntry& e, const Core::ArmorKeywordSet& kwSet) noexcept {
@@ -94,6 +98,7 @@ namespace FashionPolice {
                 return 0u;
             }
 
+            std::scoped_lock lock(g_syncedArmorKeywordsMutex);
             const std::span<RE::BGSKeyword* const> existing = armor->GetKeywords();
 
             // Check whether this global TESObjectARMO already carries an FP_Fit_* keyword (either from a
@@ -307,13 +312,17 @@ namespace FashionPolice {
     }
 
     void ResolvePluginForms() {
-        InitMainThreadId();
+        // Note: ResolvePluginForms() is invoked from kDataLoaded (which runs on Skyrim's background
+        // data-loader thread, not the primary main thread), so never overwrite g_mainThreadId here.
         g_formsReady.store(false, std::memory_order_release);
         g_factions.fill(nullptr);
         g_armorKeywords.fill(ArmorKeywordEntry{});
         g_resolvedFactionCount = 0;
         g_resolvedArmorKeywordCount = 0;
-        g_syncedArmorKeywords.clear();
+        {
+            std::scoped_lock lock(g_syncedArmorKeywordsMutex);
+            g_syncedArmorKeywords.clear();
+        }
 
         auto* dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
@@ -513,13 +522,19 @@ namespace FashionPolice {
     }
 
     FormSyncDiagnosticsSnapshot GetFormSyncDiagnostics() noexcept {
+        std::size_t syncedCount = 0u;
+        {
+            std::scoped_lock lock(g_syncedArmorKeywordsMutex);
+            syncedCount = g_syncedArmorKeywords.size();
+        }
         return FormSyncDiagnosticsSnapshot{
             .formsReady = g_formsReady.load(std::memory_order_acquire),
             .resolvedFactionCount = g_resolvedFactionCount,
             .totalFactionCount = Core::kActorFactionCount,
             .resolvedArmorKeywordCount = g_resolvedArmorKeywordCount,
             .totalArmorKeywordCount = kArmorKeywordCount,
-            .syncedArmorCount = g_syncedArmorKeywords.size(),
+            .syncedArmorCount = syncedCount,
+            .mainThreadId = static_cast<std::uint32_t>(g_mainThreadId.load(std::memory_order_acquire)),
         };
     }
 

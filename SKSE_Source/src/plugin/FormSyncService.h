@@ -17,9 +17,11 @@ namespace FashionPolice {
         std::size_t resolvedArmorKeywordCount = 0;
         std::size_t totalArmorKeywordCount = 0;
         std::size_t syncedArmorCount = 0;
+        std::uint32_t mainThreadId = 0;
     };
 
-    // Records the Skyrim main thread ID for thread-affinity checks.
+    // Records Skyrim's primary main thread ID for thread-affinity checks.
+    // Must only be called on the real main thread (e.g. SKSEPluginLoad), never on kDataLoaded's loader thread.
     void InitMainThreadId() noexcept;
 
     [[nodiscard]] bool IsOnMainThread() noexcept;

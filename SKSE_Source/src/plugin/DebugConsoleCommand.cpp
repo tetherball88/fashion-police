@@ -564,13 +564,15 @@ namespace FashionPolice {
             // 3. Fashion Police Subsystems, Caches & Integrations
             os << "\n--- 3. Fashion Police Subsystems & Integrations ---\n";
             os << fmt::format(
-                "FormSyncService:      formsReady={} factions={}/{} armorKeywords={}/{} syncedArmors={}\n",
+                "FormSyncService:      formsReady={} factions={}/{} armorKeywords={}/{} syncedArmors={} mainTid={} onMainThread={}\n",
                 fsDiag.formsReady ? "true" : "false",
                 fsDiag.resolvedFactionCount,
                 fsDiag.totalFactionCount,
                 fsDiag.resolvedArmorKeywordCount,
                 fsDiag.totalArmorKeywordCount,
-                fsDiag.syncedArmorCount);
+                fsDiag.syncedArmorCount,
+                fsDiag.mainThreadId,
+                IsOnMainThread() ? "true" : "false");
 
             std::error_code ec;
             const bool cacheExists = !rtDiag.cacheFilePath.empty() && std::filesystem::exists(rtDiag.cacheFilePath, ec);
