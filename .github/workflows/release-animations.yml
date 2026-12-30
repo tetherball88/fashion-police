@@ -7,9 +7,20 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'FOMOD version for manual artifact build (e.g. 1.0.0)'
+        description: 'FOMOD version (e.g. 1.0.0 or v1.0.0)'
         required: true
         default: '1.0.0'
+        type: string
+      nexus_description:
+        description: 'Custom Nexus Mods file description (leave empty for default)'
+        required: false
+        default: ''
+        type: string
+      dry_run:
+        description: 'Dry run (skip GitHub Release and Nexus Mods upload)'
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: write
@@ -19,9 +30,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-release-animations:
+  package-and-release-animations:
     name: Validate & Package Animation Integration FOMOD
-    runs-on: windows-2022
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      nexus_version: ${{ steps.meta.outputs.nexus_version }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
 
     steps:
       - name: Checkout repository
@@ -29,97 +45,139 @@ jobs:
 
       - name: Resolve version and release metadata
         id: meta
-        shell: pwsh
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -like 'animations-v*') {
-            $version = $env:GITHUB_REF_NAME.Substring('animations-v'.Length)
-            $isTag = 'true'
-          } else {
-            $version = "$env:INPUT_VERSION".Trim()
-            if ([string]::IsNullOrWhiteSpace($version)) { $version = '1.0.0' }
-            $isTag = 'false'
-          }
+          python3 - <<'PY'
+          import os, re
 
-          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
-            throw "Invalid animation integration version '$version'. Expected tag format 'animations-vX.Y.Z' (optional -prerelease)."
-          }
+          ref_type = os.environ.get("GITHUB_REF_TYPE", "")
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          if ref_type == "tag" and ref_name.startswith("animations-v"):
+              version = ref_name[len("animations-v"):]
+              release_tag = ref_name
+          else:
+              raw = (os.environ.get("INPUT_VERSION") or "").strip() or "1.0.0"
+              raw = re.sub(r"^animations-", "", raw)
+              raw = re.sub(r"^[vV]", "", raw)
+              version = raw
+              release_tag = f"animations-v{version}"
 
-          $isPrerelease = if ($version -match '-') { 'true' } else { 'false' }
+          if not re.match(r"^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$", version):
+              raise SystemExit(f"Invalid animation integration version '{version}'. Expected 'animations-vX.Y.Z'.")
 
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "is_tag=$isTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "is_prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Write-Host "Resolved Animation Integration version: $version (is_tag=$isTag, prerelease=$isPrerelease)"
+          is_prerelease = "true" if "-" in version else "false"
+          nexus_version = f"{version}.Animations"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"version={version}\n")
+              f.write(f"nexus_version={nexus_version}\n")
+              f.write(f"release_tag={release_tag}\n")
+              f.write(f"is_prerelease={is_prerelease}\n")
+          print(f"Resolved Animation Integration version: {version} (tag={release_tag}, nexus={nexus_version}, prerelease={is_prerelease})")
+          PY
 
       - name: Stamp FOMOD info.xml version
-        shell: pwsh
         env:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $version = $env:RELEASE_VERSION
-          $infoPath = 'Addons/AnimationIntegration/fomod/info.xml'
-          [xml]$xml = Get-Content -LiteralPath $infoPath -Raw
-          $xml.fomod.Version = $version
-          $xml.Save((Resolve-Path $infoPath).Path)
-          Write-Host "Updated $infoPath Version -> $version"
+          python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+
+          version = os.environ["RELEASE_VERSION"]
+          info_path = "Addons/AnimationIntegration/fomod/info.xml"
+          tree = ET.parse(info_path)
+          root = tree.getroot()
+          ver_el = root.find("Version")
+          if ver_el is None:
+              ver_el = ET.SubElement(root, "Version")
+          ver_el.text = version
+          tree.write(info_path, encoding="utf-8", xml_declaration=True)
+          print(f"Updated {info_path} Version -> {version}")
+          PY
 
       - name: Validate OAR/DAR patches, FormIDs, and FOMOD XML
-        shell: pwsh
         run: |
-          python Addons/AnimationIntegration/scripts/build_patches.py --validate-only
+          python3 Addons/AnimationIntegration/scripts/build_patches.py --validate-only
 
-      - name: Package Animation Integration FOMOD
-        shell: pwsh
+      - name: Package Animation Integration FOMOD zip
         env:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File "Addons/AnimationIntegration/scripts/package_fomod.ps1" -Version "$env:RELEASE_VERSION"
+          mkdir -p Addons/AnimationIntegration/Build
+          python3 - <<'PY'
+          import os, subprocess, xml.etree.ElementTree as ET, zipfile
 
-      - name: Verify ZIP integrity
-        shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          python -c @"
-          import os, zipfile
+          version = os.environ["RELEASE_VERSION"]
+          root = "Addons/AnimationIntegration"
+          tree = ET.parse(os.path.join(root, "fomod/ModuleConfig.xml"))
+          folders = sorted({el.attrib["source"] for el in tree.findall(".//folder")})
+          entries = ["fomod"] + folders + ["README.md", "INTEGRATED_MODS.md", "LICENSE"]
+          for e in entries:
+              assert os.path.exists(os.path.join(root, e)), f"Missing FOMOD entry: {e}"
 
-          root = r'Addons/AnimationIntegration'
-          version = os.environ['RELEASE_VERSION']
-          zip_path = os.path.join(root, f'Build/FashionPolice-AnimationIntegration-{version}.zip')
+          zip_rel = f"Build/FashionPolice-AnimationIntegration-{version}.zip"
+          subprocess.run(
+              ["zip", "-r", zip_rel, *entries, "-x", "*.pdb", "-x", "*.bak", "-x", "*.log", "-x", "*/.gitkeep"],
+              cwd=root,
+              check=True,
+          )
+
+          zip_path = os.path.join(root, zip_rel)
           with zipfile.ZipFile(zip_path) as zf:
               names = set(zf.namelist())
-              assert 'fomod/ModuleConfig.xml' in names
-              assert 'fomod/info.xml' in names
-              assert '13_CondiExp/TT_FashionPolice_CondiExp_Patch.esp' in names
-              assert not any(n.lower().endswith('.hkx') for n in names)
-          print(f'Verified FOMOD release archive: {zip_path} ({len(names)} entries)')
-          "@
+              assert "fomod/ModuleConfig.xml" in names
+              assert "fomod/info.xml" in names
+              assert "13_CondiExp/TT_FashionPolice_CondiExp_Patch.esp" in names
+              assert not any(n.lower().endswith(".hkx") for n in names)
+          print(f"Verified FOMOD release archive: {zip_path} ({len(names)} entries)")
+          PY
 
-      - name: Generate SHA-256 checksum
-        shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          $version = $env:RELEASE_VERSION
-          $zipPath = "Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-$version.zip"
-          $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  FashionPolice-AnimationIntegration-$version.zip" | Out-File -FilePath "$zipPath.sha256" -Encoding ascii
-          Get-Content "$zipPath.sha256"
+          (
+            cd Addons/AnimationIntegration/Build
+            sha256sum "FashionPolice-AnimationIntegration-${RELEASE_VERSION}.zip" > "FashionPolice-AnimationIntegration-${RELEASE_VERSION}.zip.sha256"
+            cat "FashionPolice-AnimationIntegration-${RELEASE_VERSION}.zip.sha256"
+          )
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}
+          name: animations-zip
           path: |
             Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip
             Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip.sha256
 
-      - name: Publish GitHub Release (animations-v* tags only)
-        if: steps.meta.outputs.is_tag == 'true'
+      - name: Clean up existing releases or orphan drafts for tag
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+          RELEASE_NAME: Fashion Police — Animation Integration v${{ steps.meta.outputs.version }}
+        run: |
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" > /tmp/releases.json
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          rtag = os.environ["RELEASE_TAG"]
+          rname = os.environ["RELEASE_NAME"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          with open("/tmp/releases.json", "r", encoding="utf-8") as f:
+              pages = json.load(f)
+
+          for page in pages:
+              for rel in page:
+                  if rel.get("tag_name") == rtag or rel.get("name") == rname:
+                      rid = rel["id"]
+                      print(f"Deleting existing/draft release {rid} (draft={rel.get('draft')}) for {rtag}...")
+                      subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=True)
+          PY
+
+      - name: Publish GitHub Release
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.meta.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
           name: Fashion Police — Animation Integration v${{ steps.meta.outputs.version }}
           prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
           generate_release_notes: true
@@ -134,3 +192,84 @@ jobs:
           files: |
             Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip
             Addons/AnimationIntegration/Build/FashionPolice-AnimationIntegration-${{ steps.meta.outputs.version }}.zip.sha256
+
+  publish-animations-nexus:
+    name: Publish Animation Integration to Nexus Mods
+    needs: package-and-release-animations
+    runs-on: ubuntu-latest
+    environment: nexusmods
+    steps:
+      - name: Download animations artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: animations-zip
+          path: out
+
+      - name: Resolve Nexus Mods metadata
+        id: nexus_meta
+        env:
+          INPUT_DESCRIPTION: ${{ inputs.nexus_description }}
+        run: |
+          python3 - <<'PY'
+          import os, uuid
+
+          desc = (os.environ.get("INPUT_DESCRIPTION") or "").strip()
+          if not desc:
+              desc = (
+                  "Auto-detecting FOMOD patching 13 popular OAR/DAR animation & expression mods (zero .hkx files, no Nemesis/Pandora re-run). Install AFTER Survival Integration if using both.\n"
+                  "Installation & FOMOD Guide: https://www.nexusmods.com/skyrimspecialedition/articles/12724"
+              )
+
+          delim = f"EOF_{uuid.uuid4().hex}"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_f:
+              out_f.write(f"description<<{delim}\n{desc}\n{delim}\n")
+          PY
+
+      - name: Check Nexus Mods animations configuration
+        id: nexus_gate
+        env:
+          NEXUS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+          NEXUS_MOD_ID: ${{ vars.NEXUSMODS_MOD_ID || secrets.NEXUSMODS_MOD_ID }}
+          NEXUS_ANIMATIONS_FILE_ID: ${{ vars.NEXUSMODS_ANIMATIONS_FILE_ID || secrets.NEXUSMODS_ANIMATIONS_FILE_ID }}
+        run: |
+          if [ -n "${NEXUS_API_KEY}" ] && [ -n "${NEXUS_MOD_ID}" ] && [ -n "${NEXUS_ANIMATIONS_FILE_ID}" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Nexus Mods Animation Integration file ID/credentials not configured yet; skipping Nexus upload."
+          fi
+
+      - name: Dry run (Nexus Mods)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        env:
+          DRY_FILENAME: out/FashionPolice-AnimationIntegration-${{ needs.package-and-release-animations.outputs.version }}.zip
+          DRY_VERSION: ${{ needs.package-and-release-animations.outputs.nexus_version }}
+          DRY_DISPLAY_NAME: Fashion Police - Animation Integration
+          DRY_DESCRIPTION: ${{ steps.nexus_meta.outputs.description }}
+          DRY_CHANGELOG: "Official Fashion Police Animation Integration FOMOD (${{ needs.package-and-release-animations.outputs.nexus_version }})."
+        run: |
+          echo "=== DRY RUN: Nexus Mods upload skipped ==="
+          ls -lh "${DRY_FILENAME}"
+          echo "version: ${DRY_VERSION}"
+          echo "display_name: ${DRY_DISPLAY_NAME}"
+          echo "--- description ---"
+          printf '%s\n' "${DRY_DESCRIPTION}"
+          echo "--- changelog ---"
+          printf '%s\n' "${DRY_CHANGELOG}"
+
+      - name: Upload Animation Integration to Nexus Mods
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) && steps.nexus_gate.outputs.ready == 'true' }}
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          mod_id: ${{ vars.NEXUSMODS_MOD_ID || secrets.NEXUSMODS_MOD_ID }}
+          file_id: ${{ vars.NEXUSMODS_ANIMATIONS_FILE_ID || secrets.NEXUSMODS_ANIMATIONS_FILE_ID }}
+          filename: out/FashionPolice-AnimationIntegration-${{ needs.package-and-release-animations.outputs.version }}.zip
+          version: ${{ needs.package-and-release-animations.outputs.nexus_version }}
+          display_name: Fashion Police - Animation Integration
+          description: ${{ steps.nexus_meta.outputs.description }}
+          changelog: "Official Fashion Police Animation Integration FOMOD (${{ needs.package-and-release-animations.outputs.nexus_version }})."
+          category: optional
+          update_mod_version: false
+          primary_mod_manager_download: false
+          archive_existing_version: false
