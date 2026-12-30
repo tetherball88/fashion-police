@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cstdint>
 #include <exception>
+#include <memory>
 #include <mutex>
 #include <span>
 #include <string>
@@ -34,6 +35,7 @@ namespace FashionPolice {
         constexpr std::uint32_t kHeelsLocalFormID = 0x828u;
         constexpr std::uint32_t kFurFeatherLocalFormID = 0x829u;
         constexpr std::uint32_t kSkirtLocalFormID = 0x82Au;
+        constexpr RE::FormID kVanillaWICommentNakedQuestFormID = 0x000A8655u;
 
         constexpr std::size_t kGarmentKeywordCount = static_cast<std::size_t>(ItemCategory::Count) - 1u;
         constexpr std::size_t kMaterialKeywordCount = static_cast<std::size_t>(MaterialKind::Count) - 1u;
@@ -63,6 +65,9 @@ namespace FashionPolice {
         std::size_t g_resolvedArmorKeywordCount = 0;
         std::atomic<bool> g_formsReady{false};
         std::atomic<DWORD> g_mainThreadId{0};
+        std::atomic<bool> g_vanillaNakedCommentsPatched{false};
+        std::size_t g_vanillaNakedCommentsRemovedCount = 0;
+        std::size_t g_vanillaNakedCommentsInsertedCount = 0;
         // Monotonic record of synced keyword masks per TESObjectARMO FormID.
         // Guarded by g_syncedArmorKeywordsMutex because SKSE TaskInterface::AddTask callbacks can
         // execute on Skyrim BSJobs threads while direct callers (e.g. WarmthHook/console) run on the main thread.
@@ -146,6 +151,44 @@ namespace FashionPolice {
                 armor->AddKeywords(toAdd);
             }
             return toAdd.size();
+        }
+
+        [[nodiscard]] bool IsRemovableTargetNudityCondition(const RE::TESConditionItem* item) noexcept {
+            if (!item || item->data.object != RE::CONDITIONITEMOBJECT::kTarget) {
+                return false;
+            }
+            using FunctionID = RE::FUNCTION_DATA::FunctionID;
+            switch (*item->data.functionData.function) {
+                case FunctionID::kGetClothingValue:
+                case FunctionID::kWornHasKeyword:
+                case FunctionID::kGetEquipped:
+                case FunctionID::kGetInFaction:
+                case FunctionID::kGetFactionRank:
+                case FunctionID::kHasKeyword:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        [[nodiscard]] std::unique_ptr<RE::TESConditionItem> MakeTargetFactionRankCondition(
+            RE::TESFaction* faction,
+            RE::CONDITION_ITEM_DATA::OpCode opCode,
+            float value) {
+            auto node = std::make_unique<RE::TESConditionItem>();
+            node->next = nullptr;
+            node->data.object = RE::CONDITIONITEMOBJECT::kTarget;
+            node->data.functionData.function = RE::FUNCTION_DATA::FunctionID::kGetFactionRank;
+            node->data.functionData.params[0] = faction;
+            node->data.functionData.params[1] = nullptr;
+            node->data.comparisonValue.f = value;
+            node->data.flags.isOR = false;
+            node->data.flags.usesAliases = false;
+            node->data.flags.global = false;
+            node->data.flags.usePackData = false;
+            node->data.flags.swapTarget = false;
+            node->data.flags.opCode = opCode;
+            return node;
         }
 
     }  // namespace
@@ -442,6 +485,125 @@ namespace FashionPolice {
             kPluginName);
     }
 
+    void PatchVanillaNakedComments() noexcept {
+        try {
+            const auto& runtime = CoverageRuntimeService::GetInstance();
+            const Core::PluginConfig cfg = runtime.GetConfigSnapshot();
+            if (cfg.vanillaNakedComments == Core::VanillaNakedCommentsMode::Off) {
+                spdlog::info("[FormSync] VanillaNakedComments=off; leaving WICommentNaked (000A8655) untouched.");
+                return;
+            }
+            if (!cfg.enableActorFactions) {
+                spdlog::warn(
+                    "[FormSync] VanillaNakedComments={} requires EnableActorFactions=true; skipping WICommentNaked patch.",
+                    Core::VanillaNakedCommentsModeToString(cfg.vanillaNakedComments));
+                return;
+            }
+            RE::TESFaction* modestyFaction =
+                g_factions[static_cast<std::size_t>(Core::ActorFactionId::Modesty)];
+            if (!modestyFaction) {
+                spdlog::warn(
+                    "[FormSync] FP_ModestyFaction unavailable (is '{}' loaded?); skipping WICommentNaked patch.",
+                    kPluginName);
+                return;
+            }
+            if (g_vanillaNakedCommentsPatched.load(std::memory_order_acquire)) {
+                return;
+            }
+
+            auto* quest = RE::TESForm::LookupByID<RE::TESQuest>(kVanillaWICommentNakedQuestFormID);
+            if (!quest) {
+                spdlog::warn(
+                    "[FormSync] Vanilla quest WICommentNaked ({:08X}) not found; skipping patch.",
+                    kVanillaWICommentNakedQuestFormID);
+                return;
+            }
+
+            // Pre-allocate the replacement FP_ModestyFaction condition node(s) before mutating the list.
+            // Using OpCode::kGreaterThanOrEqualTo 0 guards against GetFactionRank returning -1 when an
+            // actor is not in FP_ModestyFaction (excluded, beast form, or not yet evaluated).
+            using OpCode = RE::CONDITION_ITEM_DATA::OpCode;
+            std::vector<std::unique_ptr<RE::TESConditionItem>> replacementNodes;
+            switch (cfg.vanillaNakedComments) {
+                case Core::VanillaNakedCommentsMode::Naked:
+                    replacementNodes.push_back(
+                        MakeTargetFactionRankCondition(modestyFaction, OpCode::kEqualTo, 0.0f));
+                    break;
+                case Core::VanillaNakedCommentsMode::Explicit:
+                    replacementNodes.push_back(
+                        MakeTargetFactionRankCondition(modestyFaction, OpCode::kGreaterThanOrEqualTo, 0.0f));
+                    replacementNodes.push_back(
+                        MakeTargetFactionRankCondition(modestyFaction, OpCode::kLessThanOrEqualTo, 1.0f));
+                    break;
+                case Core::VanillaNakedCommentsMode::Skimpy:
+                    replacementNodes.push_back(
+                        MakeTargetFactionRankCondition(modestyFaction, OpCode::kGreaterThanOrEqualTo, 0.0f));
+                    replacementNodes.push_back(
+                        MakeTargetFactionRankCondition(modestyFaction, OpCode::kLessThanOrEqualTo, 2.0f));
+                    break;
+                case Core::VanillaNakedCommentsMode::Off:
+                default:
+                    return;
+            }
+
+            // Walk quest->objConditions and surgically unlink Target clothing/nudity condition nodes
+            // while preserving all Subject/voice/cooldown/USSEP conditions intact.
+            std::size_t removedCount = 0u;
+            RE::TESConditionItem** spliceSlot = nullptr;
+            RE::TESConditionItem* lastKept = nullptr;
+            RE::TESConditionItem** link = &quest->objConditions.head;
+            while (RE::TESConditionItem* cur = *link) {
+                if (IsRemovableTargetNudityCondition(cur)) {
+                    if (!spliceSlot) {
+                        spliceSlot = link;
+                    }
+                    // If a kept node directly before this removed node had isOR=true, clear it so it
+                    // never accidentally ORs into the next unrelated condition after removal.
+                    if (lastKept && lastKept->next == cur && lastKept->data.flags.isOR) {
+                        lastKept->data.flags.isOR = false;
+                    }
+                    *link = cur->next;
+                    cur->next = nullptr;
+                    // Destroy via RAII wrapper (uses TESConditionItem's Skyrim heap operator delete).
+                    std::unique_ptr<RE::TESConditionItem> toDelete(cur);
+                    ++removedCount;
+                } else {
+                    lastKept = cur;
+                    link = &cur->next;
+                }
+            }
+
+            if (!spliceSlot) {
+                spliceSlot = &quest->objConditions.head;
+            }
+
+            // Chain replacement nodes and splice into quest->objConditions at spliceSlot.
+            const std::size_t insertedCount = replacementNodes.size();
+            RE::TESConditionItem* tailNext = *spliceSlot;
+            for (std::size_t i = insertedCount; i-- > 0u;) {
+                RE::TESConditionItem* raw = replacementNodes[i].release();
+                raw->next = tailNext;
+                tailNext = raw;
+            }
+            *spliceSlot = tailNext;
+
+            g_vanillaNakedCommentsRemovedCount = removedCount;
+            g_vanillaNakedCommentsInsertedCount = insertedCount;
+            g_vanillaNakedCommentsPatched.store(true, std::memory_order_release);
+
+            spdlog::info(
+                "[FormSync] Patched WICommentNaked ({:08X}) -> FP_ModestyFaction (mode={}, removed {} old Target condition(s), inserted {} FP condition(s)).",
+                kVanillaWICommentNakedQuestFormID,
+                Core::VanillaNakedCommentsModeToString(cfg.vanillaNakedComments),
+                removedCount,
+                insertedCount);
+        } catch (const std::exception& e) {
+            spdlog::error("[FormSync] Exception patching WICommentNaked: {}", e.what());
+        } catch (...) {
+            spdlog::error("[FormSync] Unknown exception patching WICommentNaked.");
+        }
+    }
+
     void SyncActorFactions(
         std::uint32_t actorFormID,
         Core::EvalTicket ticket,
@@ -535,6 +697,9 @@ namespace FashionPolice {
             .totalArmorKeywordCount = kArmorKeywordCount,
             .syncedArmorCount = syncedCount,
             .mainThreadId = static_cast<std::uint32_t>(g_mainThreadId.load(std::memory_order_acquire)),
+            .vanillaNakedCommentsPatched = g_vanillaNakedCommentsPatched.load(std::memory_order_acquire),
+            .vanillaNakedCommentsRemovedCount = g_vanillaNakedCommentsRemovedCount,
+            .vanillaNakedCommentsInsertedCount = g_vanillaNakedCommentsInsertedCount,
         };
     }
 

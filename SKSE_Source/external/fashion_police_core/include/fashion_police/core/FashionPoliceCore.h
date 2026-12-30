@@ -113,9 +113,33 @@ namespace FashionPolice::Core {
     // Configuration, Actor Eligibility & Opaque Exclusion Matcher
     // =========================================================================
 
+    enum class VanillaNakedCommentsMode : std::uint8_t {
+        Off = 0,
+        Naked = 1,     // FP_ModestyFaction == 0
+        Explicit = 2,  // FP_ModestyFaction 0..1
+        Skimpy = 3     // FP_ModestyFaction 0..2
+    };
+
+    [[nodiscard]] constexpr std::string_view VanillaNakedCommentsModeToString(
+        VanillaNakedCommentsMode mode) noexcept {
+        switch (mode) {
+            case VanillaNakedCommentsMode::Off:
+                return "off";
+            case VanillaNakedCommentsMode::Naked:
+                return "naked";
+            case VanillaNakedCommentsMode::Explicit:
+                return "explicit";
+            case VanillaNakedCommentsMode::Skimpy:
+                return "skimpy";
+            default:
+                return "off";
+        }
+    }
+
     struct PluginConfig {
         bool enableActorFactions = true;
         bool enableArmorKeywords = true;
+        VanillaNakedCommentsMode vanillaNakedComments = VanillaNakedCommentsMode::Explicit;
         std::string logLevel = "info";
         bool enableDiskCache = true;
         float actorCacheTtlSeconds = 30.0f;

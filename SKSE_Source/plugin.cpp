@@ -206,6 +206,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                                 runtime.InitializeCaches(dataRoot);
                                 FashionPolice::EquipDebounceSink::GetInstance().Register();
                                 FashionPolice::ResolvePluginForms();
+                                FashionPolice::PatchVanillaNakedComments();
                                 FashionPolice::InitializeSkyrimNetIntegration();
                                 (void)FashionPolice::RegisterDebugConsoleCommand();
                                 break;

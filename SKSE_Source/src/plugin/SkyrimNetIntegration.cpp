@@ -1215,10 +1215,16 @@ namespace FashionPolice {
                 }
             }
 
-            // 2. Thread-safe coordinator cache hit (zero RE:: calls).
+            // 2. Thread-safe coordinator cache hit (zero RE:: calls); backfill JSON cache so
+            //    subsequent off-thread prompt renders never black out after ActorCacheTTLSeconds.
             ActorCoverageReport report{};
             if (runtime.TryGetCachedActorCoverage(actorFormID, &report)) {
-                return SerializeOutfitStateJson(report);
+                std::string serializedJson = SerializeOutfitStateJson(report);
+                {
+                    std::scoped_lock lock(g_jsonCacheMutex);
+                    g_cachedOutfitJson[actorFormID] = serializedJson;
+                }
+                return serializedJson;
             }
 
             // 3. Cache miss: only evaluate synchronously if already on the Skyrim main thread.
@@ -1403,13 +1409,16 @@ namespace FashionPolice {
         }
     }
 
-    void OnSkyrimNetActorInvalidated(std::uint32_t actorFormID) noexcept {
+    void UpdateSkyrimNetActorOutfitState(
+        std::uint32_t actorFormID,
+        const ActorCoverageReport& report) noexcept {
         if (actorFormID == 0u || !g_active.load(std::memory_order_acquire)) {
             return;
         }
         try {
+            std::string serializedJson = SerializeOutfitStateJson(report);
             std::scoped_lock lock(g_jsonCacheMutex);
-            g_cachedOutfitJson.erase(actorFormID);
+            g_cachedOutfitJson[actorFormID] = std::move(serializedJson);
         } catch (...) {
         }
     }

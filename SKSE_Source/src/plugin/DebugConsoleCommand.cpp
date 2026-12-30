@@ -417,6 +417,8 @@ namespace FashionPolice {
             os << "  \"general\": {\n";
             os << "    \"enableActorFactions\": " << (cfg.enableActorFactions ? "true" : "false") << ",\n";
             os << "    \"enableArmorKeywords\": " << (cfg.enableArmorKeywords ? "true" : "false") << ",\n";
+            os << "    \"vanillaNakedComments\": \""
+               << Core::VanillaNakedCommentsModeToString(cfg.vanillaNakedComments) << "\",\n";
             os << "    \"configuredLogLevel\": \"" << EscapeJsonString(cfg.logLevel) << "\",\n";
             os << "    \"activeSpdlogLevel\": \"" << EscapeJsonString(activeLogLevel) << "\"\n";
             os << "  },\n";
@@ -453,7 +455,11 @@ namespace FashionPolice {
             os << "    \"totalFactions\": " << fsDiag.totalFactionCount << ",\n";
             os << "    \"resolvedArmorKeywords\": " << fsDiag.resolvedArmorKeywordCount << ",\n";
             os << "    \"totalArmorKeywords\": " << fsDiag.totalArmorKeywordCount << ",\n";
-            os << "    \"syncedArmorsInSession\": " << fsDiag.syncedArmorCount << "\n";
+            os << "    \"syncedArmorsInSession\": " << fsDiag.syncedArmorCount << ",\n";
+            os << "    \"vanillaNakedCommentsPatched\": "
+               << (fsDiag.vanillaNakedCommentsPatched ? "true" : "false") << ",\n";
+            os << "    \"vanillaNakedCommentsRemoved\": " << fsDiag.vanillaNakedCommentsRemovedCount << ",\n";
+            os << "    \"vanillaNakedCommentsInserted\": " << fsDiag.vanillaNakedCommentsInsertedCount << "\n";
             os << "  }\n";
             os << "}\n";
             return os.str();
@@ -573,6 +579,12 @@ namespace FashionPolice {
                 fsDiag.syncedArmorCount,
                 fsDiag.mainThreadId,
                 IsOnMainThread() ? "true" : "false");
+            os << fmt::format(
+                "WICommentNaked Patch: mode={} patched={} (removed={}, inserted={})\n",
+                Core::VanillaNakedCommentsModeToString(cfg.vanillaNakedComments),
+                fsDiag.vanillaNakedCommentsPatched ? "true" : "false",
+                fsDiag.vanillaNakedCommentsRemovedCount,
+                fsDiag.vanillaNakedCommentsInsertedCount);
 
             std::error_code ec;
             const bool cacheExists = !rtDiag.cacheFilePath.empty() && std::filesystem::exists(rtDiag.cacheFilePath, ec);

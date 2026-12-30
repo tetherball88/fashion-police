@@ -107,6 +107,10 @@ namespace FashionPolice {
 
         LogActorEvaluationDebug(shuttingDown, actorFormID, actorName, triggerSource, totalMs, result.report);
 
+        // Keep SkyrimNet's thread-safe JSON decorator cache fresh on every committed evaluation
+        // regardless of whether shouldNotifyListeners fired (zero RE:: calls, mutex-protected).
+        UpdateSkyrimNetActorOutfitState(actorFormID, result.report);
+
         // If already on the Skyrim main thread, commit factions, armor keywords, and listener
         // notifications inline in strict causal order so callers immediately observe updated state.
         if (IsOnMainThread()) {
@@ -528,8 +532,10 @@ namespace FashionPolice {
     }
 
     void CoverageRuntimeService::MarkActorDirty(std::uint32_t actorFormID) noexcept {
+        // Mark coordinator entry dirty so the debounced settle re-checks equipment, while keeping
+        // SkyrimNet's last-known JSON cached (stale-while-revalidate) so off-thread prompts never
+        // black out during debounce windows or matching-signature NiNodeUpdate/equip bursts.
         m_state->coordinator.InvalidateActor(actorFormID);
-        OnSkyrimNetActorInvalidated(actorFormID);
     }
 
     void CoverageRuntimeService::EraseActorState(std::uint32_t actorFormID) noexcept {
@@ -604,6 +610,7 @@ namespace FashionPolice {
                 m_state->actorCacheTtlSeconds.load(std::memory_order_acquire));
             if (auto matched = coordinator.TryGetMatchingSignatureReport(actorFormID, resolved.equipmentSignature, now, ttl);
                 matched.has_value()) {
+                UpdateSkyrimNetActorOutfitState(actorFormID, *matched);
                 *outReport = *matched;
                 return true;
             }
@@ -916,6 +923,7 @@ namespace FashionPolice {
             const auto now = std::chrono::steady_clock::now();
             if (auto settled = coordinator.TrySettleMatchingSignature(actorFormID, resolved.equipmentSignature, now, ttl);
                 settled.has_value()) {
+                UpdateSkyrimNetActorOutfitState(actorFormID, settled->report);
                 SyncActorFactions(actorFormID, settled->ticket, settled->desiredFactions);
                 if (settled->shouldNotify) {
                     coordinator.NotifyListeners(actorFormID, settled->report);

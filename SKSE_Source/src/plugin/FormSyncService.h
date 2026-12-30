@@ -18,6 +18,9 @@ namespace FashionPolice {
         std::size_t totalArmorKeywordCount = 0;
         std::size_t syncedArmorCount = 0;
         std::uint32_t mainThreadId = 0;
+        bool vanillaNakedCommentsPatched = false;
+        std::size_t vanillaNakedCommentsRemovedCount = 0;
+        std::size_t vanillaNakedCommentsInsertedCount = 0;
     };
 
     // Records Skyrim's primary main thread ID for thread-affinity checks.
@@ -28,6 +31,10 @@ namespace FashionPolice {
 
     // Resolves TT_FashionPolice.esp TESFaction and equipment BGSKeyword records at kDataLoaded.
     void ResolvePluginForms();
+
+    // Surgically replaces Target clothing/nudity conditions on vanilla WICommentNaked (0x000A8655)
+    // with FP_ModestyFaction checks according to FashionPolice.ini [General] VanillaNakedComments.
+    void PatchVanillaNakedComments() noexcept;
 
     // Read-only main-thread diagnostics helpers for `fashionpolice debug` / `fashionpolice status`.
     [[nodiscard]] FormSyncDiagnosticsSnapshot GetFormSyncDiagnostics() noexcept;
